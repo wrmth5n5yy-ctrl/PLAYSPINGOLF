@@ -31,7 +31,8 @@ export default {
         if (!UID_RE.test(uid)) return json({ error: 'bad player id' }, 400);
         const home = url.origin + '/';
         const f = new URLSearchParams({
-          mode: 'payment', success_url: home + '?paid=1', cancel_url: home,
+          mode: 'payment', success_url: home + '?paid=1&sid={CHECKOUT_SESSION_ID}', cancel_url: home,
+          'managed_payments[enabled]': 'false',
           'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'usd',
           'line_items[0][price_data][unit_amount]': String(sku.cents), 'line_items[0][price_data][product_data][name]': sku.name,
           'payment_intent_data[metadata][uid]': uid, 'payment_intent_data[metadata][sku]': b.sku, 'metadata[uid]': uid, 'metadata[sku]': b.sku,
@@ -48,7 +49,14 @@ export default {
         const r = await stripe(env, '/payment_intents/search?limit=100&query=' + encodeURIComponent(q));
         const j = await r.json();
         if (!r.ok) return json({ error: (j.error && j.error.message) || 'Stripe error' }, 502);
-        const purchases = (j.data || []).filter(p => p.metadata && p.metadata.uid === uid && SKUS[p.metadata.sku] && !(p.amount_received === 0)).map(p => ({ id: p.id, sku: p.metadata.sku }));
+        let purchases = (j.data || []).filter(p => p.metadata && p.metadata.uid === uid && SKUS[p.metadata.sku] && !(p.amount_received === 0)).map(p => ({ id: p.id, sku: p.metadata.sku }));
+        // Look up the exact checkout session too: it is available instantly, unlike the search index.
+        const sid = url.searchParams.get('sid') || '';
+        if (/^cs_(test|live)_[A-Za-z0-9]+$/.test(sid)) {
+          const sr = await stripe(env, '/checkout/sessions/' + sid);
+          const s = await sr.json();
+          if (sr.ok && s.payment_status === 'paid' && s.metadata && s.metadata.uid === uid && SKUS[s.metadata.sku] && s.payment_intent && !purchases.some(p => p.id === s.payment_intent)) purchases.push({ id: s.payment_intent, sku: s.metadata.sku });
+        }
         return json({ purchases });
       }
       return json({ error: 'not found' }, 404);
