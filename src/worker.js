@@ -32,6 +32,7 @@ export default {
         const home = url.origin + '/';
         const f = new URLSearchParams({
           mode: 'payment', success_url: home + '?paid=1', cancel_url: home,
+          'managed_payments[enabled]': 'false',
           'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'usd',
           'line_items[0][price_data][unit_amount]': String(sku.cents), 'line_items[0][price_data][product_data][name]': sku.name,
           'payment_intent_data[metadata][uid]': uid, 'payment_intent_data[metadata][sku]': b.sku, 'metadata[uid]': uid, 'metadata[sku]': b.sku,
