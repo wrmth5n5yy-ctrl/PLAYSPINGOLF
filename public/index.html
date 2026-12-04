@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PlaySpinGolf">
+<meta name="theme-color" content="#0b3d24">
+<meta name="mobile-web-app-capable" content="yes">
 <title>PLAYSPINGOLF</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -272,6 +278,19 @@ tr.cut td{border-bottom:2px dashed rgba(255,213,74,.6)}
 
 .mtabs{display:flex;gap:6px;margin:0 0 8px}.mrow .av{width:30px;height:30px;border-radius:50%;flex:none}.mrow .mi{flex:1;min-width:0}.mrow .mi b{display:block}.mrow .mi small{color:var(--dim);font-size:11px}.mact{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.mline{display:flex;align-items:center;gap:8px;margin:6px 0}.mline label{min-width:130px;font-size:13px}.mline input[type=range]{flex:1;margin:0}.mline input:not([type=range]){flex:1;margin:0}#modBody h3{margin:12px 0 4px}
 
+html,body{touch-action:manipulation;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}canvas,#pad{touch-action:none;-webkit-user-select:none;user-select:none}
+@media(max-width:700px){#topbar{gap:6px;top:6px;left:6px;right:6px}#topbar .card{padding:6px 9px}#topbar .card .big{font-size:16px}#windCard{transform:scale(.78);transform-origin:top right;margin-left:auto}}
+@media(max-width:700px){#caddie{top:142px}#caddie.min{width:auto}}
+#shots{display:flex;gap:5px;flex-wrap:wrap;max-width:400px}.shotb{font:inherit;font-size:12px;font-weight:600;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:9px;padding:5px 8px;cursor:pointer;text-align:left}.shotb small{display:block;font-size:10px;font-weight:500;color:var(--dim)}.shotb.sel{background:#ffd54a;color:#2a2200;border-color:#ffd54a}.shotb.sel small{color:#5a4a00}.shotb.lock{opacity:.5}#shotInfo{font-weight:500;color:var(--dim);font-size:11px;margin-left:4px}#panel.putt #shotSec{display:none}
+#modp .lcard{padding:16px 18px}.mline.wrap{flex-wrap:wrap}.mline{display:flex;gap:8px;align-items:center;margin:6px 0}.mline label{min-width:150px;font-size:13px}.mline input[type=range]{flex:1;min-width:120px}.mline input:not([type=range]){flex:1;font:inherit;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink)}
+.pgm{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:8px 0 12px}.pcm{background:rgba(255,255,255,.07);border:2px solid var(--line);border-radius:12px;padding:8px;cursor:pointer;transition:.15s}.pcm.sel{border-color:#ffd54a;background:rgba(255,213,74,.1)}.pcm b{display:block;margin-top:5px;font-size:14px}.pcm small{display:block;color:var(--dim);font-size:11.5px;min-height:15px}
+.pth{position:relative;aspect-ratio:16/9;background:#0b2a17;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:12px}.pth img{width:100%;height:100%;object-fit:cover;display:block}.pth em{position:absolute;right:5px;top:3px;font-style:normal;font-size:18px}
+.pq{display:flex;gap:5px;margin-top:6px}.pq button{flex:1;font:inherit;font-size:15px;padding:4px 0;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.08);cursor:pointer}.pq button:hover{background:rgba(255,213,74,.25)}
+.pdet{background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:6px}.pdet h3{margin:0 0 8px;font-size:17px}.pdet h3 small{color:var(--dim);font-weight:500;font-size:12px;margin-left:6px}.pdet h4{margin:12px 0 2px;font-size:13.5px;color:var(--acc)}.pdv{display:flex;gap:10px;flex-wrap:wrap}.pdv img{width:min(420px,100%);aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#0b2a17}.pdv canvas{width:min(420px,100%);border-radius:10px}
+
+#fsBtn{position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(8,20,14,.7);color:#fff;font-size:18px;opacity:.65}#fsBtn:active{opacity:1}
+@media (orientation:landscape) and (max-height:480px){.lcard{max-height:92vh;overflow:auto}#rtg .lcard,#modp .lcard{padding:10px 12px}}
+
 </style>
 </head>
 <body>
@@ -287,6 +306,7 @@ tr.cut td{border-bottom:2px dashed rgba(255,213,74,.6)}
 <div id="toast"></div><div id="tokpop"></div><div id="big"></div>
 <div id="panel">
   <div class="sec"><h4>Club</h4><div id="clubs"></div></div>
+  <div class="sec" id="shotSec"><h4>Shot <span id="shotInfo"></span></h4><div id="shots"></div></div>
   <div class="sec" id="spinSec"><h4>Spin <button class="ib" id="resetSpin" style="padding:1px 7px;font-size:11px;margin-left:6px">reset</button></h4>
     <div class="spinrow"><canvas id="spinball"></canvas>
       <div class="sliders">
@@ -347,7 +367,7 @@ tr.cut td{border-bottom:2px dashed rgba(255,213,74,.6)}
    <div id="coCfg"><label>Course <select id="coCourse"></select></label><label>Holes <select id="coHoles"><option>3</option><option>6</option><option>9</option><option>18</option></select></label></div>
    <button id="coGo" class="bigb"></button><button id="coModBtn" class="ib" style="display:none;margin:6px 0">🛡 Owner console</button><div id="coWait" class="sm">Waiting for the host to start…</div><button id="coLeave" class="ib">Leave room</button></div>
   <div id="coMsg" class="sm err"></div><div class="sm">Everyone plays the same holes and weather at their own pace. Scores update live, and your team's best-ball score counts too.</div></div></div>
-<div id="modp"><div class="lcard" style="width:min(560px,100%)"><button id="modClose" class="x">✕</button><h2>🛡 Owner console</h2><div id="modBody"></div></div></div>
+<div id="modp"><div class="lcard" style="width:min(1120px,100%);max-height:92vh;overflow:auto"><button id="modClose" class="x">✕</button><h2>🛡 Owner Control Center</h2><div id="modBody"></div></div></div>
 <div id="career"><div class="pcard ccwrap"><button id="carClose" class="x">✕</button><div id="carHead" class="carhead"></div>
   <div id="carTabs" class="cartabs"><button data-t="home">🏠 Home</button><button data-t="sched">📅 Schedule</button><button data-t="stand">📊 Standings</button><button data-t="gear">🏌️ Gear</button><button data-t="skills">🎓 Skills</button><button data-t="spons">🤝 Sponsors</button></div>
   <div id="carBody"></div></div></div>
@@ -440,6 +460,11 @@ function rollStep(b, dt, sf, slope, pin) {
 // Build a launched ball. ctl: {back:-1..1, side:-1..1}
 function makeBall(club, pw, aimDeg, err, lie, ctl, pos, tq) {
   if (tq === undefined) tq = 1;
+  const sh = ctl.shot || PH.shot;
+  if (sh && !club.putter && !(sh.only && sh.only.indexOf(club.id) < 0)) {
+    club = Object.assign({}, club, { loft: club.loft * (sh.loft || 1), v: club.v * (sh.spd || 1), spin: club.spin * (sh.spin || 1), em: (club.em || 1) * (sh.err || 1) });
+    ctl = Object.assign({}, ctl, { side: Math.max(-1.3, Math.min(1.3, ctl.side + (sh.side || 0))) });
+  }
   err = err * (club.em || 1); tq = tq + (1 - tq) * (club.fg || 0);
   const rad = Math.PI / 180;
   const L = lie;
@@ -921,7 +946,7 @@ const PROS = [
 ].map(([n, c, r, a, t], i) => ({ id: i, n, c, r, a, t }));
 const ARCH = { allround: ['All-rounder', '⚖️'], bomber: ['Bomber', '🚀'], precision: ['Precision', '🎯'], putter: ['Putter', '⛳'], scrambler: ['Scrambler', '🌿'] };
 // ---------------- Fairway Pass (400 tiers) ----------------
-const BP_MAX = 400, bpNeed = l => Math.round(120 + 400 * (1 - Math.exp(-l / 25)) + l * 1.2);
+const BP_MAX = 450, bpNeed = l => Math.round(120 + 400 * (1 - Math.exp(-l / 25)) + l * 1.2);
 const PBIAS = { aw: { dist: 1.2, spin: .6, fg: 1, em: 1 }, rt: { dist: .85, spin: .8, fg: 1.25, em: .9 }, vr: { dist: .9, spin: 1.25, fg: .85, em: 1.1 }, of: { dist: 1, spin: 1.3, fg: .7, em: 1.15 }, ql: { dist: .8, spin: 1.2, fg: 1.1, em: 1 }, sa: { dist: 0, spin: 0, fg: 1.2, em: .95 } };
 const PASS_ITEMS = [
   { lv: 5, slot: 'DR', kind: 'storm', name: 'Stormcaller Driver', dist: .075, spin: .08, fg: .14, em: .86, shp: 1.06, tag: 'Pass · Distance + forgiveness' },
@@ -942,16 +967,38 @@ function passClub(l, plus, i) {
   const c = CLUBS.find(x => x.id === slot), pu = !!c.putter, s = clamp((l - 30) / 170, 0, 1.7) * (plus ? 1.08 : 1), bi = PBIAS[br.id], ser = PSERIES[Math.min(PSERIES.length - 1, Math.floor((l - 30) / 22))];
   return { lv: l, slot, kind: `${br.id}p${l}${plus ? 'x' : ''}`, name: `${br.n} ${ser} ${c.name}`, dist: pu ? 0 : +(lerp(.045, .15, s) * bi.dist).toFixed(4), spin: pu ? 0 : +(lerp(.06, .26, s) * bi.spin).toFixed(4), fg: +(lerp(.12, .38, s) * bi.fg).toFixed(4), em: +clamp(lerp(.9, .6, s) * bi.em, .5, 1).toFixed(4), shp: +lerp(1.05, 1.18, s).toFixed(3), tag: `${plus ? 'Plus' : 'Pass'} · ${br.n} ${ser}` };
 }
-{ let i = 0; for (let l = 36; l <= 396; l += 6) { const p = passClub(l, false, i++); PASS_ITEMS.push(p); } PASS_ITEMS.push({ lv: 200, slot: 'DR', kind: 'myth', name: 'Mythic Driver', dist: .16, spin: .28, fg: .4, em: .58, shp: 1.2, tag: 'Pass · Halfway reward' }); PASS_ITEMS.push({ lv: 400, slot: 'DR', kind: 'eternal', name: 'Eternal Driver', dist: .24, spin: .34, fg: .5, em: .5, shp: 1.26, tag: 'Pass · The true final reward' }); }
+{ let i = 0; for (let l = 36; l <= 444; l += 6) { const p = passClub(l, false, i++); PASS_ITEMS.push(p); } PASS_ITEMS.push({ lv: 450, slot: 'DR', kind: 'omega', name: 'Omega Driver', dist: .22, spin: .34, fg: .48, em: .5, shp: 1.26, tag: 'Pass · The final reward' }); PASS_ITEMS.push({ lv: 200, slot: 'DR', kind: 'myth', name: 'Mythic Driver', dist: .16, spin: .28, fg: .4, em: .58, shp: 1.2, tag: 'Pass · Halfway reward' }); PASS_ITEMS.push({ lv: 400, slot: 'DR', kind: 'eternal', name: 'Eternal Driver', dist: .24, spin: .34, fg: .5, em: .5, shp: 1.26, tag: 'Pass · The true final reward' }); }
 for (const p of PASS_ITEMS) { const it = { id: p.slot + ':' + p.kind, slot: p.slot, kind: p.kind, name: p.name, cost: 0, dist: p.dist, spin: p.spin, fg: p.fg, em: p.em, shp: p.shp, tag: p.tag, bp: p.lv }; ITEMS[it.id] = it; SLOT_ITEMS[p.slot].push(it); }
 const ATTR_IDS = ['pow', 'acc', 'spin', 'touch', 'rec', 'shp'];
 const BP_SPEC = { 3: { a: 'pow' }, 7: { a: 'acc' }, 14: { a: 'spin' }, 17: { a: 'touch' }, 22: { a: 'rec' }, 27: { a: 'shp' }, 12: { map: 'sakura' }, 24: { map: 'obsidian' }, 30: { a: 'pow' } };
-for (let l = 40, k = 0; l <= 400; l += 8, k++) { if (!BP_SPEC[l]) BP_SPEC[l] = { a: ATTR_IDS[k % 6] }; }
+for (let l = 40, k = 0; l <= BP_MAX; l += 8, k++) { if (!BP_SPEC[l]) BP_SPEC[l] = { a: ATTR_IDS[k % 6] }; }
 const bpTok = l => l <= 30 ? (l % 5 === 0 ? 150 + l * 4 : 40 + l * 6) : l % 25 === 0 ? 600 + l * 2 : l % 10 === 0 ? 220 + l : l % 5 === 0 ? 120 + Math.round(l * .5) : 40 + Math.round(l * .4);
+// ---------------- Shot types (unlocked by Fairway Pass level) ----------------
+const SHOTS = [
+  { id: 'std', n: 'Standard', ic: '🏌️', lv: 0, d: 'Your normal swing.' },
+  { id: 'punch', n: 'Punch', ic: '👊', lv: 5, loft: .7, spd: .95, spin: .8, err: .9, not: ['PT'], d: 'Low and controlled. Stays under the wind.' },
+  { id: 'fade', n: 'Fade', ic: '↪️', lv: 10, side: .38, err: .95, d: 'A controlled left-to-right curve.' },
+  { id: 'draw', n: 'Draw', ic: '↩️', lv: 15, side: -.38, err: .95, d: 'A controlled right-to-left curve.' },
+  { id: 'knock', n: 'Knockdown', ic: '⬇️', lv: 22, loft: .8, spd: .92, spin: 1.15, err: .8, d: 'Three-quarter swing, lower flight, more spin.' },
+  { id: 'bump', n: 'Bump & Run', ic: '🏃', lv: 32, loft: .5, spd: .85, spin: .35, err: .85, only: ['7I', '9I', 'PW', 'SW'], d: 'Low chip that runs out along the ground.' },
+  { id: 'flop', n: 'Flop', ic: '🎈', lv: 45, loft: 1.2, spd: .9, spin: 1.3, err: 1.1, only: ['PW', 'SW', '9I'], d: 'Very high and soft. Lands and stops.' },
+  { id: 'stinger', n: 'Stinger', ic: '🚀', lv: 60, loft: .72, spd: 1.04, spin: .6, err: .85, only: ['DR', '3W', '5I', '7I'], d: 'Piercing low flight, big roll-out.' },
+  { id: 'cutlob', n: 'Cut Lob', ic: '🔪', lv: 90, loft: 1.22, spd: .92, spin: 1.5, side: .22, err: 1.05, only: ['PW', 'SW'], d: 'High, soft and cutting. Sits down fast.' },
+  { id: 'sstinger', n: 'Super Stinger', ic: '⚡', lv: 130, loft: .58, spd: 1.1, spin: .42, err: .75, only: ['DR', '3W', '5I'], d: 'A screaming low bullet. Roll for days.' },
+  { id: 'thai', n: 'Thai Spinner', ic: '🌀', lv: 190, loft: 1.1, spd: .97, spin: 2.3, err: 1, only: ['5I', '7I', '9I', 'PW', 'SW'], d: 'Monster backspin. Bites and spins back.' },
+  { id: 'moon', n: 'Moon Ball', ic: '🌙', lv: 250, loft: 1.35, spd: 1.02, spin: .9, err: .95, d: 'Sky-high flight. Lands steep, little roll.' },
+  { id: 'rocket', n: 'Rocket', ic: '🛸', lv: 320, loft: .92, spd: 1.14, spin: .8, err: 1.35, only: ['DR', '3W', '5I'], d: 'Maximum distance. Risky if you miss it.' },
+  { id: 'tornado', n: 'Tornado Spin', ic: '🌪️', lv: 410, loft: 1.2, spd: .97, spin: 3, err: 1, only: ['7I', '9I', 'PW', 'SW'], d: 'Wild spin. Check up, or rip back 20 yards.' },
+  { id: 'hstinger', n: 'Hyper Stinger', ic: '☄️', lv: 420, loft: .48, spd: 1.17, spin: .34, err: .65, only: ['DR', '3W', '5I'], d: 'Nearly flat. Unbelievable roll.' },
+  { id: 'sky', n: 'Skybomb', ic: '🌠', lv: 435, loft: 1.25, spd: 1.1, spin: .9, err: 1, only: ['DR', '3W'], d: 'Towering and long. Wind will move it.' },
+  { id: 'laser', n: 'Laser', ic: '🎯', lv: 450, loft: .95, spd: 1.02, spin: 1, err: .35, d: 'Almost no misses. The ultimate shot.' },
+];
+const shotOk = (s, club) => !club.putter && !(s.only && s.only.indexOf(club.id) < 0);
+for (const s of SHOTS) if (s.lv) BP_SPEC[s.lv] = Object.assign(BP_SPEC[s.lv] || {}, { shot: s.id });
 const BP = [null];
 for (let l = 1; l <= BP_MAX; l++) {
   const r = { lv: l, tok: bpTok(l), items: PASS_ITEMS.filter(p => p.lv === l).map(p => p.slot + ':' + p.kind) };
-  const sp = BP_SPEC[l]; if (sp) { if (sp.a) r.attr = sp.a; if (sp.map) r.map = sp.map; }
+  const sp = BP_SPEC[l]; if (sp) { if (sp.a) r.attr = sp.a; if (sp.map) r.map = sp.map; if (sp.shot) r.shot = sp.shot; }
   BP.push(r);
 }
 const PLUS_ITEMS = [
@@ -961,10 +1008,10 @@ const PLUS_ITEMS = [
   { lv: 21, slot: 'DR', kind: 'eclipse', name: 'Eclipse Driver', dist: .11, spin: .1, fg: .3, em: .72, shp: 1.12, tag: 'Plus · Maximum carry' },
   { lv: 30, slot: 'DR', kind: 'crown', name: 'Crown Driver', dist: .13, spin: .24, fg: .36, em: .64, shp: 1.18, tag: 'Plus · The best driver in the game' },
 ];
-{ let i = 0; for (let l = 33; l <= 399; l += 6) PLUS_ITEMS.push(passClub(l, true, i++)); PLUS_ITEMS.push({ lv: 200, slot: 'DR', kind: 'zenith', name: 'Zenith Driver', dist: .18, spin: .3, fg: .42, em: .55, shp: 1.22, tag: 'Plus · Halfway reward' }); PLUS_ITEMS.push({ lv: 400, slot: 'DR', kind: 'infinity', name: 'Infinity Driver', dist: .27, spin: .36, fg: .52, em: .48, shp: 1.28, tag: 'Plus · The ultimate club' }); }
+{ let i = 0; for (let l = 33; l <= 447; l += 6) PLUS_ITEMS.push(passClub(l, true, i++)); PLUS_ITEMS.push({ lv: 200, slot: 'DR', kind: 'zenith', name: 'Zenith Driver', dist: .18, spin: .3, fg: .42, em: .55, shp: 1.22, tag: 'Plus · Halfway reward' }); PLUS_ITEMS.push({ lv: 400, slot: 'DR', kind: 'infinity', name: 'Infinity Driver', dist: .27, spin: .36, fg: .52, em: .48, shp: 1.28, tag: 'Plus · The ultimate club' }); }
 for (const p of PLUS_ITEMS) { const e = { dist: .07, spin: .26, fg: .22, em: .78, shp: 1.12, tag: 'Plus · Ember set' }, it = { id: p.slot + ':' + p.kind, slot: p.slot, kind: p.kind, name: p.name, cost: 0, dist: p.dist ?? e.dist, spin: p.spin ?? e.spin, fg: p.fg ?? e.fg, em: p.em ?? e.em, shp: p.shp ?? e.shp, tag: p.tag || e.tag, plus: p.lv }; ITEMS[it.id] = it; SLOT_ITEMS[p.slot].push(it); }
 const PLUS_SPEC = { 5: { a: 'pow' }, 10: { a: 'acc' }, 15: { a: 'spin', map: 'fjord' }, 20: { a: 'touch' }, 25: { a: 'rec' }, 27: { a: 'pow' }, 30: { a: 'shp' } };
-for (let l = 44, k = 3; l <= 400; l += 8, k++) { if (!PLUS_SPEC[l]) PLUS_SPEC[l] = { a: ATTR_IDS[k % 6] }; }
+for (let l = 44, k = 3; l <= BP_MAX; l += 8, k++) { if (!PLUS_SPEC[l]) PLUS_SPEC[l] = { a: ATTR_IDS[k % 6] }; }
 const BPP = [null];
 for (let l = 1; l <= BP_MAX; l++) { const r = { lv: l, tok: l <= 30 ? 60 + l * 10 : l % 25 === 0 ? 900 + l * 2 : 70 + Math.round(l * 1.1), items: PLUS_ITEMS.filter(p => p.lv === l).map(p => p.slot + ':' + p.kind) }, sp = PLUS_SPEC[l]; if (sp) { if (sp.a) r.attr = sp.a; if (sp.map) r.map = sp.map; } BPP.push(r); }
 const PACKS = [
@@ -1915,8 +1962,19 @@ function updateClubButtons() {
   [...clubsEl.children].forEach((b, k) => b.classList.toggle('sel', k === S.club));
 }
 updateClubButtons();
+S.shot = 'std';
+const shotUnlocked = s => s.lv === 0 || SAVE.bp.lv >= s.lv || HK.unlocked;
+function applyShot() { const s = SHOTS.find(x => x.id === S.shot); PH.shot = (s && s.id !== 'std' && shotUnlocked(s) && shotOk(s, curClub())) ? s : null; S.cKey = ''; }
+function renderShots() {
+  const c = curClub(), box = $('shots'); if (!box) return; if (S.shot !== 'std' && !shotOk(SHOTS.find(x => x.id === S.shot), c)) S.shot = 'std';
+  box.innerHTML = SHOTS.filter(s => shotOk(s, c)).map(s => { const ok = shotUnlocked(s); return `<button class="shotb${S.shot === s.id ? ' sel' : ''}${ok ? '' : ' lock'}" data-s="${s.id}" title="${s.d}">${ok ? s.ic : '🔒'} ${s.n}${ok ? '' : `<small>Pass Lv ${s.lv}</small>`}</button>`; }).join('');
+  const cur = SHOTS.find(x => x.id === S.shot); $('shotInfo').textContent = cur && cur.id !== 'std' ? '· ' + cur.d : '';
+  applyShot();
+}
+setTimeout(renderShots, 50);
+$('shots').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = SHOTS.find(x => x.id === b.dataset.s); if (!shotUnlocked(s)) { toast(`🔒 ${s.n} unlocks at Fairway Pass level ${s.lv}`, 2200); return; } S.shot = s.id; sfx.tick(); renderShots(); };
 function setClub(i) {
-  S.club = (i + CLUBS.length) % CLUBS.length; S.cKey = '';
+  S.club = (i + CLUBS.length) % CLUBS.length; S.cKey = ''; setTimeout(renderShots, 0);
   [...clubsEl.children].forEach((b, k) => b.classList.toggle('sel', k === S.club));
   $('panel').classList.toggle('putt', !!curClub().putter); sfx.tick();
 }
@@ -1938,6 +1996,7 @@ $('btnCaddie').onclick = () => { if (S.state === 'aim') caddieAim(); };
 $('cTake').onclick = () => takeAdvice();
 $('cToggle').onclick = () => { S.cOpen = !S.cOpen; $('caddie').classList.toggle('min', !S.cOpen); $('cToggle').textContent = S.cOpen ? '–' : '+'; };
 S.cOpen = true;
+if (window.innerWidth < 700 && S.cOpen) $('cToggle').click();
 $('swing').onclick = () => { if (S.state === 'aim') S.swingMode = 'tap'; advance(); };
 $('btnPause').onclick = () => openPause();
 
@@ -2107,7 +2166,7 @@ function newWind(first) {
   const wm = COURSES[S.course].gen.wind * (1 + ((WX[S.wx] || WX.clear).wind - 1) * DIFF.sev) * DIFF.wind;
   if (first) { const calm = Math.random() < .2; S.windBase = { spd: (calm ? 1 + Math.random() * 3 : 3 + Math.random() * 13) * wm, ang: Math.random() * 360 }; }
   let spd = Math.max(0, S.windBase.spd * (0.85 + Math.random() * .3) + (Math.random() - .5) * 2); const ang = (S.windBase.ang + (Math.random() - .5) * 30) * RAD;
-  S.mph = spd; if (S.coop && CO.mods) S.mph = spd *= CO.mods.wind; S.wind = { x: Math.sin(ang) * spd * MPH * 1.2, y: Math.cos(ang) * spd * MPH * 1.2 }; if (hk('nowind')) { S.mph = 0; S.wind = { x: 0, y: 0 }; }
+  S.mph = spd; if (S.coop && CO.mods) S.mph = spd *= CO.mods.wind * S.pm.wind; S.wind = { x: Math.sin(ang) * spd * MPH * 1.2, y: Math.cos(ang) * spd * MPH * 1.2 }; if (hk('nowind')) { S.mph = 0; S.wind = { x: 0, y: 0 }; }
 }
 function aimAtPin() { const h = S.hole; S.aim = Math.atan2(h.px - S.ball.x, h.py - S.ball.y) / RAD; }
 function newShot() {
@@ -2126,11 +2185,11 @@ function cancelSwing() { if (S.state === 'power' || S.state === 'acc') { S.state
 function doSwing(pw, e, tq) {
   if (Date.now() < S.frozenUntil) { toast('🧊 You are frozen!', 1200); S.state = 'aim'; return; }
   if (hk('perfect')) { e = 0; tq = 1; } if (hk('power')) { computeCaddie(true); if (S.sug && S.sug.pw) pw = S.sug.pw; }
-  e *= DIFF.prec; tq = 1 - (1 - tq) * Math.min(1.4, DIFF.prec);
+  e *= DIFF.prec * S.pm.prec; tq = 1 - (1 - tq) * Math.min(1.4, DIFF.prec * S.pm.prec);
   const c = curClub(), lk = terrain(S.ball.x, S.ball.y), lie = lieMod(lk);
   const b = makeBall(c, pw, S.aim, e, lie, { back: S.back, side: S.side }, S.ball, tq);
   b.start = { x: S.ball.x, y: S.ball.y }; b.t = 0; b.apex = 0; b.trail = [[b.x, b.y, 0]]; b.side = [[0, 0]]; b.n = 0; b.hit = new Set(); b.ox = b.x; b.oy = b.y; b.oz = b.z;
-  b.club = c; b.lk = lk; b.pw = pw; b.err = e;
+  b.club = c; b.lk = lk; b.pw = pw; b.err = e; const usedShot = PH.shot;
   const ee = Math.abs(e) * (c.em || 1), tqe = tq + (1 - tq) * (c.fg || 0);
   const clean = ee < (S.swingMode === 'tap' ? .03 : .07) && tqe > .85;
   b.strike = clean ? 'Pure' : (ee < .15 && tqe > .65) ? 'Solid' : (ee < .3 && tqe > .4) ? 'Okay' : 'Mishit';
@@ -2138,6 +2197,7 @@ function doSwing(pw, e, tq) {
   S.strokes++; S.shots++; S.last = { x: S.ball.x, y: S.ball.y }; S.flying = b; S.state = 'flight'; S.acc = 0; S.lastTrail = null; padActive = false;
   S.flash = { text: b.strike.split(' ')[0].toUpperCase(), t: 1.6, col: clean ? '#7ee081' : b.strike.startsWith('Mishit') ? '#ff8a6a' : '#ffd54a' };
   if (c.putter && lk === 'green') S.stats.putts++;
+  if (usedShot) { S.flash.text = usedShot.n.toUpperCase(); S.flash.col = '#9fd0ff'; S.shot = 'std'; renderShots(); }
   sfx.swing(); setTimeout(() => sfx.hit(pw), 90);
   if (lk === 'sand') { puff(S.ball.x, S.ball.y, '#e8d49a', 14); sfx.sand(); } else if (!c.putter) puff(S.ball.x, S.ball.y, '#2d7a37', 6);
   if (clean && !c.putter) setTimeout(() => sfx.perfect(), 160);
@@ -2525,6 +2585,7 @@ function bpPlusGrant(l) {
   for (const id of r.items) { SAVE.owned[id] = true; got.push(ITEMS[id].name); }
   if (r.attr) { SAVE.bp.attr[r.attr] = (SAVE.bp.attr[r.attr] || 0) + 1; got.push('+1 ' + ATTRS.find(a => a.id === r.attr).name); }
   if (r.map) { SAVE.bp.maps[r.map] = true; got.push(COURSES.find(c => c.id === r.map).name + ' unlocked'); }
+  if (r.shot) got.push('🎯 ' + SHOTS.find(x => x.id === r.shot).n + ' shot unlocked');
   return got;
 }
 function bpGrant(l) {
@@ -2548,7 +2609,7 @@ function updatePassChip() { const e = $('mPassN'); if (e) e.textContent = SAVE.b
 let ppPage = -1;
 function renderPass() {
   const b = SAVE.bp, need = bpNeed(Math.min(b.lv, BP_MAX - 1)), pct = b.lv >= BP_MAX ? 100 : b.xp / need * 100;
-  const desc = (r, plus) => { const o = [`⛁ ${r.tok}`]; for (const id of r.items) o.push('🏌️ ' + ITEMS[id].name); if (r.attr) o.push('📈 +1 ' + ATTRS.find(a => a.id === r.attr).name); if (r.map) o.push('🗺️ ' + COURSES.find(c => c.id === r.map).name); return o; };
+  const desc = (r, plus) => { const o = [`⛁ ${r.tok}`]; for (const id of r.items) o.push('🏌️ ' + ITEMS[id].name); if (r.attr) o.push('📈 +1 ' + ATTRS.find(a => a.id === r.attr).name); if (r.map) o.push('🗺️ ' + COURSES.find(c => c.id === r.map).name); if (r.shot) o.push('🎯 ' + SHOTS.find(x => x.id === r.shot).n + ' shot'); return o; };
   let h = `<div class="phead"><div><h2>🎖 Fairway Pass${b.plus ? ' <em class="plusb">PLUS</em>' : ''}</h2><span>Play rounds to earn XP. Every level unlocks a reward${b.plus ? ', and your Plus track pays out too (+25% XP).' : '.'}</span></div><div class="plv">Level <b>${b.lv}</b>/${BP_MAX}</div></div><div class="pbar"><i style="width:${pct}%"></i><span>${b.lv >= BP_MAX ? 'MAX LEVEL' : `${b.xp} / ${need} XP`}</span></div>`;
   if (!b.plus) h += `<div class="plusad"><div><b>👑 Fairway Pass Plus</b><span>A second reward on every level: ${PLUS_ITEMS.length} extra clubs, ${Object.keys(PLUS_SPEC).length} more stat boosts, the Aurora Fjords course, thousands of bonus tokens and +25% XP. Unlocks everything up to your current level right away.</span></div><button class="bigb" id="pGetPlus">Get Plus · ${PASSPLUS.price}</button></div>`;
   const per = 10, pages = BP_MAX / per; if (ppPage < 0 || ppPage >= pages) ppPage = Math.min(pages - 1, Math.floor(Math.min(b.lv, BP_MAX - 1) / per));
@@ -2590,30 +2651,38 @@ const Pay = {
     catch (e) { toast('⚠ Could not start checkout: ' + e.message, 5000); }
   },
   apply(list) {
-    let tok = 0, plus = false, n = 0, gift = false;
+    let tok = 0, plus = false, n = 0, gift = false, lvl = 0;
     for (const p of list) { if (SAVE.paid[p.id]) continue; SAVE.paid[p.id] = p.sku; n++;
-      if (p.sku === 'gift') { const t = Math.max(0, Math.min(1000000, p.tokens | 0)); SAVE.tokens += t; tok += t; if (p.plus) plus = true; gift = true; }
+      if (p.sku === 'gift') { const t = Math.max(0, Math.min(1000000, p.tokens | 0)); SAVE.tokens += t; tok += t; if (p.plus) plus = true; gift = true; if (p.lv > 0) { const n = Math.min(450, p.lv | 0); ownerLevels(n); lvl += n; } }
       else if (p.sku === 'passplus') plus = true; else { const k = PACKS.find(x => x.id === p.sku); if (k) { SAVE.tokens += k.tokens; SAVE.earned += 0; tok += k.tokens; } } }
     if (plus && !SAVE.bp.plus) { SAVE.bp.plus = true; for (let l = 1; l <= SAVE.bp.lv; l++) bpPlusGrant(l); SAVE.bp.plusLv = SAVE.bp.lv; }
     else if (plus) { /* already active */ }
-    if (n) { saveGame(); refreshBuild(); updatePassChip(); if (shopOpen) renderShop(); sfx.perfect(); toast(`${gift ? '🎁 Gift received' : '✅ Purchase complete'}${tok ? ' · +' + tok.toLocaleString() + ' ⛁' : ''}${plus ? ' · 👑 Pass Plus unlocked!' : ''}`, 6000); }
+    if (n) { saveGame(); refreshBuild(); updatePassChip(); if (shopOpen) renderShop(); sfx.perfect(); toast(`${gift ? '🎁 Gift received' : '✅ Purchase complete'}${tok ? ' · +' + tok.toLocaleString() + ' ⛁' : ''}${lvl ? ' · +' + lvl + ' Pass levels' : ''}${plus ? ' · 👑 Pass Plus unlocked!' : ''}`, 6000); }
     return n;
   },
   async claim(manual, tries = 1) {
     try { const r = await fetch('/api/claim?uid=' + encodeURIComponent(SAVE.uid) + (this.sid ? '&sid=' + encodeURIComponent(this.sid) : ''), { cache: 'no-store' }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'failed'); const n = this.apply(j.purchases || []); if (n) { this.sid = ''; this.waiting = false; return; } if (this.waiting && tries < 30) { if (tries === 1) toast('⏳ Confirming your payment…', 4000); setTimeout(() => this.claim(false, tries + 1), 3000); return; } if (manual) toast('No new purchases found for this Player ID.'); this.waiting = false; }
     catch (e) { if (manual || this.waiting) toast('⚠ Could not check purchases: ' + e.message, 4000); if (this.waiting && tries < 30) setTimeout(() => this.claim(false, tries + 1), 4000); }
   },
-  async redeem() { const v = ($('gcIn').value || '').trim(); if (!v) { toast('Paste your gift code first.'); return; }
-    try { const r = await fetch('/api/redeem?uid=' + encodeURIComponent(SAVE.uid) + '&code=' + encodeURIComponent(v), { cache: 'no-store' }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'failed'); const n = this.apply(j.purchases || []); if (!n) toast('That gift code was already used.'); else $('gcIn').value = ''; }
+  async redeem(code) { const v = (code || ($('gcIn') ? $('gcIn').value : '') || '').trim(); if (!v) { toast('Paste your gift code first.'); return; }
+    try { const r = await fetch('/api/redeem?uid=' + encodeURIComponent(SAVE.uid) + '&code=' + encodeURIComponent(v), { cache: 'no-store' }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'failed'); const n = this.apply(j.purchases || []); if (!n) toast('That gift code was already used.'); else if ($('gcIn')) $('gcIn').value = ''; }
     catch (e) { toast('⚠ ' + e.message, 4500); } },
   useId() { const v = ($('idIn').value || '').trim(); if (!/^p[a-z0-9]{12,30}$/.test(v)) { toast('That does not look like a Player ID.'); return; } SAVE.uid = v; saveGame(); toast('Player ID updated'); this.claim(true); renderShop(); },
 };
 Pay.init();
+// Android / Samsung: installable web app + fullscreen button
+try { const mf = { name: 'PlaySpinGolf', short_name: 'SpinGolf', start_url: '/', display: 'fullscreen', orientation: 'landscape', background_color: '#0b3d24', theme_color: '#0b3d24', icons: [{ src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b3d24"/><circle cx="32" cy="34" r="14" fill="#fff"/><path d="M32 8v26" stroke="#e33" stroke-width="4"/></svg>'), sizes: '512x512', type: 'image/svg+xml', purpose: 'any' }] };
+  const l = document.createElement('link'); l.rel = 'manifest'; l.href = URL.createObjectURL(new Blob([JSON.stringify(mf)], { type: 'application/manifest+json' })); document.head.appendChild(l); } catch (e) { }
+if (matchMedia('(pointer:coarse)').matches && document.documentElement.requestFullscreen && !navigator.standalone) {
+  const fb = document.createElement('button'); fb.id = 'fsBtn'; fb.textContent = '⛶'; fb.title = 'Fullscreen'; fb.setAttribute('aria-label', 'Fullscreen');
+  fb.onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); } catch (e) { } };
+  document.body.appendChild(fb); }
+{ const gp = new URLSearchParams(location.search).get('gift'); if (gp) { try { history.replaceState(null, '', location.pathname); } catch (e) { } setTimeout(() => Pay.redeem(gp.replace(/ /g, '+')), 1200); } }
 
 // ---------------- owner / dev tools ----------------
 const Dev = {
   key: '', open() { $('dev').classList.add('show'); this.render(); }, close() { $('dev').classList.remove('show'); },
-  async call(body) { const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: this.key, uid: SAVE.uid, ...body }) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'request failed'); return j; },
+  async call(body) { const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: this.key, owner: SAVE.uid, ...body }) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'request failed'); return j; },
   msg(t, bad) { const e = $('devMsg'); if (e) { e.textContent = t; e.className = 'sm ' + (bad ? 'err' : 'ok'); } },
   render() {
     const on = !!this.key;
@@ -2624,7 +2693,7 @@ const Dev = {
       <h3>Give another player a gift</h3>
       <p>Ask for their Player ID (shown in their Pro Shop → Store). Make a code and send it to them. It only works for that ID, once.</p>
       <input id="dvUid" placeholder="Their Player ID" autocomplete="off">
-      <div class="dvrow"><input id="dvGT" type="number" min="0" max="1000000" placeholder="Tokens (optional)"><label class="dvchk"><input id="dvGP" type="checkbox"> Pass Plus</label></div>
+      <div class="dvrow"><input id="dvGT" type="number" min="0" max="1000000" placeholder="Tokens (optional)"><input id="dvGL" type="number" min="0" max="450" placeholder="Pass levels (optional)"><label class="dvchk"><input id="dvGP" type="checkbox"> Pass Plus</label></div>
       <button class="bigb" id="dvMake">Create gift code</button>
       <div id="dvOut" style="display:none"><textarea id="dvCode" readonly rows="3"></textarea><button class="ib" id="dvCopy">Copy code</button></div>
       <h3>Hacks</h3>${hkHTML()}
@@ -2649,8 +2718,8 @@ const Dev = {
     for (const c of COURSES) if (c.price || c.pass || c.plus) SAVE.courses[c.id] = true;
     saveGame(); refreshBuild(); updatePassChip(); if (shopOpen) renderShop(); sfx.perfect(); this.msg('Everything is unlocked on this device.');
   },
-  async gift() { const uid = ($('dvUid').value || '').trim().toLowerCase(), tokens = parseInt($('dvGT').value, 10) || 0, plus = $('dvGP').checked;
-    try { const j = await this.call({ act: 'gift', uid, tokens, plus }); $('dvOut').style.display = 'block'; $('dvCode').value = j.code; this.msg('Gift code created. Send it to the player.'); } catch (e) { this.msg('⚠ ' + e.message, 1); } },
+  async gift() { const uid = ($('dvUid').value || '').trim().toLowerCase(), tokens = parseInt($('dvGT').value, 10) || 0, lv = parseInt($('dvGL').value, 10) || 0, plus = $('dvGP').checked;
+    try { const j = await this.call({ act: 'gift', uid, tokens, plus, lv }); j.link = location.origin + location.pathname + '?gift=' + encodeURIComponent(j.code); $('dvOut').style.display = 'block'; $('dvCode').value = j.link + '\n\nOr paste this code in the shop: ' + j.code; this.msg('Gift created. Send the link: opening it redeems the gift automatically.'); } catch (e) { this.msg('⚠ ' + e.message, 1); } },
 };
 try { Dev.key = sessionStorage.getItem('spg:dk') || ''; } catch (e) { }
 $('devClose').onclick = () => Dev.close();
@@ -2731,7 +2800,7 @@ async function coJoin() {
   catch (e) { $('coMsg').textContent = e.message || 'Could not join.'; coLeave(true); }
 }
 function coLeave(quiet) {
-  CO.watched = false; try { watchChip(false); } catch (e) { } MOD.watch = null; MOD.live = null; CO.blocked = new Set(); CO.mods = { wind: 1, dist: 1 }; try { closeMod(); } catch (e) { }
+  CO.watched = false; try { watchChip(false); } catch (e) { } MOD.sel = null; MOD.live = {}; MOD.img = {}; MOD.route = {}; MOD.screens = false; CO.locked = false; S.pm = { dist: 1, wind: 1, prec: 1 }; S.frozenUntil = 0; CO.blocked = new Set(); CO.mods = { wind: 1, dist: 1 }; try { closeMod(); } catch (e) { }
   Net.close(); CO.on = false; CO.host = false; CO.players = []; CO.started = false; CO.plan = null;
   if (DIFFBK) { Object.assign(DIFF, DIFFBK); DIFFBK = null; syncDiff(); }
   S.coop = false; $('coop').classList.remove('show'); if (!quiet) { $('lobby').classList.remove('show'); } showCoView();
@@ -2772,8 +2841,8 @@ const cleanName = n => String(n == null ? '' : n).replace(/[<>&"'`]/g, '').trim(
 const myDid = () => { if (!SET.did) { SET.did = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); saveSet(); } return SET.did; };
 const BANS = store.get('sg2:bans', []);
 const banSave = () => store.set('sg2:bans', BANS);
-const MOD = { watch: null, live: null, trail: [], tab: 'players', route: {}, gbans: null, kv: null };
-CO.blocked = new Set(); CO.mods = { wind: 1, dist: 1 }; S.frozenUntil = 0;
+const MOD = { sel: null, live: {}, img: {}, trail: [], log: [], tab: 'players', route: {}, gbans: null, kv: null, screens: false };
+CO.blocked = new Set(); CO.mods = { wind: 1, dist: 1 }; CO.locked = false; S.frozenUntil = 0; S.pm = { dist: 1, wind: 1, prec: 1 };
 const isOwnerDev = () => !!(HK && HK.unlocked);
 let tokC = null;
 async function admToken() { if (tokC && tokC.exp - Date.now() > 600000) return tokC.token; try { const r = await Dev.call({ act: 'modtoken' }); tokC = r; return r.token; } catch (e) { return ''; } }
@@ -2792,39 +2861,68 @@ function modKick(id, ban, by) {
 }
 async function admStoreBan(b) { if (!BANS.some(x => x.did === b.did)) { BANS.push({ did: b.did, name: b.name, t: Date.now() }); banSave(); } try { await Dev.call({ act: 'ban', did: b.did, name: b.name }); } catch (e) { } renderMod(); }
 function admBroadcast(m) { Net.toAll(m); applyAdmx(m); }
+function hostSend(p, m) { const x = { t: 'admx', tok: m.tok, cmd: m.cmd, a: m.a || {} }; if (p.id === CO.me) applyAdmx(x); else Net.to(p.id, x); }
+const TGT_CMDS = ['gift', 'give', 'freeze', 'lvl', 'xp', 'plus', 'pm', 'diff', 'msg', 'resetHole', 'skipHole', 'tp', 'strokes', 'setname'];
 function hostAdm(from, m, local) {
   const tgt = CO.players.find(q => q.id === m.id);
+  logMod(m, tgt);
   if (m.cmd === 'kick') modKick(m.id, false, from);
   else if (m.cmd === 'ban') modKick(m.id, true, from);
-  else if (m.cmd === 'watch') { if (!tgt) return; if (m.on) { MOD.route[m.id] = from; Net.to(m.id, { t: 'watch', on: true }); } else { delete MOD.route[m.id]; Net.to(m.id, { t: 'watch', on: false }); } }
+  else if (m.cmd === 'watch') { const ids = m.id === 'all' ? CO.players.filter(p => p.id !== from).map(p => p.id) : [m.id]; ids.forEach(id => { const p = CO.players.find(q => q.id === id); if (!p) return; if (m.on) MOD.route[id] = from; else delete MOD.route[id]; if (id === CO.me) { CO.watched = m.on ? { img: !!m.img } : false; watchChip(!!m.on); if (m.on) sendLive(true); } else Net.to(id, { t: 'watch', on: !!m.on, img: !!m.img }); }); }
   else if (m.cmd === 'announce') admBroadcast({ t: 'admx', tok: m.tok, cmd: 'announce', text: String(m.text || '').slice(0, 120) });
   else if (m.cmd === 'mods') { CO.modTok = m.tok; CO.mods = { wind: clamp(isNaN(+m.wind) ? 1 : +m.wind, 0, 3), dist: clamp(+m.dist || 1, .5, 2) }; admBroadcast({ t: 'admx', tok: m.tok, cmd: 'mods', wind: CO.mods.wind, dist: CO.mods.dist }); }
-  else if (m.cmd === 'give' && tgt) { const n = clamp(Math.round(+m.n || 0), 0, 100000); if (tgt.id === CO.me) applyAdmx({ cmd: 'give', n }); else Net.to(tgt.id, { t: 'admx', tok: m.tok, cmd: 'give', n }); }
-  else if (m.cmd === 'freeze' && tgt) { const s = clamp(Math.round(+m.s || 10), 1, 60); if (tgt.id === CO.me) applyAdmx({ cmd: 'freeze', s }); else Net.to(tgt.id, { t: 'admx', tok: m.tok, cmd: 'freeze', s }); }
+  else if (m.cmd === 'lock') { CO.locked = !!m.on; coBroadcast(); toast(CO.locked ? '🔒 Room locked. No new players can join.' : '🔓 Room unlocked.'); }
+  else if (m.cmd === 'setname' && tgt) { tgt.name = cleanName(m.a && m.a.name); coBroadcast(); }
+  else if (TGT_CMDS.indexOf(m.cmd) >= 0) { const list = m.id === 'all' ? CO.players.filter(p => p.id !== from && !p.admin) : tgt ? [tgt] : []; list.forEach(p => hostSend(p, m)); }
   renderMod();
 }
+function logMod(m, tgt) { const who = m.id === 'all' ? 'everyone' : tgt ? tgt.name : ''; MOD.log.unshift({ t: Date.now(), txt: `${m.cmd}${who ? ' → ' + who : ''}${m.a && m.a.n ? ' ' + m.a.n : ''}${m.text ? ': ' + m.text : ''}` }); if (MOD.log.length > 60) MOD.log.pop(); }
 // ---- every client: apply a verified owner command ----
+function ownerLevels(n) { const b = SAVE.bp, got = []; for (let i = 0; i < n && b.lv < BP_MAX; i++) { b.lv++; got.push(...bpGrant(b.lv)); if (b.plus) { bpPlusGrant(b.lv); b.plusLv = b.lv; } } saveGame(); updatePassChip(); updateTok(); updateClubButtons(); try { renderShots(); } catch (e) { } return got; }
 function applyAdmx(m) {
-  if (m.cmd === 'announce') { toast('📣 <b>' + escH(m.text) + '</b>', 7000); try { sfx.perfect(); } catch (e) { } }
-  else if (m.cmd === 'mods') { CO.mods = { wind: clamp(isNaN(+m.wind) ? 1 : +m.wind, 0, 3), dist: clamp(+m.dist || 1, .5, 2) }; if (S.coop) { refreshBuild(); if (S.hole && S.windBase) { newWind(false); } } toast(`🎛 Room settings: wind ×${CO.mods.wind.toFixed(1)} · distance ×${CO.mods.dist.toFixed(2)}`, 4500); }
-  else if (m.cmd === 'give') { const n = clamp(Math.round(+m.n || 0), 0, 100000); SAVE.tokens += n; saveGame(); updateTok(); toast(`🎁 The owner gifted you ⛁ ${n}`, 5000); try { sfx.cup(); } catch (e) { } }
-  else if (m.cmd === 'freeze') { S.frozenUntil = Date.now() + clamp(+m.s || 10, 1, 60) * 1000; toast('🧊 You are frozen for ' + clamp(+m.s || 10, 1, 60) + ' seconds!', 4000); }
+  const a = m.a || {};
+  if (m.cmd === 'announce') { toast('📣 <b>' + escH(m.text) + '</b>', 7000); try { sfx.perfect(); } catch (e) { } return; }
+  if (m.cmd === 'mods') { CO.mods = { wind: clamp(isNaN(+m.wind) ? 1 : +m.wind, 0, 3), dist: clamp(+m.dist || 1, .5, 2) }; if (S.coop) { refreshBuild(); if (S.hole && S.windBase) { newWind(false); } } toast(`🎛 Room settings: wind ×${CO.mods.wind.toFixed(1)} · distance ×${CO.mods.dist.toFixed(2)}`, 4500); return; }
+  if (isOwnerDev()) return; // owner commands never hit the owner's own game
+  if (m.cmd === 'gift') {
+    const out = [], num = (v, mx) => clamp(Math.round(+v || 0), 0, mx), tk = num(a.tokens, 1000000), lv = num(a.lv, 450), xp = num(a.xp, 1000000);
+    if (tk) { SAVE.tokens += tk; out.push('⛁ ' + tk.toLocaleString()); } if (lv) { ownerLevels(lv); out.push(lv + ' Pass level' + (lv > 1 ? 's' : '')); } if (xp) { gainXP(xp); out.push(xp + ' Pass XP'); }
+    if (a.plus && !SAVE.bp.plus) { const b = SAVE.bp; b.plus = true; for (let l = 1; l <= b.lv; l++) bpPlusGrant(l); b.plusLv = b.lv; out.push('Pass Plus'); }
+    if (a.item && ITEMS[a.item]) { SAVE.owned[a.item] = true; out.push(ITEMS[a.item].name); }
+    const cr = a.course && COURSES.find(c => c.id === a.course); if (cr) { SAVE.courses[cr.id] = true; SAVE.bp.maps[cr.id] = true; out.push(cr.name + ' course'); }
+    saveGame(); updateTok(); updatePassChip(); updateClubButtons(); refreshBuild(); toast('🎁 <b>The owner sent you a gift:</b> ' + escH(out.join(' · ') || 'nothing'), 8000);
+  }
+  else if (m.cmd === 'give') { const n = clamp(Math.round(+(a.n != null ? a.n : m.n) || 0), 0, 1000000); SAVE.tokens += n; saveGame(); updateTok(); toast(`🎁 The owner gifted you ⛁ ${n}`, 5000); try { sfx.cup(); } catch (e) { } }
+  else if (m.cmd === 'freeze') { const s = clamp(Math.round(+(a.s != null ? a.s : m.s) || 0), 0, 120); S.frozenUntil = s ? Date.now() + s * 1000 : 0; toast(s ? `🧊 You are frozen for ${s} seconds!` : '🔥 You can swing again.', 4000); }
+  else if (m.cmd === 'lvl') { const n = clamp(Math.round(+a.n || 0), 0, 450), got = ownerLevels(n); toast(`⭐ The owner raised your Pass to level ${SAVE.bp.lv}` + (got.length ? ' · ' + escH(got.slice(-3).join(' · ')) : ''), 6000); try { sfx.perfect(); } catch (e) { } }
+  else if (m.cmd === 'xp') { const n = clamp(Math.round(+a.n || 0), 0, 1000000); gainXP(n); saveGame(); toast(`🎖 The owner gave you ${n} Pass XP`, 4500); }
+  else if (m.cmd === 'plus') { const b = SAVE.bp; if (!b.plus) { b.plus = true; for (let l = 1; l <= b.lv; l++) bpPlusGrant(l); b.plusLv = b.lv; saveGame(); updatePassChip(); updateClubButtons(); } toast('👑 The owner granted you Fairway Pass Plus!', 5000); }
+  else if (m.cmd === 'pm') { const k = a.k, lim = { dist: [.5, 3], wind: [0, 3], prec: [.2, 2] }[k]; if (lim) { S.pm[k] = clamp(+a.v || 1, lim[0], lim[1]); if (k === 'wind' && S.hole && S.windBase) newWind(false); toast(`⚙️ The owner changed your ${{ dist: 'distance', wind: 'wind', prec: 'shot error' }[k]} to ×${S.pm[k].toFixed(2)}`, 4500); } }
+  else if (m.cmd === 'diff') { const p = DIFF_PRE[clamp(Math.round(+a.i || 0), 0, DIFF_PRE.length - 1)]; Object.assign(DIFF, p.v); syncDiff(); toast(`🎚 The owner set your difficulty to ${p.n}`, 4500); }
+  else if (m.cmd === 'msg') toast('💬 <b>Owner:</b> ' + escH(String(a.text || '').slice(0, 120)), 8000);
+  else if (m.cmd === 'resetHole') { if (S.hole && S.state !== 'loading') { S.strokes = 0; S.ball = { x: 0, y: 0 }; S.flying = null; S.state = 'aim'; newShot(); toast('🔁 The owner reset your hole.', 4000); } }
+  else if (m.cmd === 'skipHole') { if (S.hole && (S.state === 'aim' || S.state === 'power' || S.state === 'acc')) { S.strokes = S.hole.par; holeOut(true); toast('⏭ The owner skipped your hole (par).', 4000); } }
+  else if (m.cmd === 'tp') { const h = S.hole; if (h && (S.state === 'aim' || S.state === 'power' || S.state === 'acc')) { if (a.to === 'tee') S.ball = { x: 0, y: 0 }; else { const dx = 0 - h.px, dy = 0 - h.py, d = Math.hypot(dx, dy) || 1; S.ball = { x: h.px + dx / d * 7, y: h.py + dy / d * 7 }; } S.state = 'aim'; aimAtPin(); newShot(); toast(`📍 The owner moved your ball to the ${a.to === 'tee' ? 'tee' : 'green'}.`, 4000); } }
+  else if (m.cmd === 'strokes') { if (S.hole && S.state !== 'holeover') { S.strokes = Math.max(0, S.strokes + clamp(Math.round(+a.n || 0), -3, 3)); toast(`🛡 The owner adjusted your strokes (${S.strokes}).`, 3500); } }
 }
 async function onAdmx(m) { if (isOwnerDev() && m.from === 'self') return applyAdmx(m); if (await admVerify(m.tok)) applyAdmx(m); }
-// ---- the watched player's game reports where they are ----
-function sendLive() {
-  if (!CO.on || CO.host && !CO.watched || !CO.watched) return;
-  const h = S.hole; if (!h) return; const bp = ballPos();
-  const m = { t: 'live', i: S.hi, par: h.par, len: Math.round(h.len), px: h.px, py: h.py, gx: h.gx, gy: h.gy, gr: h.gr, path: h.path.map(p => [Math.round(p[0]), Math.round(p[1])]), bx: bp.x, by: bp.y, st: S.state, strokes: S.strokes, club: curClub().name, lie: terrain(S.ball.x, S.ball.y), sc: S.scores };
+// ---- a watched player's game reports where they are, and sends a small picture of their screen ----
+const thumbCv = document.createElement('canvas'); thumbCv.width = 256; thumbCv.height = 144; let liveTick = 0;
+function snap() { try { const g = thumbCv.getContext('2d'); g.drawImage(cv, 0, 0, 256, 144); return thumbCv.toDataURL('image/jpeg', .5); } catch (e) { return ''; } }
+function sendLive(force) {
+  if (!CO.on || !CO.watched) return; const h = S.hole; if (!h) return; const bp = ballPos(); liveTick++;
+  const m = { t: 'live', i: S.hi, par: h.par, len: Math.round(h.len), px: h.px, py: h.py, gx: h.gx, gy: h.gy, gr: h.gr, path: h.path.map(p => [Math.round(p[0]), Math.round(p[1])]), bx: bp.x, by: bp.y, st: S.state, strokes: S.strokes, club: curClub().name, lie: terrain(S.ball.x, S.ball.y), sc: S.scores, shot: S.shot, frozen: Date.now() < S.frozenUntil, pm: S.pm, lv: SAVE.bp.lv };
+  if (CO.watched.img && (force || liveTick % 2 === 0)) m.img = snap();
   if (CO.host) liveIn(CO.me, m); else Net.toHost(m);
 }
 setInterval(sendLive, 700);
-function liveIn(from, m) { const to = MOD.route[from]; if (!to) return; if (to === CO.me) { MOD.live = m; MOD.liveId = from; MOD.trail.push([m.bx, m.by, m.i]); if (MOD.trail.length > 60) MOD.trail.shift(); renderWatch(); } else Net.to(to, { ...m, from }); }
+function liveIn(from, m) { const to = MOD.route[from]; if (!to) return; if (to === CO.me) { MOD.live[from] = m; if (m.img) MOD.img[from] = m.img; if (MOD.sel === from) { MOD.trail.push([m.bx, m.by, m.i]); if (MOD.trail.length > 60) MOD.trail.shift(); } renderMod(true); } else Net.to(to, { ...m, from }); }
 function watchChip(on) { let e = $('watchChip'); if (!e) { e = document.createElement('div'); e.id = 'watchChip'; e.textContent = '👁 The owner is watching your game'; document.body.appendChild(e); } e.classList.toggle('show', !!on); }
 // network entry points (called from Net.onMsg)
 async function hostHello(from, m) {
   if (CO.players.find(p => p.id === from)) return;
   let admin = false; if (m.adm) admin = await admVerify(m.adm);
+  if (CO.locked && !admin) { Net.to(from, { t: 'kicked', locked: true }); CO.blocked.add(from); setTimeout(() => { try { Net.conns[from] && Net.conns[from].close(); } catch (e) { } }, 500); return; }
   if (!admin) {
     let banned = BANS.some(b => b.did && b.did === m.did);
     if (!banned && m.did) { try { const r = await fetch('/api/isbanned?did=' + encodeURIComponent(m.did)); banned = !!(await r.json()).banned; } catch (e) { } }
@@ -2841,54 +2939,112 @@ async function modNet(from, m) { // host receives; returns true if handled
   return false;
 }
 function modGuest(m) { // guest receives; returns true if handled
-  if (m.t === 'kicked') { toast(m.banned ? '🚫 You were banned from this room.' : '👢 You were removed from the room.', 5000); watchChip(false); CO.watched = false; coLeave(); return true; }
-  if (m.t === 'watch') { CO.watched = !!m.on; watchChip(CO.watched); if (CO.watched) sendLive(); return true; }
+  if (m.t === 'kicked') { toast(m.locked ? '🔒 This room is locked.' : m.banned ? '🚫 You were banned from this room.' : '👢 You were removed from the room.', 5000); watchChip(false); CO.watched = false; coLeave(); return true; }
+  if (m.t === 'watch') { CO.watched = m.on ? { img: !!m.img } : false; watchChip(!!CO.watched); if (CO.watched) sendLive(true); return true; }
   if (m.t === 'admx') { onAdmx(m); return true; }
   if (m.t === 'admr') { if (isOwnerDev() && m.ban) admStoreBan(m.ban); return true; }
-  if (m.t === 'live') { MOD.live = m; MOD.liveId = m.from; MOD.trail.push([m.bx, m.by, m.i]); if (MOD.trail.length > 60) MOD.trail.shift(); renderWatch(); return true; }
+  if (m.t === 'live') { MOD.live[m.from] = m; if (m.img) MOD.img[m.from] = m.img; if (MOD.sel === m.from) { MOD.trail.push([m.bx, m.by, m.i]); if (MOD.trail.length > 60) MOD.trail.shift(); } renderMod(true); return true; }
   return false;
 }
-// ---- console UI ----
-const MOD_TABS = [['players', '👥 Players'], ['room', '🎛 Room'], ['bans', '🚫 Bans']];
-function renderMod() {
+// ---- control center UI ----
+const MOD_TABS = [['players', '👥 Players'], ['room', '🎛 Room'], ['bans', '🚫 Bans'], ['log', '📜 Log']];
+const modPeers = () => CO.players.filter(p => p.id !== CO.me);
+const lvBtn = (id, n) => `<button class="ib" data-m="lvl" data-id="${id}" data-n="${n}">+${n} lvl</button>`;
+function giftBox(id) {
+  const slots = {}; Object.values(ITEMS).forEach(it => { (slots[it.slot] = slots[it.slot] || []).push(it); });
+  const items = Object.entries(slots).map(([sl, a]) => `<optgroup label="${escH(sl)}">${a.sort((x, y) => x.name.localeCompare(y.name)).map(it => `<option value="${escH(it.id)}">${escH(it.name)}</option>`).join('')}</optgroup>`).join('');
+  const crs = COURSES.map(c => `<option value="${c.id}">${escH(c.name)}</option>`).join('');
+  return `<div class="gbox"><div class="mline wrap"><input type="number" data-g="tokens" min="0" placeholder="⛁ Tokens"><input type="number" data-g="lv" min="0" max="450" placeholder="⭐ Pass levels"><input type="number" data-g="xp" min="0" placeholder="🎖 Pass XP"></div>
+  <div class="mline wrap"><select data-g="item"><option value="">🏌️ Club or gear…</option>${items}</select><select data-g="course"><option value="">🗺️ Course…</option>${crs}</select><label class="dvchk"><input type="checkbox" data-g="plus"> 👑 Pass Plus</label></div>
+  <div class="mline"><button class="ib on" data-m="giftsend" data-id="${id}">🎁 Send gift${id === 'all' ? ' to everyone' : ''}</button></div></div>`;
+}
+function playerCard(p, i) {
+  const m = MOD.live[p.id], sel = MOD.sel === p.id;
+  return `<div class="pcm${sel ? ' sel' : ''}" data-pc="${p.id}"><div class="pth">${MOD.img[p.id] ? `<img data-id="${p.id}" src="${MOD.img[p.id]}">` : `<span>${MOD.screens ? 'Connecting…' : 'Screens off'}</span>`}${m && m.frozen ? '<em>🧊</em>' : ''}</div><b>${escH(p.name)}${p.admin ? ' 👑' : ''}</b><small class="pinf" data-id="${p.id}">${m ? `Hole ${m.i + 1} · stroke ${m.strokes} · ${escH(m.club)} · ${escH(m.lie)}` : p.off ? 'offline' : 'waiting'}</small>
+    <div class="pq"><button data-m="give" data-id="${p.id}" title="Give tokens">🎁</button><button data-m="lvl" data-n="1" data-id="${p.id}" title="+1 Pass level">⭐</button><button data-m="freeze" data-s="10" data-id="${p.id}" title="Freeze 10s">🧊</button><button data-m="kick" data-id="${p.id}" title="Kick">👢</button></div></div>`;
+}
+function playerDetail(p) {
+  const m = MOD.live[p.id], id = p.id, pm = (m && m.pm) || { dist: 1, wind: 1, prec: 1 };
+  const sl = (k, lab, min, max, val) => `<div class="mline"><label>${lab} <b>×${(val).toFixed(2)}</b></label><input type="range" data-k="${k}" data-id="${id}" min="${min}" max="${max}" value="${Math.round(val * 100)}"></div>`;
+  return `<div class="pdet"><h3>🎮 ${escH(p.name)} <small>${m ? `Pass level ${m.lv}` : ''}</small></h3>
+  <div class="pdv"><img id="detImg" src="${MOD.img[id] || ''}" ${MOD.img[id] ? '' : 'style="visibility:hidden"'}><canvas id="watchCv" width="420" height="260"></canvas></div><div id="watchInfo" class="sm"></div>
+  <h4>⭐ Level up</h4><div class="mline wrap">${[1, 5, 10, 25, 50].map(n => lvBtn(id, n)).join('')}<button class="ib" data-m="lvl" data-id="${id}" data-n="450">Max</button><button class="ib" data-m="xp" data-id="${id}">+XP…</button><button class="ib" data-m="give" data-id="${id}">🎁 Tokens…</button><button class="ib" data-m="plus" data-id="${id}">👑 Give Plus</button></div>
+  <h4>🎁 Send a gift</h4>${giftBox(id)}
+  <h4>⚙️ Their settings</h4>${sl('dist', '🚀 Distance', 50, 300, pm.dist)}${sl('wind', '💨 Wind', 0, 300, pm.wind)}${sl('prec', '🎯 Shot error', 20, 200, pm.prec)}
+  <div class="mline wrap"><span class="sm">Difficulty:</span>${DIFF_PRE.map((d, i) => `<button class="ib" data-m="diff" data-id="${id}" data-i="${i}">${d.n}</button>`).join('')}</div>
+  <h4>🛠 Actions</h4><div class="mline wrap"><button class="ib" data-m="freeze" data-id="${id}" data-s="15">🧊 Freeze 15s</button><button class="ib" data-m="freeze" data-id="${id}" data-s="0">🔥 Unfreeze</button><button class="ib" data-m="resetHole" data-id="${id}">🔁 Reset hole</button><button class="ib" data-m="skipHole" data-id="${id}">⏭ Skip (par)</button><button class="ib" data-m="tp" data-to="green" data-id="${id}">📍 To green</button><button class="ib" data-m="tp" data-to="tee" data-id="${id}">📍 To tee</button><button class="ib" data-m="strokes" data-n="-1" data-id="${id}">−1 stroke</button><button class="ib" data-m="strokes" data-n="1" data-id="${id}">+1 stroke</button></div>
+  <div class="mline wrap"><button class="ib" data-m="msg" data-id="${id}">💬 Message…</button><button class="ib" data-m="setname" data-id="${id}">✏️ Rename…</button><button class="ib danger" data-m="kick" data-id="${id}">👢 Kick</button><button class="ib danger" data-m="ban" data-id="${id}">🚫 Ban</button></div></div>`;
+}
+function renderMod(soft) {
   const el = $('modBody'); if (!el || !$('modp').classList.contains('show')) return;
+  if (soft === true && MOD.tab === 'players' && el.dataset.built) return softMod();
   if (!isOwnerDev()) { el.innerHTML = '<p>These tools are for the game owner only.</p>'; return; }
-  if (!CO.on) { el.innerHTML = '<p>Join or host a room to use the console. It works in any room, including rooms other people host.</p>'; return; }
+  if (!CO.on) { el.innerHTML = '<p>Join or host a room to use the Control Center. It works in any room, including rooms other people host.</p>'; return; }
   const tabs = `<div class="mtabs">${MOD_TABS.map(([k, n]) => `<button class="ib${MOD.tab === k ? ' on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>`;
   let body = '';
   if (MOD.tab === 'players') {
-    const b = coBoard ? coBoard() : { rows: [] };
-    body = CO.players.filter(p => p.id !== CO.me).map((p, i) => { const r = b.rows.find(x => x.n === p.name); return `<div class="mrow${MOD.watch === p.id ? ' on' : ''}"><i class="av" style="background:hsl(${(i * 67 + 40) % 360} 70% 58%)"></i><div class="mi"><b>${escH(p.name)}${p.admin ? ' 👑' : ''}</b><small>${p.off ? 'offline' : r ? `thru ${r.done ? 'F' : r.thru} · ${relTxt(r.r)}` : 'in lobby'}</small></div><span class="mact"><button class="ib" data-m="watch" data-id="${escH(p.id)}">${MOD.watch === p.id ? '👁 Stop' : '👁 Watch'}</button><button class="ib" data-m="give" data-id="${escH(p.id)}">🎁</button><button class="ib" data-m="freeze" data-id="${escH(p.id)}">🧊</button><button class="ib" data-m="kick" data-id="${escH(p.id)}">Kick</button><button class="ib danger" data-m="ban" data-id="${escH(p.id)}">Ban</button></span></div>`; }).join('') || '<p>No other players in the room yet.</p>';
-    body += `<div id="watchBox" style="${MOD.watch ? '' : 'display:none'}"><h3>Watching</h3><canvas id="watchCv" width="480" height="280"></canvas><div id="watchInfo" class="sm"></div></div>`;
+    const ps = modPeers(), sel = ps.find(p => p.id === MOD.sel); if (!sel) MOD.sel = null;
+    body = `<div class="mline"><button class="ib${MOD.screens ? ' on' : ''}" id="mScreens">📺 Live screens: ${MOD.screens ? 'ON' : 'OFF'}</button><span class="sm">${ps.length} player${ps.length === 1 ? '' : 's'} in the room · click a screen to open their controls</span></div>
+    <div class="pgm">${ps.map(playerCard).join('') || '<p class="sm">No other players yet.</p>'}</div>${sel ? playerDetail(sel) : ''}`;
   } else if (MOD.tab === 'room') {
     body = `<h3>📣 Announcement</h3><div class="mline"><input id="mAnn" maxlength="120" placeholder="Message shown to everyone in the room"><button class="ib on" id="mAnnGo">Send</button></div>
     <h3>🎛 Room modifiers</h3><div class="mline"><label>💨 Wind <b id="mWv">×${CO.mods.wind.toFixed(1)}</b></label><input type="range" id="mW" min="0" max="30" value="${Math.round(CO.mods.wind * 10)}"></div>
     <div class="mline"><label>🚀 Distance <b id="mDv">×${CO.mods.dist.toFixed(2)}</b></label><input type="range" id="mD" min="50" max="200" step="5" value="${Math.round(CO.mods.dist * 100)}"></div>
-    <div class="mline"><button class="ib on" id="mApply">Apply to everyone</button><button class="ib" id="mReset">Reset</button></div><p class="sm">Everyone in the room gets the change instantly. New players joining get it too.</p>`;
+    <div class="mline"><button class="ib on" id="mApply">Apply to everyone</button><button class="ib" id="mReset">Reset</button></div>
+    <h3>🎁 Gift everyone</h3>${giftBox('all')}
+    <h3>👥 Everyone at once</h3><div class="mline wrap"><button class="ib" data-m="freeze" data-id="all" data-s="15">🧊 Freeze all 15s</button><button class="ib" data-m="freeze" data-id="all" data-s="0">🔥 Unfreeze all</button><button class="ib" data-m="give" data-id="all">🎁 Gift tokens…</button>${lvBtn('all', 1)}${lvBtn('all', 5)}<button class="ib" data-m="resetHole" data-id="all">🔁 Reset everyone's hole</button><button class="ib${CO.locked ? ' on' : ''}" id="mLock">${CO.locked ? '🔒 Room locked' : '🔓 Lock room'}</button></div>
+    <div class="mline wrap"><span class="sm">Difficulty for all:</span>${DIFF_PRE.map((d, i) => `<button class="ib" data-m="diff" data-id="all" data-i="${i}">${d.n}</button>`).join('')}</div>`;
+  } else if (MOD.tab === 'log') {
+    body = MOD.log.length ? MOD.log.map(l => `<div class="mrow"><div class="mi"><b>${escH(l.txt)}</b><small>${new Date(l.t).toLocaleTimeString()}</small></div></div>`).join('') : '<p class="sm">Nothing yet. Your actions are listed here.</p>';
   } else {
     const list = (MOD.gbans || BANS.map(b => ({ did: b.did, name: b.name, t: b.t })));
-    body = `<p class="sm">${MOD.kv === false ? 'Showing bans stored on this device. Add the BANS KV storage (see setup notes) to make bans work across every room.' : 'Global bans apply in every room.'}</p>` + (list.map(b => `<div class="mrow"><div class="mi"><b>${escH(b.name || 'Player')}</b><small>${escH(b.did)} · ${b.t ? new Date(b.t).toLocaleDateString() : ''}</small></div><span class="mact"><button class="ib" data-m="unban" data-id="${escH(b.did)}">Unban</button></span></div>`).join('') || '<p>Nobody is banned.</p>');
+    body = `<p class="sm">${MOD.kv === false ? 'Showing bans stored on this device. Add the BANS KV storage (see setup notes) to make bans work across every room.' : 'Global bans apply in every room.'}</p>` + (list.map(b => `<div class="mrow"><div class="mi"><b>${escH(b.name || 'Player')}</b><small>${escH(b.did)} · ${b.t ? new Date(b.t).toLocaleDateString() : ''}</small></div><span class="mact"><button class="ib" data-m="unban" data-id="${escH(b.did)}">Unban</button></span></div>`).join('') || '<p class="sm">No bans.</p>');
   }
-  el.innerHTML = tabs + body + '<p class="sm">Players are told when you start watching them. A ban follows a browser, so someone who clears their site data can return.</p>';
+  el.innerHTML = tabs + body + '<p class="sm">Players are told when you watch them. A ban follows a browser, so someone who clears their site data can return.</p>'; el.dataset.built = '1';
   el.onclick = async e => {
     const tb = e.target.closest('[data-tab]'); if (tb) { MOD.tab = tb.dataset.tab; if (MOD.tab === 'bans') loadBans(); return renderMod(); }
-    const bt = e.target.closest('[data-m]'); if (bt) { const id = bt.dataset.id, a = bt.dataset.m;
-      if (a === 'watch') { const on = MOD.watch !== id; if (MOD.watch && on) sendAdm('watch', { id: MOD.watch, on: false }); MOD.watch = on ? id : null; MOD.live = null; MOD.trail = []; sendAdm('watch', { id, on }); renderMod(); }
-      else if (a === 'kick') sendAdm('kick', { id }); else if (a === 'ban') { if (confirm('Ban this player?')) sendAdm('ban', { id }); }
-      else if (a === 'give') { const n = parseInt(prompt('How many tokens to give?', '500'), 10); if (n > 0) sendAdm('give', { id, n }); }
-      else if (a === 'freeze') sendAdm('freeze', { id, s: 10 });
-      else if (a === 'unban') { const i = BANS.findIndex(x => x.did === id); if (i >= 0) { BANS.splice(i, 1); banSave(); } try { await Dev.call({ act: 'unban', did: id }); } catch (er) { } loadBans(); } return; }
+    const bt = e.target.closest('[data-m]'); if (bt) return modAct(bt, e);
+    if (e.target.id === 'mScreens') { MOD.screens = !MOD.screens; sendAdm('watch', { id: 'all', on: MOD.screens, img: true }); if (!MOD.screens) { MOD.img = {}; } return renderMod(); }
     if (e.target.id === 'mAnnGo') { const t = $('mAnn').value.trim(); if (t) { sendAdm('announce', { text: t }); $('mAnn').value = ''; } }
     else if (e.target.id === 'mApply') sendAdm('mods', { wind: $('mW').value / 10, dist: $('mD').value / 100 });
-    else if (e.target.id === 'mReset') { sendAdm('mods', { wind: 1, dist: 1 }); }
+    else if (e.target.id === 'mReset') sendAdm('mods', { wind: 1, dist: 1 });
+    else if (e.target.id === 'mLock') { sendAdm('lock', { on: !CO.locked }); if (CO.host) setTimeout(renderMod, 50); }
+    else { const pc = e.target.closest('[data-pc]'); if (pc) { MOD.sel = MOD.sel === pc.dataset.pc ? null : pc.dataset.pc; MOD.trail = []; renderMod(); } }
   };
-  el.oninput = e => { if (e.target.id === 'mW') $('mWv').textContent = '×' + (e.target.value / 10).toFixed(1); if (e.target.id === 'mD') $('mDv').textContent = '×' + (e.target.value / 100).toFixed(2); };
+  el.oninput = e => { if (e.target.id === 'mW') $('mWv').textContent = '×' + (e.target.value / 10).toFixed(1); if (e.target.id === 'mD') $('mDv').textContent = '×' + (e.target.value / 100).toFixed(2); if (e.target.dataset.k) e.target.previousElementSibling && (e.target.parentNode.querySelector('b').textContent = '×' + (e.target.value / 100).toFixed(2)); };
+  el.onchange = e => { const k = e.target.dataset.k; if (k) sendAdm('pm', { id: e.target.dataset.id, a: { k, v: e.target.value / 100 } }); };
+  softMod();
+}
+function modAct(bt) {
+  const id = bt.dataset.id, a = bt.dataset.m, d = bt.dataset;
+  if (a === 'giftsend') { const box = bt.closest('.gbox'), g = {}; box.querySelectorAll('[data-g]').forEach(e => { g[e.dataset.g] = e.type === 'checkbox' ? e.checked : e.value; }); if (!(+g.tokens || +g.lv || +g.xp || g.plus || g.item || g.course)) { toast('Pick something to gift first.'); return; } if (id === 'all' && !confirm('Send this gift to everyone in the room?')) return; sendAdm('gift', { id, a: { tokens: +g.tokens || 0, lv: +g.lv || 0, xp: +g.xp || 0, plus: !!g.plus, item: g.item || '', course: g.course || '' } }); toast('🎁 Gift sent.'); box.querySelectorAll('input[type=number]').forEach(e => e.value = ''); box.querySelectorAll('select').forEach(e => e.value = ''); box.querySelectorAll('input[type=checkbox]').forEach(e => e.checked = false); }
+  else if (a === 'kick') sendAdm('kick', { id });
+  else if (a === 'ban') { if (confirm('Ban this player?')) sendAdm('ban', { id }); }
+  else if (a === 'give') { const n = parseInt(prompt('How many tokens to give?', '500'), 10); if (n > 0) sendAdm('give', { id, a: { n } }); }
+  else if (a === 'xp') { const n = parseInt(prompt('How much Pass XP?', '1000'), 10); if (n > 0) sendAdm('xp', { id, a: { n } }); }
+  else if (a === 'lvl') sendAdm('lvl', { id, a: { n: +d.n } });
+  else if (a === 'plus') sendAdm('plus', { id });
+  else if (a === 'freeze') sendAdm('freeze', { id, a: { s: +d.s } });
+  else if (a === 'diff') sendAdm('diff', { id, a: { i: +d.i } });
+  else if (a === 'resetHole') sendAdm('resetHole', { id });
+  else if (a === 'skipHole') sendAdm('skipHole', { id });
+  else if (a === 'tp') sendAdm('tp', { id, a: { to: d.to } });
+  else if (a === 'strokes') sendAdm('strokes', { id, a: { n: +d.n } });
+  else if (a === 'msg') { const t = prompt('Private message to this player:'); if (t && t.trim()) sendAdm('msg', { id, a: { text: t.trim() } }); }
+  else if (a === 'setname') { const t = prompt('New name for this player:'); if (t && t.trim()) sendAdm('setname', { id, a: { name: t.trim() } }); }
+  else if (a === 'unban') { const i = BANS.findIndex(x => x.did === id); if (i >= 0) { BANS.splice(i, 1); banSave(); } Dev.call({ act: 'unban', did: id }).catch(() => { }).then(loadBans); }
+}
+function softMod() { // update pictures and info without rebuilding the panel
+  const el = $('modBody'); if (!el) return;
+  el.querySelectorAll('.pth').forEach(t => { const id = t.parentNode.dataset.pc, src = MOD.img[id]; if (!src) return; let im = t.querySelector('img'); if (!im) { t.innerHTML = `<img data-id="${id}">`; im = t.firstChild; } if (im.src !== src) im.src = src; });
+  el.querySelectorAll('.pinf').forEach(t => { const m = MOD.live[t.dataset.id]; if (m) t.textContent = `Hole ${m.i + 1} · stroke ${m.strokes} · ${m.club} · ${m.lie}`; });
+  const di = $('detImg'); if (di && MOD.sel && MOD.img[MOD.sel]) { di.style.visibility = 'visible'; if (di.src !== MOD.img[MOD.sel]) di.src = MOD.img[MOD.sel]; }
   renderWatch();
 }
 async function loadBans() { try { const r = await Dev.call({ act: 'banlist' }); MOD.gbans = r.bans; MOD.kv = true; } catch (e) { MOD.gbans = null; MOD.kv = false; } renderMod(); }
 function renderWatch() {
-  const cv = $('watchCv'), info = $('watchInfo'); if (!cv || !MOD.watch) return; const m = MOD.live, g = cv.getContext('2d'), w = cv.width, h = cv.height; g.clearRect(0, 0, w, h); g.fillStyle = '#2f6b3a'; g.fillRect(0, 0, w, h);
-  if (!m) { g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText('Waiting for their game…', 20, 30); info.textContent = ''; return; }
+  const cv = $('watchCv'), info = $('watchInfo'); if (!cv || !MOD.sel) return; const m = MOD.live[MOD.sel], g = cv.getContext('2d'), w = cv.width, h = cv.height; g.clearRect(0, 0, w, h); g.fillStyle = '#2f6b3a'; g.fillRect(0, 0, w, h);
+  if (!m) { g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText('Waiting for their game…', 20, 30); if (info) info.textContent = ''; return; }
   const pts = m.path.concat([[m.px, m.py], [m.bx, m.by]]); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
   const pad = 30, sc = Math.min((w - pad * 2) / Math.max(40, x1 - x0), (h - pad * 2) / Math.max(40, y1 - y0)), X = x => pad + (x - x0) * sc + ((w - pad * 2) - (x1 - x0) * sc) / 2, Y = y => h - pad - (y - y0) * sc - ((h - pad * 2) - (y1 - y0) * sc) / 2;
   g.strokeStyle = '#7ccf62'; g.lineWidth = 18; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); m.path.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke();
@@ -2897,7 +3053,7 @@ function renderWatch() {
   g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.5; g.beginPath(); MOD.trail.filter(t => t[2] === m.i).forEach((t, i) => i ? g.lineTo(X(t[0]), Y(t[1])) : g.moveTo(X(t[0]), Y(t[1]))); g.stroke();
   g.fillStyle = '#fff'; g.beginPath(); g.arc(X(m.bx), Y(m.by), 5, 0, 7); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 1; g.stroke();
   const d = Math.round(Math.hypot(m.px - m.bx, m.py - m.by)), tot = (m.sc || []).reduce((t, v) => t + (v || 0), 0);
-  info.innerHTML = `Hole ${m.i + 1} (par ${m.par}, ${m.len} yd) · stroke ${m.strokes} · ${escH(m.club)} · ${d} yd to pin · ${escH(m.lie)} · ${escH(m.st)}<br>Strokes on finished holes: ${tot}`;
+  info.innerHTML = `Hole ${m.i + 1} (par ${m.par}, ${m.len} yd) · stroke ${m.strokes} · ${escH(m.club)} · ${d} yd to pin · ${escH(m.lie)} · ${escH(m.st)}<br>Strokes on finished holes: ${tot}${m.shot && m.shot !== 'std' ? ' · shot: ' + escH(m.shot) : ''}${m.frozen ? ' · 🧊 frozen' : ''}`;
 }
 function openMod() { if (!isOwnerDev()) return; $('modp').classList.add('show'); renderMod(); }
 function closeMod() { $('modp').classList.remove('show'); }
@@ -2952,7 +3108,7 @@ var HK = { unlocked: false, on: { aim: false, auto: false, perfect: false, power
 try { const hv = JSON.parse(sessionStorage.getItem('spg:hk') || 'null'); if (hv) { Object.assign(HK.on, hv.on || {}); HK.dist = hv.dist || 1; HK.mult = hv.mult || 1; } } catch (e) { }
 HK.unlocked = !!Dev.key;
 function hk(k) { return !!(HK && HK.unlocked && !S.coop && HK.on[k]); }
-function HACK_DIST() { return ((HK && HK.unlocked && !S.coop) ? HK.dist : 1) * (S.coop && typeof CO !== 'undefined' && CO.mods ? CO.mods.dist : 1); }
+function HACK_DIST() { return ((HK && HK.unlocked && !S.coop) ? HK.dist : 1) * (S.coop && typeof CO !== 'undefined' && CO.mods ? CO.mods.dist * S.pm.dist : 1); }
 function hkMult() { return (HK && HK.unlocked && !S.coop) ? HK.mult : 1; }
 function hkAny() { return !!(HK.unlocked && !S.coop && (Object.values(HK.on).some(Boolean) || HK.dist !== 1 || HK.mult !== 1)); }
 function hkSave() { try { sessionStorage.setItem('spg:hk', JSON.stringify({ on: HK.on, dist: HK.dist, mult: HK.mult })); } catch (e) { } hkChip(); }
@@ -3202,7 +3358,7 @@ carMenuLabel();
 // ROAD TO GLORY: high school (GHSA Region 7, Class 5A) -> recruiting -> Power 4 college -> pro
 // School strength numbers are in-game estimates, not official rankings.
 // =====================================================================
-const RTG_HS = [
+const RTG_HS7 = [
   { id: 'villa', n: 'Villa Rica', m: 'Wildcats', g: 57, code: 'VIL' },
   { id: 'allat', n: 'Allatoona', m: 'Buccaneers', g: 58, code: 'ALL' },
   { id: 'carte', n: 'Cartersville', m: 'Purple Hurricanes', g: 60, code: 'CAR' },
@@ -3210,7 +3366,21 @@ const RTG_HS = [
   { id: 'cedar', n: 'Cedartown', m: 'Bulldogs', g: 52, code: 'CED' },
   { id: 'dalto', n: 'Dalton', m: 'Catamounts', g: 59, code: 'DAL' },
   { id: 'woodl', n: 'Woodland', m: 'Wildcats', g: 56, code: 'WOO' },
-];
+].map(s => Object.assign(s, { reg: 7 }));
+// GHSA Class 5A regions for 2026-28 (school names only, no logos); strengths are made up
+const RTG_REGS = {
+  1: 'Benedictine,Evans,Groves,Jenkins,Richmond Academy,Statesboro,Ware County,Wayne County',
+  2: "Eagle's Landing,Jones County,Locust Grove,Ola,Perry,Union Grove,Warner Robins",
+  3: "Banneker,Central-Carrollton,Griffin,Harris County,LaGrange,Lithia Springs,Starr's Mill,Whitewater",
+  4: "Arabia Mountain,Drew,Dutchtown,Eastside,Forest Park,Jonesboro,M.L. King,Mundy's Mill,Stockbridge",
+  5: 'Cross Keys,Druid Hills,Jackson-Atlanta,Lithonia,Mays,Southwest DeKalb,Tucker',
+  6: 'Blessed Trinity,Cambridge,Centennial,Chattahoochee,Marist,Northview,Sprayberry,St. Pius X',
+  8: 'East Forsyth,Flowery Branch,Jefferson,Johnson,Gainesville,Madison County,North Oconee,Winder-Barrow',
+};
+const RTG_HS = RTG_HS7.concat([].concat(...Object.entries(RTG_REGS).map(([r, l]) => l.split(',').map((n, i) => ({ id: 'h' + r + '_' + i, n, m: '', g: 50 + Math.round((((n.length * 7 + i * 13 + +r * 5) % 17) / 16) * 11), code: n.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase(), reg: +r })))));
+const RTG_REGN = [1, 2, 3, 4, 5, 6, 7, 8];
+const rtgReg = R => rtgSch(R.hs).reg;
+const rtgRegion = r => RTG_HS.filter(s => s.reg === r);
 const RTG_CONFS = ['SEC', 'Big Ten', 'Big 12', 'ACC'];
 const RTG_COLLEGES = ('Alabama|SEC|76|ALA;Arkansas|SEC|77|ARK;Auburn|SEC|80|AUB;Florida|SEC|79|FLA;Georgia|SEC|78|UGA;Kentucky|SEC|68|UK;LSU|SEC|78|LSU;Mississippi State|SEC|70|MSST;Missouri|SEC|68|MIZ;Oklahoma|SEC|73|OU;Ole Miss|SEC|74|MISS;South Carolina|SEC|70|SC;Tennessee|SEC|74|TENN;Texas|SEC|82|TEX;Texas A&M|SEC|73|TAMU;Vanderbilt|SEC|81|VAN;'
   + 'Illinois|Big Ten|78|ILL;Indiana|Big Ten|66|IND;Iowa|Big Ten|64|IOWA;Maryland|Big Ten|62|MD;Michigan|Big Ten|70|MICH;Michigan State|Big Ten|66|MSU;Minnesota|Big Ten|62|MINN;Nebraska|Big Ten|62|NEB;Northwestern|Big Ten|72|NW;Ohio State|Big Ten|70|OSU;Oregon|Big Ten|78|ORE;Penn State|Big Ten|63|PSU;Purdue|Big Ten|70|PUR;Rutgers|Big Ten|58|RUT;UCLA|Big Ten|74|UCLA;USC|Big Ten|74|USC;Washington|Big Ten|68|WASH;Wisconsin|Big Ten|62|WIS;'
@@ -3252,8 +3422,8 @@ function rtgNew(name, nat, arch, hs) {
 function rtgSeason(R) {
   const hs = rtgIsHS(R), abs = rtgAbs(R); R.sched = []; R.ev = 0; R.evRes = []; R.tp = {}; R.rec = [0, 0]; R.sdone = false; R.q = null; R.trained = false; R.summary = null;
   if (hs) {
-    RTG_HS.filter(s => s.id !== R.hs).forEach((o, i) => R.sched.push({ k: 'match', opp: o.id, len: 9, course: RTG_HSC[(i + abs) % RTG_HSC.length], name: `Region match vs ${o.n}` }));
-    R.sched.push({ k: 'region', len: 18, course: RTG_HSC[(abs + 2) % RTG_HSC.length], name: 'Region 7-5A Championship', sch: RTG_HS.map(s => s.id) });
+    rtgRegion(rtgReg(R)).filter(s => s.id !== R.hs).forEach((o, i) => R.sched.push({ k: 'match', opp: o.id, len: 9, course: RTG_HSC[(i + abs) % RTG_HSC.length], name: `Region match vs ${o.n}` }));
+    R.sched.push({ k: 'region', len: 18, course: RTG_HSC[(abs + 2) % RTG_HSC.length], name: `Region ${rtgReg(R)}-5A Championship`, sch: rtgRegion(rtgReg(R)).map(s => s.id) });
   } else {
     const me = rtgSch(R.school), pool = RTG_COLLEGES.filter(s => s.id !== me.id), pick = (n, seed) => pool.map(s => [s, rnd01(seed + s.id + abs)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]);
     const mk = (k, nm, seed, n, c) => { const f = pick(n, seed), host = f[0]; return { k, len: 18, course: c, name: nm.replace('#', host.n), sch: [me.id].concat(f.map(s => s.id)) }; };
@@ -3313,7 +3483,7 @@ function rtgFinish(rows, you, bir, sim) {
   const nextAdds = [];
   if (hs && ev.k === 'region') {
     const qual = p <= 4 || (my && my.pos <= 2);
-    if (qual) { const names = ['Region 1', 'Region 2', 'Region 3', 'Region 4', 'Region 5', 'Region 6', 'Region 8']; const x = names.map((nm, i) => ({ id: 'x' + i, n: nm + (i % 2 ? ' runner-up' : ' champion'), code: 'R' + nm.slice(-1), g: 50 + Math.round(rnd01('st' + R.yr + i + R.name) * 14) })); R.sched.push({ k: 'state', len: 18, course: RTG_HSC[(R.yr + 4) % RTG_HSC.length], name: 'GHSA Class 5A State Championship', x }); out.push('<span>🏆 <b>Qualified for the State Championship!</b></span>'); R.q = 'state'; }
+    if (qual) { const x = RTG_REGN.filter(r => r !== rtgReg(R)).map((r, i) => { const l = rtgRegion(r).map(s => [s, s.g + rnd01('rg' + s.id + R.yr + R.name) * 14]).sort((a, b) => b[1] - a[1]), s = l[i % 2][0]; return { id: s.id, n: s.n, code: s.code, g: s.g + 2 }; }); R.sched.push({ k: 'state', len: 18, course: RTG_HSC[(R.yr + 4) % RTG_HSC.length], name: 'GHSA Class 5A State Championship', x }); out.push('<span>🏆 <b>Qualified for the State Championship!</b></span>'); R.q = 'state'; }
     else out.push('<span>Season over. You missed the state field.</span>');
     if (p <= 3) { R.awards.push({ y: rtgAbs(R), t: 'All-Region' }); out.push('<span>🎖 All-Region honors</span>'); }
   }
@@ -3394,28 +3564,31 @@ function rtgRender() {
   B.innerHTML = (rtNote || '') + ({ home: rtgHome, sched: rtgSched, stand: rtgStand, roster: rtgRosterTab, recruit: rtgRecruit, skills: rtgSkills, legacy: rtgLegacy }[rtTab] || rtgHome)();
   rtgWire(); rtgMenuLabel();
 }
+const rtgHsBtns = r => rtgRegion(r).map((s, i) => `<button class="ib${i === 0 ? ' on' : ''}" data-hs="${s.id}">${(s.n + ' ' + s.m).trim()}</button>`).join('');
 function rtgCreateHTML() {
-  return `<div class="cacreate"><h3>🏈 Road to Glory</h3><p class="sm">Start as a freshman at a GHSA Region 7-5A school (Villa Rica's region), earn scholarship offers, play for a Power 4 college, and turn pro.</p>
+  return `<div class="cacreate"><h3>🏈 Road to Glory</h3><p class="sm">Start as a freshman at a GHSA Class 5A school (Region 7 is Villa Rica's region, pick any of the 8 regions), earn scholarship offers, play for a Power 4 college, and turn pro.</p>
   <label class="fl">Name <input id="rcName" maxlength="14" placeholder="Your name" value="${escH((SET.name || '').slice(0, 14))}"></label>
-  <div class="fl">Your high school</div><div class="ccnat" id="rcHs">${RTG_HS.map(s => `<button class="ib${s.id === 'villa' ? ' on' : ''}" data-hs="${s.id}">${s.n} ${s.m}</button>`).join('')}</div>
+  <div class="fl">Your region</div><div class="ccnat" id="rcReg">${RTG_REGN.map(r => `<button class="ib${r === 7 ? ' on' : ''}" data-reg="${r}">Region ${r}</button>`).join('')}</div>
+  <div class="fl">Your high school</div><div class="ccnat" id="rcHs">${rtgHsBtns(7)}</div>
   <div class="fl">Nationality</div><div class="ccnat" id="rcNat">${NATS.map((n, i) => `<button class="ib${i === 0 ? ' on' : ''}" data-nat="${n}">${n}</button>`).join('')}</div>
   <div class="fl">Playing style</div><div class="ccarch" id="rcArch">${Object.entries(CAR_ARCH).map(([k, a], i) => `<button class="carch${i === 0 ? ' on' : ''}" data-arch="${k}"><b>${a.ic} ${a.n}</b><small>${a.d}</small></button>`).join('')}</div>
-  <p class="sm">The six other schools in the region are your rivals. Play well to be recruited by bigger programs.</p><button id="rcGo" class="bigb">Start freshman year</button></div>`;
+  <p class="sm">The other schools in your region are your rivals, and the best from every other region meet you at State. Play well to be recruited by bigger programs.</p><button id="rcGo" class="bigb">Start freshman year</button></div>`;
 }
 function rtgWireCreate() {
   let nat = NATS[0], arch = 'allround', hs = 'villa'; const sel = (q, a, set) => document.querySelectorAll(q).forEach(b => b.onclick = () => { set(b.dataset[a]); document.querySelectorAll(q).forEach(x => x.classList.toggle('on', x === b)); });
   sel('#rcNat button', 'nat', v => nat = v); sel('#rcArch button', 'arch', v => arch = v); sel('#rcHs button', 'hs', v => hs = v);
+  document.querySelectorAll('#rcReg button').forEach(b => b.onclick = () => { document.querySelectorAll('#rcReg button').forEach(x => x.classList.toggle('on', x === b)); $('rcHs').innerHTML = rtgHsBtns(+b.dataset.reg); hs = rtgRegion(+b.dataset.reg)[0].id; sel('#rcHs button', 'hs', v => hs = v); });
   $('rcGo').onclick = () => { SAVE.rtg = rtgNew(($('rcName').value || '').trim() ? cleanName($('rcName').value) : 'Rookie', nat, arch, hs); saveGame(); sfx.perfect(); rtTab = 'home'; toast('🏈 Freshman year begins!'); rtgRender(); };
 }
 function rtgHome() {
   const R = SAVE.rtg, hs = rtgIsHS(R), ev = R.sched[R.ev], sid = rtgMine(R), sch = rtgSch(sid), r = rtgRating(R), avg = R.starts ? R.sumRel / R.starts : 0;
   if (R.done) { const aa = R.awards.filter(a => /All-American|Champion/.test(a.t)).length; return `<div class="ccard big"><h4>🎓 Graduated from ${sch.n}</h4><p>You finished your college career with ${R.wins} wins and ${R.awards.length} honors.</p>${R.pro ? '<p>You already turned pro. Open Career mode to play your pro tour.</p>' : `<p>Turn pro and your skills, level and awards carry into Career mode${aa >= 2 ? ', and you start on the Challenger Tour' : ''}.</p><button class="bigb" data-ra="pro">⛳ Turn pro</button>`}</div>`; }
-  let h = `<div class="cgrid"><div class="ccard"><h4>${chip(sid, 30)} ${sch.n}${hs ? ' ' + sch.m : ' · ' + sch.conf}</h4><p class="sm">${hs ? 'GHSA Region 7 · Class 5A' : 'Power 4 · men\'s golf'}</p><div class="cbar"><i style="width:${R.evRes.length / R.sched.length * 100}%"></i><span>Event ${Math.min(R.ev + 1, R.sched.length)} of ${R.sched.length}</span></div><div class="cstats"><div><b>${R.wins}</b><span>Wins</span></div><div><b>${R.top5}</b><span>Top 5s</span></div><div><b>${R.starts ? relTxt(Math.round(avg * 10) / 10) : '–'}</b><span>Avg score</span></div><div><b>${hs ? R.rec[0] + '-' + R.rec[1] : R.awards.length}</b><span>${hs ? 'Match record' : 'Honors'}</span></div></div></div>
+  let h = `<div class="cgrid"><div class="ccard"><h4>${chip(sid, 30)} ${sch.n}${hs ? ' ' + sch.m : ' · ' + sch.conf}</h4><p class="sm">${hs ? 'GHSA Region ' + sch.reg + ' · Class 5A' : 'Power 4 · men\'s golf'}</p><div class="cbar"><i style="width:${R.evRes.length / R.sched.length * 100}%"></i><span>Event ${Math.min(R.ev + 1, R.sched.length)} of ${R.sched.length}</span></div><div class="cstats"><div><b>${R.wins}</b><span>Wins</span></div><div><b>${R.top5}</b><span>Top 5s</span></div><div><b>${R.starts ? relTxt(Math.round(avg * 10) / 10) : '–'}</b><span>Avg score</span></div><div><b>${hs ? R.rec[0] + '-' + R.rec[1] : R.awards.length}</b><span>${hs ? 'Match record' : 'Honors'}</span></div></div></div>
   <div class="ccard"><h4>⭐ Level ${R.lvl}</h4><div class="cbar"><i style="width:${R.xp / rtgNeed(R.lvl) * 100}%"></i><span>${R.xp} / ${rtgNeed(R.lvl)} XP</span></div><p>${R.sp ? `<b>${R.sp}</b> skill point${R.sp > 1 ? 's' : ''} to spend in Skills.` : 'Earn XP to level up.'}</p><p class="sm">Form ${R.form}/100 · ${R.form >= 65 ? 'hot streak' : R.form < 35 ? 'in a slump' : 'steady'}</p></div></div>`;
   if (R.sdone) h += `<div class="ccard big"><h4>🏁 ${RTG_YR[R.yr - 1]} season complete</h4><p>${R.q === 'state' ? 'You played in the state championship.' : R.q === 'ncaa' ? 'You reached nationals.' : 'Time to move on.'}</p><button class="bigb" data-ra="endyear">${!hs && R.yr === 4 ? 'Graduate' : hs && R.yr === 4 ? 'Signing Day' : 'Start next year'}</button></div>`;
   else if (ev) { const c = COURSES.find(x => x.id === ev.course), n = (ev.sch ? ev.sch.length : 2) * 5;
     h += `<div class="ccard big ev"><div class="evt"><h4>${{ state: '🏆 ', ncaa: '🏆 ', region: '🎯 ', conf: '🎯 ', reg: '🎯 ' }[ev.k] || ''}${ev.name}</h4><span class="evp">${ev.len} holes</span></div><p>${c.name} · par ${rtgHoles(ev).reduce((a, b) => a + b.par, 0)} · ${ev.k === 'match' ? `${sch.n} vs ${schName(ev.opp)}` : ev.k === 'state' ? '12 teams' : (ev.sch ? ev.sch.length : '') + ' teams'}</p><p class="sm">${ev.k === 'match' ? 'Team score = best 4 of 5 golfers. Win the match for your team.' : ev.k === 'region' ? 'Finish top 4 as an individual, or help your team finish top 2, to reach the state championship.' : ev.k === 'state' ? 'The state championship. Medal and national attention on the line.' : ev.k === 'conf' ? 'Win for your team and finish top 10 to earn an NCAA Regional bid.' : ev.k === 'reg' ? 'Team top 5 advance to nationals. The best individuals also move on.' : ev.k === 'ncaa' ? 'The national championship. Win it all.' : 'Play well to build your reputation.'}</p>
-    <div class="cbtns"><button class="bigb" data-ra="play">▶ Play event</button><button class="ib" data-ra="sim">⏩ Quick sim</button><button class="ib" data-ra="train" ${R.trained ? 'disabled' : ''}>${R.trained ? '✓ Trained' : '🏋 Train (+form, +XP)'}</button></div><div class="cbtns"><span class="sm" style="align-self:center">Difficulty:</span>${CAR_DL.map((d, i) => `<button class="ib${i === (R.dl != null ? R.dl : 1) ? ' on' : ''}" data-ra="dl" data-id="${i}">${d.n}</button>`).join('')}</div><p class="sm">Quick sim plays the event from your rating (${r}). Each event is condensed to one ${ev.len}-hole round.</p></div>`; }
+    <div class="cbtns"><button class="bigb" data-ra="play">▶ Play event</button><button class="ib" data-ra="sim">⏩ Quick sim</button><button class="ib" data-ra="simall">⏭ Sim rest of season</button><button class="ib" data-ra="train" ${R.trained ? 'disabled' : ''}>${R.trained ? '✓ Trained' : '🏋 Train (+form, +XP)'}</button></div><div class="cbtns"><span class="sm" style="align-self:center">Difficulty:</span>${CAR_DL.map((d, i) => `<button class="ib${i === (R.dl != null ? R.dl : 1) ? ' on' : ''}" data-ra="dl" data-id="${i}">${d.n}</button>`).join('')}</div><p class="sm">Quick sim plays the event from your rating (${r}). Each event is condensed to one ${ev.len}-hole round.</p></div>`; }
   return h;
 }
 function rtgSched() {
@@ -3423,10 +3596,10 @@ function rtgSched() {
 }
 function rtgStand() {
   const R = SAVE.rtg, hs = rtgIsHS(R), mine = rtgMine(R);
-  let list = hs ? RTG_HS : (rtConf === 'All' ? RTG_COLLEGES : RTG_COLLEGES.filter(s => s.conf === rtConf)), btn = '';
+  let list = hs ? rtgRegion(rtgReg(R)) : (rtConf === 'All' ? RTG_COLLEGES : RTG_COLLEGES.filter(s => s.conf === rtConf)), btn = '';
   if (!hs) btn = `<div class="cbtns" style="margin:0 0 8px">${['All'].concat(RTG_CONFS).map(c => `<button class="ib${c === rtConf ? ' on' : ''}" data-ra="conf" data-id="${c}">${c}</button>`).join('')}<button class="ib${rtConf === 'me' ? ' on' : ''}" data-ra="conf" data-id="${rtgSch(mine).conf}">My conference</button></div>`;
   const rows = list.map(s => ({ s, p: (R.tp[s.id] || 0) + s.g * (hs ? .05 : .03) + rnd01('sk' + s.id) * .4 })).sort((a, b) => b.p - a.p);
-  return btn + `<p class="sm">${hs ? 'Region 7-5A team standings (match wins and tournament finishes).' : 'Team power ranking this season (program strength plus results).'}</p><table class="lb"><tr><th>#</th><th>Team</th><th>${hs ? 'Pts' : 'Conf'}</th><th>${hs ? 'Strength' : 'Pts'}</th></tr>${rows.slice(0, hs ? 7 : 30).map((x, i) => `<tr class="${x.s.id === mine ? 'you' : ''}"><td>${i + 1}</td><td>${chip(x.s.id, 22)} ${x.s.n}${hs ? ' ' + x.s.m : ''}</td><td>${hs ? (R.tp[x.s.id] || 0) : x.s.conf}</td><td>${hs ? x.s.g : (R.tp[x.s.id] || 0)}</td></tr>`).join('')}</table>`;
+  return btn + `<p class="sm">${hs ? `Region ${rtgReg(R)}-5A team standings (match wins and tournament finishes).` : 'Team power ranking this season (program strength plus results).'}</p><table class="lb"><tr><th>#</th><th>Team</th><th>${hs ? 'Pts' : 'Conf'}</th><th>${hs ? 'Strength' : 'Pts'}</th></tr>${rows.slice(0, hs ? 9 : 30).map((x, i) => `<tr class="${x.s.id === mine ? 'you' : ''}"><td>${i + 1}</td><td>${chip(x.s.id, 22)} ${x.s.n}${hs ? ' ' + x.s.m : ''}</td><td>${hs ? (R.tp[x.s.id] || 0) : x.s.conf}</td><td>${hs ? x.s.g : (R.tp[x.s.id] || 0)}</td></tr>`).join('')}</table>`;
 }
 function rtgRosterTab() {
   const R = SAVE.rtg, mine = rtgMine(R), ro = rtgRoster(mine, rtgAbs(R)).slice(0, 4), me = { n: R.name, r: rtgRating(R), a: R.arch, yr: R.yr - 1, you: 1 }, all = ro.concat([me]).sort((a, b) => b.r - a.r);
@@ -3452,6 +3625,7 @@ function rtgWire() {
     const b = e.target.closest('[data-ra]'); if (!b || b.disabled) return; const R = SAVE.rtg, a = b.dataset.ra, id = b.dataset.id;
     if (a === 'play') return rtgPlay();
     if (a === 'sim') { sfx.tick(); return rtgSim(); }
+    if (a === 'simall') { sfx.tick(); const st = R.stage, yr = R.yr; for (let n = 0; n < 40 && R.stage === st && R.yr === yr && !R.sdone && R.sched[R.ev]; n++) rtgSim(); return; }
     if (a === 'dl') R.dl = clamp(+id, 0, 5);
     else if (a === 'train') { R.trained = true; R.form = Math.min(100, R.form + 8); R.xp += 35; while (R.xp >= rtgNeed(R.lvl)) { R.xp -= rtgNeed(R.lvl); R.lvl++; R.sp += R.lvl % 4 === 0 ? 2 : 1; } sfx.cup(); }
     else if (a === 'skill') { if (R.sp > 0 && R.attr[id] < 10) { R.sp--; R.attr[id]++; sfx.perfect(); } }
@@ -3468,7 +3642,7 @@ $('rtgClose').onclick = () => $('rtg').classList.remove('show');
 rtgMenuLabel();
 
 
-window.__golf = { finalCard, rtgNew, rtgSim, rtgFinish, rtgOpen, rtgRating, rtgOffers, rtgEndYear, rtgPro, rtgPlay, RTG_HS, RTG_COLLEGES, rtgRoster, rtgSeason, BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, get LK() { return LK; } };
+window.__golf = { MOD, SHOTS, renderShots, applyShot, PH, finalCard, rtgNew, rtgSim, rtgFinish, rtgOpen, rtgRating, rtgOffers, rtgEndYear, rtgPro, rtgPlay, RTG_HS, RTG_COLLEGES, rtgRoster, rtgSeason, BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, get LK() { return LK; } };
 })();
 
 
