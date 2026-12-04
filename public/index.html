@@ -291,6 +291,71 @@ html,body{touch-action:manipulation;-webkit-touch-callout:none;-webkit-tap-highl
 #fsBtn{position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(8,20,14,.7);color:#fff;font-size:18px;opacity:.65}#fsBtn:active{opacity:1}
 @media (orientation:landscape) and (max-height:480px){.lcard{max-height:92vh;overflow:auto}#rtg .lcard,#modp .lcard{padding:10px 12px}}
 
+/* ===== PHONE / SMALL SCREEN POLISH ===== */
+@media(max-width:700px),(max-height:480px) and (orientation:landscape){
+  #topbar{display:grid;grid-template-columns:1fr auto auto;gap:6px;top:calc(6px + env(safe-area-inset-top));left:calc(6px + env(safe-area-inset-left));right:calc(6px + env(safe-area-inset-right));align-items:stretch}
+  #topbar .card{padding:5px 9px;border-radius:13px}
+  #holeCard .big{font-size:16px}#holeCard .sm{font-size:11px}
+  #pinCard{min-width:0}#pinCard .v{font-size:20px}#pinCard .sm{font-size:10px}#plays{display:none}
+  #windCard{transform:none;margin:0;gap:6px;padding:4px 8px!important}#windCard canvas{width:38px;height:38px}#windSpd{font-size:18px}#windCard .sm{font-size:10px}#wxTxt,#windTxt{display:none}
+  #windCard{order:3}#menuBtns{order:5;grid-column:1/-1;display:flex;gap:6px;padding:4px 6px!important;overflow-x:auto;scrollbar-width:none}#menuBtns .ib{flex:none;padding:6px 11px;font-size:12.5px}
+  #panel{left:calc(6px + env(safe-area-inset-left));right:calc(6px + env(safe-area-inset-right));bottom:calc(6px + env(safe-area-inset-bottom));padding:8px;gap:6px 8px;display:grid;grid-template-columns:1fr 1fr;border-radius:18px;align-items:start}
+  #panel .sec h4{display:none}
+  #clubSec,#shotSec{grid-column:1/-1}
+  #clubs,#shots{flex-wrap:nowrap;overflow-x:auto;max-width:none;scrollbar-width:none;-webkit-overflow-scrolling:touch;gap:5px}
+  #clubs::-webkit-scrollbar,#shots::-webkit-scrollbar,#menuBtns::-webkit-scrollbar{display:none}
+  .club{flex:none;min-width:46px;padding:4px 7px;font-size:13px;border-radius:11px}.club small{font-size:10px}
+  .shotb{flex:none;padding:4px 8px}
+  #swingSec{grid-column:1;grid-row:3;min-width:0}
+  #spinSec{grid-column:2;grid-row:3;min-width:0}
+  .swrow{flex-direction:column;gap:6px}
+  #pad{width:100%;height:auto;aspect-ratio:260/160;max-height:118px}
+  .swside{flex-direction:row;min-width:0;gap:6px}.swside #swing{flex:1;padding:8px 6px;font-size:15px}.swside #btnCaddie{padding:6px 8px;font-size:12px}.swside #mhint{display:none}
+  #spinSec .spinrow{flex-direction:column;align-items:stretch;gap:2px}#spinball{width:44px;height:44px;margin:0 auto}
+  .sl{grid-template-columns:34px 1fr;gap:6px;font-size:11px}.sl span:last-child{display:none}
+  #spinSec .sm{display:none}
+  #spinSec{position:relative}#resetSpin{position:absolute;right:0;top:-2px;display:block!important}
+  #help{display:none}
+  #toast{top:160px;max-width:92vw}
+  #big{top:30%}
+  #caddie{top:122px}
+}
+/* landscape phone: controls in a slim bar along the bottom */
+@media(max-height:480px) and (orientation:landscape){
+  #topbar{display:flex;flex-wrap:nowrap;gap:6px;top:calc(4px + env(safe-area-inset-top))}
+  #menuBtns{order:9;grid-column:auto}#topbar .card{padding:4px 8px}
+  #holeCard .big{font-size:15px}#pinCard .v{font-size:18px}#windCard{margin-left:auto}
+  #panel{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:4px 8px;padding:6px 8px;left:calc(6px + env(safe-area-inset-left));right:calc(6px + env(safe-area-inset-right));bottom:calc(4px + env(safe-area-inset-bottom))}
+  #clubSec{grid-column:1;grid-row:1}#shotSec{grid-column:1;grid-row:2}
+  #swingSec{grid-column:2;grid-row:1/3}#spinSec{grid-column:3;grid-row:1/3}
+  #pad{max-height:84px}.swrow{gap:4px}.swside #btnCaddie{display:none}
+  #spinball{display:none}#caddie,#inset,#mini,#shotdata{display:none!important}
+  #toast{top:60px}
+}
+
+#spinSec>.sm{display:none!important}
+@media(max-width:700px){
+  .mwrap{display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom))}
+  .mwrap h1{order:1;font-size:clamp(34px,11vw,48px);letter-spacing:.04em}
+  .mwrap .tag{order:2;font-size:14px;margin:6px 0 12px}
+  .mtop{order:3;position:static;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 4px}
+  .mtop .shopbtn{padding:10px 6px;font-size:13.5px;border-radius:13px;box-shadow:0 3px 0 #b88a00;line-height:1.15}
+  #mShop{grid-column:1/-1}
+  #mPass{background:linear-gradient(#c9b3ff,#a58bf0);box-shadow:0 3px 0 #6f55c4;color:#1d0f4a}#mPass b{color:#3a1f8a}
+  #mCoop{grid-column:1/-1;background:linear-gradient(#9ff0b5,#5fd98a);box-shadow:0 3px 0 #2f9c58;color:#06301a}
+  .mwrap>*:not(h1):not(.tag):not(.mtop){order:4}
+  .mwrap h3{margin:16px 0 8px;font-size:11px}
+  .cards{grid-template-columns:1fr 1fr;gap:8px}
+  .mcard,.ccard{padding:10px;border-radius:14px;gap:2px}
+  .mcard .mi{font-size:22px}.mcard b,.ccard b{font-size:14.5px}.mcard span,.ccard span{font-size:11.5px;line-height:1.3}
+  .cbanner{height:44px}
+  .opts{gap:8px 10px;margin:14px 0 8px}.orow{width:100%}.seg{flex-wrap:wrap}.seg button{padding:6px 10px;font-size:12.5px}
+  #startBtn{order:9;position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:25;width:auto;padding:14px;font-size:22px;border-radius:16px}
+  #mBest{order:8}
+}
+@media(max-width:700px){#mPass{grid-column:1/-1}}
+body.menu #fsBtn{display:none}
+
 </style>
 </head>
 <body>
@@ -305,7 +370,7 @@ html,body{touch-action:manipulation;-webkit-touch-callout:none;-webkit-tap-highl
 <canvas id="inset"></canvas>
 <div id="toast"></div><div id="tokpop"></div><div id="big"></div>
 <div id="panel">
-  <div class="sec"><h4>Club</h4><div id="clubs"></div></div>
+  <div class="sec" id="clubSec"><h4>Club</h4><div id="clubs"></div></div>
   <div class="sec" id="shotSec"><h4>Shot <span id="shotInfo"></span></h4><div id="shots"></div></div>
   <div class="sec" id="spinSec"><h4>Spin <button class="ib" id="resetSpin" style="padding:1px 7px;font-size:11px;margin-left:6px">reset</button></h4>
     <div class="spinrow"><canvas id="spinball"></canvas>
@@ -1231,6 +1296,7 @@ function resize() {
   inset.width = 250 * DPR; inset.height = 100 * DPR; wc.width = 56 * DPR; wc.height = 56 * DPR; sb.width = 64 * DPR; sb.height = 64 * DPR;
   pad.width = 260 * DPR; pad.height = 160 * DPR; mini.width = 120 * DPR; mini.height = 170 * DPR;
   topH = $('topbar').getBoundingClientRect().height + 14; botH = $('panel').getBoundingClientRect().height + 14;
+  if (H - topH - botH < H * .3) botH = Math.max(40, H * .7 - topH);
   GS = S.quality === 1 ? 1.5 : S.quality === 2 ? 3 : gsAuto; bw = Math.ceil(W / GS); bh = Math.ceil(H / GS);
   gcv.width = bw; gcv.height = bh; gimg = gctx.createImageData(bw, bh); g32 = new Uint32Array(gimg.data.buffer);
 }
@@ -1256,14 +1322,20 @@ function camTarget() {
     const sx = b.start.x, sy = b.start.y, dir = { x: Math.sin(S.aim * RAD), y: Math.cos(S.aim * RAD) };
     const bp = ballPos(), traveled = (bp.x - sx) * dir.x + (bp.y - sy) * dir.y;
     const rolling = b.roll || b.z < 1.5 && b.t > 1;
-    const back = c.putter ? 3.2 : 11, lead = Math.max(0, traveled - (c.putter ? 0 : 55));
-    let tx = sx + dir.x * (lead - back * (lead > 0 ? 1 : 0)), ty = sy + dir.y * (lead - back * (lead > 0 ? 1 : 0)), tz = c.putter ? 1.2 : (lead > 0 ? 4 + b.z * .15 : 3.3);
-    if (lead === 0) { tx = sx - dir.x * (c.putter ? 3.2 : 10.5); ty = sy - dir.y * (c.putter ? 3.2 : 10.5); }
-    if (rolling && !c.putter && traveled > 40) { tx = bp.x - dir.x * 16; ty = bp.y - dir.y * 16; tz = 4; }
+    let tx, ty, tz, kk = 3.4;
+    if (c.putter) { tx = sx - dir.x * 3.2; ty = sy - dir.y * 3.2; tz = 1.2; }
+    else {
+      // broadcast-style flight cam: hold behind the tee and rise with the ball, then glide in behind it, swing to a 3/4 angle for the landing and roll-out
+      const up = clamp(b.z, 0, 70), w = clamp((traveled - 15) / 55, 0, 1), sw = w * w * (3 - 2 * w), side = rolling ? 1 : clamp(1 - b.z / 18, 0, 1) * w;
+      const tx0 = sx - dir.x * (10.5 + up * .35), ty0 = sy - dir.y * (10.5 + up * .35), tz0 = 3.3 + up * .3;
+      const bk = rolling ? 17 : 13 + up * .5, tx1 = bp.x - dir.x * bk - dir.y * 3 * side, ty1 = bp.y - dir.y * bk + dir.x * 3 * side, tz1 = rolling ? 6 : 5 + up * .45;
+      tx = tx0 + (tx1 - tx0) * sw; ty = ty0 + (ty1 - ty0) * sw; tz = tz0 + (tz1 - tz0) * sw; kk = rolling ? 2.2 : 3;
+    }
     if (c.putter) { tx = bp.x - dir.x * 3.2; ty = bp.y - dir.y * 3.2; }
+    if (!c.putter) for (const tr of h.trees) { if (Math.abs(tr.x - tx) > tr.r + 4 || Math.abs(tr.y - ty) > tr.r + 4) continue; if (Math.hypot(tr.x - tx, tr.y - ty) < tr.r + 3.5) tz = Math.max(tz, tr.h + 2.5); } // lift the camera over any tree it would fly through
     const lx = bp.x, ly = bp.y, lz = Math.max(.3, bp.z);
     const hd = Math.hypot(lx - tx, ly - ty) + .01;
-    return { x: tx, y: ty, z: tz, yaw: Math.atan2(lx - tx, ly - ty), pitch: clamp(-Math.atan2(lz - tz, hd), -.75, .45), k: 3.4 };
+    return { x: tx, y: ty, z: tz, yaw: Math.atan2(lx - tx, ly - ty), pitch: clamp(-Math.atan2(lz - tz, hd), -.75, .45), k: kk };
   }
   const putt = c.putter, d = Math.hypot(h.px - S.ball.x, h.py - S.ball.y);
   const back = putt ? 3.4 : d < 70 ? 7 : 11, hgt = putt ? 1.15 : d < 70 ? 2.4 : 3.4, pitch = putt ? .2 : d < 70 ? .1 : .075;
