@@ -192,8 +192,8 @@ table.lb{margin:10px auto;width:100%;max-width:360px}table.lb tr.you td{color:#f
 #coop table.lb,#coopLb table.lb{width:100%;margin:2px 0;font-size:12px;border-collapse:collapse}#coop th{font-weight:500;color:var(--dim);text-align:left;font-size:11px}#coop td,#coopLb td{padding:2px 3px}
 table.lb tr.off td{opacity:.45}.team{margin-top:6px;padding:5px 8px;border-radius:8px;background:rgba(255,213,74,.12);font-size:12px}.team b{color:#ffd54a}.team small{opacity:.7}
 @media(max-width:700px){#coop{top:auto;bottom:196px;width:170px;font-size:11px}}
-#pass,#lobby,#dev,#career{position:fixed;inset:0;background:rgba(0,10,5,.72);backdrop-filter:blur(6px);z-index:30;display:none;align-items:center;justify-content:center;padding:14px}
-#pass.show,#lobby.show,#dev.show,#career.show{display:flex}
+#pass,#lobby,#dev,#career,#modp{position:fixed;inset:0;background:rgba(0,10,5,.72);backdrop-filter:blur(6px);z-index:30;display:none;align-items:center;justify-content:center;padding:14px}
+#pass.show,#lobby.show,#dev.show,#career.show,#modp.show{display:flex}
 .pcard,.lcard{position:relative;background:linear-gradient(#17402a,#0e2c1d);border:1px solid var(--line);border-radius:18px;padding:20px 22px;color:var(--ink);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .pcard{width:min(940px,100%)}.lcard{width:min(520px,100%)}
 .x{position:absolute;right:12px;top:10px;border:0;background:rgba(255,255,255,.1);color:var(--ink);width:30px;height:30px;border-radius:9px;cursor:pointer;font-size:15px}
@@ -268,6 +268,10 @@ tr.cut td{border-bottom:2px dashed rgba(255,213,74,.6)}
 .hkrow2{margin:10px 0}.hkrow2 label{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:4px}.hkrow2 input[type=range]{padding:0!important}
 #hkChip{position:fixed;left:10px;bottom:10px;z-index:95;background:rgba(255,80,60,.85);color:#fff;font-weight:700;font-size:12px;padding:5px 10px;border-radius:999px;display:none;pointer-events:none}#hkChip.show{display:block}
 
+#modp{z-index:40}.mrow{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line)}.mrow b{flex:1}.mrow em{font-style:normal;font-size:10.5px;color:var(--dim)}.mrow.on{background:rgba(255,255,255,.07)}.mrow span{display:flex;gap:5px}.ib.danger{background:#7a2a2a;color:#fff}#watchCv{width:100%;border-radius:10px;border:1px solid var(--line);background:#2f6b3a}#watchChip{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:rgba(120,30,30,.9);color:#fff;font-size:12px;padding:4px 12px;border-radius:14px;z-index:50;display:none}#watchChip.show{display:block}
+
+.mtabs{display:flex;gap:6px;margin:0 0 8px}.mrow .av{width:30px;height:30px;border-radius:50%;flex:none}.mrow .mi{flex:1;min-width:0}.mrow .mi b{display:block}.mrow .mi small{color:var(--dim);font-size:11px}.mact{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.mline{display:flex;align-items:center;gap:8px;margin:6px 0}.mline label{min-width:130px;font-size:13px}.mline input[type=range]{flex:1;margin:0}.mline input:not([type=range]){flex:1;margin:0}#modBody h3{margin:12px 0 4px}
+
 </style>
 </head>
 <body>
@@ -331,7 +335,7 @@ tr.cut td{border-bottom:2px dashed rgba(255,213,74,.6)}
   <div class="sm" style="margin:2px 0 8px">Earn tokens by playing: pars, birdies, fairways, greens, long putts and bad weather all pay. Spend them on better clubs, new courses, or train your golfer.</div>
   <div id="shBody"></div></div></div>
 <div id="caddie"><div class="ch"><span>🧢 Caddie</span><button id="cToggle">–</button></div><div id="cBody"></div><button id="cTake">Take advice <small>(V)</small></button></div>
-<div id="coop"><div class="ch">👥 Live leaderboard</div><div id="coopBody"></div></div>
+<div id="coop"><div class="ch">👥 Live leaderboard <button id="coopMod" class="ib" style="display:none;float:right;padding:1px 8px;font-size:11px">🛡 Mod</button></div><div id="coopBody"></div></div>
 <div id="pass"><div class="pcard"><button id="pClose" class="x">✕</button><div id="pBody"></div></div></div>
 <div id="lobby"><div class="lcard"><button id="coClose" class="x">✕</button><h2>👥 Play with friends</h2>
   <div id="coStart"><label class="fl">Your name <input id="coName" maxlength="14" placeholder="Player"></label>
@@ -340,8 +344,9 @@ tr.cut td{border-bottom:2px dashed rgba(255,213,74,.6)}
   <div id="coRoom" style="display:none"><div class="codebox">Room code<b id="coCodeBig"></b><button id="coCopy" class="ib">Copy</button></div>
    <div id="coPlayers"></div><div id="coInfo" class="sm"></div>
    <div id="coCfg"><label>Course <select id="coCourse"></select></label><label>Holes <select id="coHoles"><option>3</option><option>6</option><option>9</option><option>18</option></select></label></div>
-   <button id="coGo" class="bigb"></button><div id="coWait" class="sm">Waiting for the host to start…</div><button id="coLeave" class="ib">Leave room</button></div>
+   <button id="coGo" class="bigb"></button><button id="coModBtn" class="ib" style="display:none;margin:6px 0">🛡 Owner console</button><div id="coWait" class="sm">Waiting for the host to start…</div><button id="coLeave" class="ib">Leave room</button></div>
   <div id="coMsg" class="sm err"></div><div class="sm">Everyone plays the same holes and weather at their own pace. Scores update live, and your team's best-ball score counts too.</div></div></div>
+<div id="modp"><div class="lcard" style="width:min(560px,100%)"><button id="modClose" class="x">✕</button><h2>🛡 Owner console</h2><div id="modBody"></div></div></div>
 <div id="career"><div class="pcard ccwrap"><button id="carClose" class="x">✕</button><div id="carHead" class="carhead"></div>
   <div id="carTabs" class="cartabs"><button data-t="home">🏠 Home</button><button data-t="sched">📅 Schedule</button><button data-t="stand">📊 Standings</button><button data-t="gear">🏌️ Gear</button><button data-t="skills">🎓 Skills</button><button data-t="spons">🤝 Sponsors</button></div>
   <div id="carBody"></div></div></div>
@@ -909,8 +914,8 @@ const PROS = [
   ['Sam Calder', '🇺🇸', 66, 'allround', 0], ['Jake Pruitt', '🇺🇸', 65, 'bomber', 0], ['Eli Winters', '🇨🇦', 64, 'putter', 0], ['Mason Doyle', '🇮🇪', 63, 'scrambler', 0], ['Rhys Pollard', '🇬🇧', 62, 'allround', 0], ['Kai Tanner', '🇦🇺', 61, 'precision', 0], ['Wes Larkin', '🇺🇸', 60, 'bomber', 0], ['Joel Baptiste', '🇫🇷', 59, 'putter', 0], ['Nate Okoro', '🇳🇬', 58, 'allround', 0], ['Dev Malhotra', '🇮🇳', 57, 'scrambler', 0], ['Hank Delgado', '🇲🇽', 56, 'bomber', 0], ['Pip Calloway-Reed', '🇬🇧', 55, 'allround', 0],
 ].map(([n, c, r, a, t], i) => ({ id: i, n, c, r, a, t }));
 const ARCH = { allround: ['All-rounder', '⚖️'], bomber: ['Bomber', '🚀'], precision: ['Precision', '🎯'], putter: ['Putter', '⛳'], scrambler: ['Scrambler', '🌿'] };
-// ---------------- Fairway Pass (200 tiers) ----------------
-const BP_MAX = 200, bpNeed = l => Math.round(120 + 400 * (1 - Math.exp(-l / 25)) + l * 1.2);
+// ---------------- Fairway Pass (400 tiers) ----------------
+const BP_MAX = 400, bpNeed = l => Math.round(120 + 400 * (1 - Math.exp(-l / 25)) + l * 1.2);
 const PBIAS = { aw: { dist: 1.2, spin: .6, fg: 1, em: 1 }, rt: { dist: .85, spin: .8, fg: 1.25, em: .9 }, vr: { dist: .9, spin: 1.25, fg: .85, em: 1.1 }, of: { dist: 1, spin: 1.3, fg: .7, em: 1.15 }, ql: { dist: .8, spin: 1.2, fg: 1.1, em: 1 }, sa: { dist: 0, spin: 0, fg: 1.2, em: .95 } };
 const PASS_ITEMS = [
   { lv: 5, slot: 'DR', kind: 'storm', name: 'Stormcaller Driver', dist: .075, spin: .08, fg: .14, em: .86, shp: 1.06, tag: 'Pass · Distance + forgiveness' },
@@ -923,19 +928,19 @@ const PASS_ITEMS = [
   { lv: 25, slot: 'PW', kind: 'phx', name: 'Phoenix P Wedge', dist: .06, spin: .22, fg: .24, em: .8, shp: 1.12, tag: 'Pass · Phoenix irons' },
   { lv: 30, slot: 'DR', kind: 'ace', name: 'Ace Driver', dist: .1, spin: .2, fg: .32, em: .7, shp: 1.14, tag: 'Pass · Best of everything' },
 ];
-// levels 31-200: a brand-exclusive club every 6 levels, rotating slots and brands, getting stronger as you climb
-const PSLOTS = ['DR', '5I', 'PT', '3W', 'SW', '7I', 'PW', '9I'], PSERIES = ['Prototype', 'Tour Edition', 'Limited', 'Championship', 'Signature', 'Heritage', 'Apex', 'Mythic'];
+// levels 31-400: a brand-exclusive club every 6 levels, rotating slots and brands, getting stronger as you climb
+const PSLOTS = ['DR', '5I', 'PT', '3W', 'SW', '7I', 'PW', '9I'], PSERIES = ['Prototype', 'Tour Edition', 'Limited', 'Championship', 'Signature', 'Heritage', 'Apex', 'Mythic', 'Eternal', 'Celestial', 'Cosmic', 'Infinity', 'Legend', 'Immortal', 'Ascended', 'Divine', 'Supreme'];
 function passClub(l, plus, i) {
   const br = BRANDS.filter(b => b.id !== 'sa' || true)[(i * 2 + (plus ? 3 : 0)) % BRANDS.length];
   let slot = PSLOTS[(i + (plus ? 4 : 0)) % PSLOTS.length]; if (!br.slots.includes(slot)) slot = br.slots[(i + (plus ? 1 : 0)) % br.slots.length];
-  const c = CLUBS.find(x => x.id === slot), pu = !!c.putter, s = clamp((l - 30) / 170, 0, 1) * (plus ? 1.08 : 1), bi = PBIAS[br.id], ser = PSERIES[Math.min(PSERIES.length - 1, Math.floor((l - 30) / 22))];
+  const c = CLUBS.find(x => x.id === slot), pu = !!c.putter, s = clamp((l - 30) / 170, 0, 1.7) * (plus ? 1.08 : 1), bi = PBIAS[br.id], ser = PSERIES[Math.min(PSERIES.length - 1, Math.floor((l - 30) / 22))];
   return { lv: l, slot, kind: `${br.id}p${l}${plus ? 'x' : ''}`, name: `${br.n} ${ser} ${c.name}`, dist: pu ? 0 : +(lerp(.045, .15, s) * bi.dist).toFixed(4), spin: pu ? 0 : +(lerp(.06, .26, s) * bi.spin).toFixed(4), fg: +(lerp(.12, .38, s) * bi.fg).toFixed(4), em: +clamp(lerp(.9, .6, s) * bi.em, .5, 1).toFixed(4), shp: +lerp(1.05, 1.18, s).toFixed(3), tag: `${plus ? 'Plus' : 'Pass'} · ${br.n} ${ser}` };
 }
-{ let i = 0; for (let l = 36; l <= 200; l += 6) { const p = passClub(l, false, i++); PASS_ITEMS.push(p); } PASS_ITEMS.push({ lv: 200, slot: 'DR', kind: 'myth', name: 'Mythic Driver', dist: .16, spin: .28, fg: .4, em: .58, shp: 1.2, tag: 'Pass · The final reward' }); }
+{ let i = 0; for (let l = 36; l <= 396; l += 6) { const p = passClub(l, false, i++); PASS_ITEMS.push(p); } PASS_ITEMS.push({ lv: 200, slot: 'DR', kind: 'myth', name: 'Mythic Driver', dist: .16, spin: .28, fg: .4, em: .58, shp: 1.2, tag: 'Pass · Halfway reward' }); PASS_ITEMS.push({ lv: 400, slot: 'DR', kind: 'eternal', name: 'Eternal Driver', dist: .24, spin: .34, fg: .5, em: .5, shp: 1.26, tag: 'Pass · The true final reward' }); }
 for (const p of PASS_ITEMS) { const it = { id: p.slot + ':' + p.kind, slot: p.slot, kind: p.kind, name: p.name, cost: 0, dist: p.dist, spin: p.spin, fg: p.fg, em: p.em, shp: p.shp, tag: p.tag, bp: p.lv }; ITEMS[it.id] = it; SLOT_ITEMS[p.slot].push(it); }
 const ATTR_IDS = ['pow', 'acc', 'spin', 'touch', 'rec', 'shp'];
 const BP_SPEC = { 3: { a: 'pow' }, 7: { a: 'acc' }, 14: { a: 'spin' }, 17: { a: 'touch' }, 22: { a: 'rec' }, 27: { a: 'shp' }, 12: { map: 'sakura' }, 24: { map: 'obsidian' }, 30: { a: 'pow' } };
-for (let l = 40, k = 0; l <= 200; l += 8, k++) { if (!BP_SPEC[l]) BP_SPEC[l] = { a: ATTR_IDS[k % 6] }; }
+for (let l = 40, k = 0; l <= 400; l += 8, k++) { if (!BP_SPEC[l]) BP_SPEC[l] = { a: ATTR_IDS[k % 6] }; }
 const bpTok = l => l <= 30 ? (l % 5 === 0 ? 150 + l * 4 : 40 + l * 6) : l % 25 === 0 ? 600 + l * 2 : l % 10 === 0 ? 220 + l : l % 5 === 0 ? 120 + Math.round(l * .5) : 40 + Math.round(l * .4);
 const BP = [null];
 for (let l = 1; l <= BP_MAX; l++) {
@@ -950,10 +955,10 @@ const PLUS_ITEMS = [
   { lv: 21, slot: 'DR', kind: 'eclipse', name: 'Eclipse Driver', dist: .11, spin: .1, fg: .3, em: .72, shp: 1.12, tag: 'Plus · Maximum carry' },
   { lv: 30, slot: 'DR', kind: 'crown', name: 'Crown Driver', dist: .13, spin: .24, fg: .36, em: .64, shp: 1.18, tag: 'Plus · The best driver in the game' },
 ];
-{ let i = 0; for (let l = 33; l <= 195; l += 6) PLUS_ITEMS.push(passClub(l, true, i++)); PLUS_ITEMS.push({ lv: 200, slot: 'DR', kind: 'zenith', name: 'Zenith Driver', dist: .18, spin: .3, fg: .42, em: .55, shp: 1.22, tag: 'Plus · The ultimate club' }); }
+{ let i = 0; for (let l = 33; l <= 399; l += 6) PLUS_ITEMS.push(passClub(l, true, i++)); PLUS_ITEMS.push({ lv: 200, slot: 'DR', kind: 'zenith', name: 'Zenith Driver', dist: .18, spin: .3, fg: .42, em: .55, shp: 1.22, tag: 'Plus · Halfway reward' }); PLUS_ITEMS.push({ lv: 400, slot: 'DR', kind: 'infinity', name: 'Infinity Driver', dist: .27, spin: .36, fg: .52, em: .48, shp: 1.28, tag: 'Plus · The ultimate club' }); }
 for (const p of PLUS_ITEMS) { const e = { dist: .07, spin: .26, fg: .22, em: .78, shp: 1.12, tag: 'Plus · Ember set' }, it = { id: p.slot + ':' + p.kind, slot: p.slot, kind: p.kind, name: p.name, cost: 0, dist: p.dist ?? e.dist, spin: p.spin ?? e.spin, fg: p.fg ?? e.fg, em: p.em ?? e.em, shp: p.shp ?? e.shp, tag: p.tag || e.tag, plus: p.lv }; ITEMS[it.id] = it; SLOT_ITEMS[p.slot].push(it); }
 const PLUS_SPEC = { 5: { a: 'pow' }, 10: { a: 'acc' }, 15: { a: 'spin', map: 'fjord' }, 20: { a: 'touch' }, 25: { a: 'rec' }, 27: { a: 'pow' }, 30: { a: 'shp' } };
-for (let l = 44, k = 3; l <= 200; l += 8, k++) { if (!PLUS_SPEC[l]) PLUS_SPEC[l] = { a: ATTR_IDS[k % 6] }; }
+for (let l = 44, k = 3; l <= 400; l += 8, k++) { if (!PLUS_SPEC[l]) PLUS_SPEC[l] = { a: ATTR_IDS[k % 6] }; }
 const BPP = [null];
 for (let l = 1; l <= BP_MAX; l++) { const r = { lv: l, tok: l <= 30 ? 60 + l * 10 : l % 25 === 0 ? 900 + l * 2 : 70 + Math.round(l * 1.1), items: PLUS_ITEMS.filter(p => p.lv === l).map(p => p.slot + ':' + p.kind) }, sp = PLUS_SPEC[l]; if (sp) { if (sp.a) r.attr = sp.a; if (sp.map) r.map = sp.map; } BPP.push(r); }
 const PACKS = [
@@ -1411,7 +1416,134 @@ function drawSky(t, yH) {
   }
   const hg = ctx.createLinearGradient(0, yH - 46, 0, yH + 3); hg.addColorStop(0, `rgba(${HAZE},0)`); hg.addColorStop(1, `rgba(${HAZE},.85)`); ctx.fillStyle = hg; ctx.fillRect(0, yH - 46, W, 49);
 }
+// ---------------- GPU ground + water (WebGL2) ----------------
+const GLG = { ok: null, cv: null, gl: null, prog: null, u: {} };
+const GLG_VS = `#version 300 es
+void main(){ vec2 p = vec2(float((gl_VertexID<<1)&2), float(gl_VertexID&2)); gl_Position = vec4(p*2.-1., 0., 1.); }`;
+const GLG_FS = `#version 300 es
+precision highp float;
+out vec4 o;
+uniform sampler2D uTex;
+uniform vec3 uView; uniform float uYaw, uPitch, uF, uCy, uW, uScale, uGLH, uTime;
+uniform vec3 uOut, uSea, uHaze, uTint, uSunDir, uSunCol, uSkyTop, uSkyMid, uSkyHor;
+uniform float uSeaX, uSeaSide, uFogD, uSnow, uWet, uSunVis, uNight, uCover, uPXY, uX0, uY1;
+uniform vec2 uTexSize, uStripe;
+float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
+float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*vn(p); p=p*2.03+17.1; a*=.5; } return s; }
+float ripple(vec2 p, float t){
+  vec2 s=p*.9;
+  float w1=sin(s.x*1.7+t*1.6+sin(s.y*.9+t*.7)*1.5), w2=sin(s.y*2.3-t*1.9+sin(s.x*1.1)*1.2), w3=sin((s.x+s.y)*3.9+t*2.7);
+  return w1*.5+w2*.35+w3*.15;
+}
+void main(){
+  vec2 sp = vec2(gl_FragCoord.x, uGLH - gl_FragCoord.y)/uScale;
+  float up=(uCy-sp.y)/uF, a=(sp.x-uW*.5)/uF;
+  float sP=sin(uPitch), cP=cos(uPitch);
+  float rz=-sP+cP*up;
+  if(rz>=-1e-4){ o=vec4(0.); return; }
+  float t=min(-uView.z/rz,3500.);
+  float K=cP+sP*up;
+  vec2 f=vec2(sin(uYaw),cos(uYaw)), r=vec2(f.y,-f.x);
+  vec2 hd=f*K+r*a;
+  vec2 w=uView.xy+t*hd;
+  vec2 uv=vec2((w.x-uX0)*uPXY/uTexSize.x,(uY1-w.y)*uPXY/uTexSize.y);
+  vec3 c0; float isW=0.;
+  if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){
+    vec4 tx=texture(uTex,uv); c0=tx.rgb; isW=smoothstep(.9999,.9961,tx.a);
+  } else if(uSeaSide!=0. && (w.x-uSeaX)*uSeaSide>0.){ c0=uSea; isW=1.; } else c0=uOut;
+  vec3 col=c0;
+  float nearF=1.-smoothstep(6.,75.,t), midF=1.-smoothstep(40.,420.,t);
+  if(isW<.5){
+    float roughW=1.-smoothstep(.05,.17,distance(c0,uOut));
+    float sandW=smoothstep(.10,.18,c0.r-c0.b)*step(c0.g,c0.r+.07);
+    float mownW=(1.-roughW)*(1.-sandW);
+    float d1=fbm(w*.22), d2=vn(w*2.6), d3=vn(w*13.), d4=h21(floor(w*38.));
+    float pv=(d1-.5)*.11*midF+(d2-.5)*.13*midF+(d3-.5)*.22*nearF+(d4-.5)*.2*nearF;
+    col*=1.+pv*mix(1.,.65,mownW);
+    col+=vec3(.035,.025,-.02)*(d1-.5)*roughW*midF*2.;
+    float blade=vn(vec2(w.x*34.,w.y*7.))-.5;
+    col*=1.+blade*.28*roughW*nearF;
+    float tri=abs(fract(dot(w,uStripe)/8.)*2.-1.);
+    col*=1.+(smoothstep(.38,.62,tri)-.5)*.085*mownW*(1.-smoothstep(120.,480.,t));
+    col*=1.+(h21(floor(w*70.))-.5)*.24*sandW*nearF+(vn(w*3.1)-.5)*.1*sandW*midF;
+    vec2 sh=normalize(uSunDir.xy+1e-4);
+    float hh0=fbm(w*.03), dh=fbm((w+sh*1.6)*.03)-hh0;
+    col*=1.+clamp(-dh*7.,-.07,.07)*(1.-smoothstep(150.,600.,t))*uSunVis;
+    col=mix(col,col*vec3(.9,.95,1.)-.015,uWet*.5);
+    col=mix(col,vec3(.93,.95,.99)*(.9+d2*.1),uSnow);
+  } else {
+    float e=.06, rp=ripple(w,uTime);
+    float amp=.55/(1.+t/55.);
+    vec3 n=normalize(vec3(-(ripple(w+vec2(e,0.),uTime)-rp)/e*amp, -(ripple(w+vec2(0.,e),uTime)-rp)/e*amp, 1.));
+    vec3 v=normalize(vec3(uView.xy-w,uView.z));
+    float ct=max(dot(n,v),0.);
+    float fr=.03+.97*pow(1.-ct,5.);
+    vec3 R=reflect(-v,n);
+    vec3 sky=mix(uSkyHor,uSkyMid,smoothstep(0.,.3,R.z)); sky=mix(sky,uSkyTop,smoothstep(.25,.9,R.z));
+    vec3 base=c0*.82;
+    col=mix(base,sky,clamp(fr*1.15+.1,0.,.92));
+    float sd=max(dot(R,uSunDir),0.);
+    col+=uSunCol*(pow(sd,700.)*5.+pow(sd,70.)*.22)*uSunVis;
+    col+=(vn(w*5.+uTime*.3)-.5)*.04*nearF;
+  }
+  col*=uTint;
+  col=mix(col,col*col*(3.-2.*col),.14);
+  float fog=1.-exp(-t/uFogD);
+  vec3 hz=uHaze;
+  vec2 hdn=normalize(hd);
+  float sc=pow(max(dot(hdn,normalize(uSunDir.xy+1e-4)),0.),5.);
+  hz+=uSunCol*sc*.16*uSunVis*(1.-uNight);
+  col=mix(col,hz,fog);
+  col+=(h21(gl_FragCoord.xy)-.5)/255.;
+  o=vec4(clamp(col,0.,1.),1.);
+}`;
+function glgInit() {
+  try {
+    const c = document.createElement('canvas'), gl = c.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: false });
+    if (!gl) throw 0;
+    const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); throw 1; } return s; };
+    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, GLG_VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, GLG_FS)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw 2;
+    gl.useProgram(p); GLG.cv = c; GLG.gl = gl; GLG.prog = p; GLG.vao = gl.createVertexArray(); gl.bindVertexArray(GLG.vao);
+    const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name; GLG.u[nm] = gl.getUniformLocation(p, nm); }
+    GLG.aniso = gl.getExtension('EXT_texture_filter_anisotropic'); GLG.ok = true;
+  } catch (e) { GLG.ok = false; }
+  return GLG.ok;
+}
+function glgTexture(T) {
+  const gl = GLG.gl; if (T.gl) return T.gl;
+  const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, T.w, T.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(T.d.buffer, T.d.byteOffset, T.w * T.h * 4));
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (GLG.aniso) gl.texParameterf(gl.TEXTURE_2D, GLG.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(GLG.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  T.gl = tx; return tx;
+}
+function glgRender() {
+  if (GLG.ok === null) glgInit(); if (!GLG.ok) return false;
+  const gl = GLG.gl, u = GLG.u, h = S.hole, T = h.tex, sc = S.quality === 2 ? .6 : 1, gw = Math.max(2, Math.round(W * sc)), gh = Math.max(2, Math.round(H * sc));
+  if (GLG.cv.width !== gw || GLG.cv.height !== gh) { GLG.cv.width = gw; GLG.cv.height = gh; }
+  gl.viewport(0, 0, gw, gh); gl.useProgram(GLG.prog); gl.bindVertexArray(GLG.vao);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glgTexture(T)); gl.uniform1i(u.uTex, 0);
+  const c3 = a => [a[0] / 255, a[1] / 255, a[2] / 255], tm = LK.tm, el = tm.sunEl, sunD = [-Math.cos(el), 0, Math.sin(el)];
+  const rg = s => { const n = parseInt(s.slice(1), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
+  const pa = h.path, ax = pa[pa.length - 1][0] - pa[0][0], ay = pa[pa.length - 1][1] - pa[0][1], al = Math.hypot(ax, ay) || 1;
+  gl.uniform3f(u.uView, V.x, V.y, V.z); gl.uniform1f(u.uYaw, V.yaw); gl.uniform1f(u.uPitch, V.pitch); gl.uniform1f(u.uF, Fx()); gl.uniform1f(u.uCy, CYv()); gl.uniform1f(u.uW, W); gl.uniform1f(u.uScale, sc); gl.uniform1f(u.uGLH, gh); gl.uniform1f(u.uTime, S.time);
+  gl.uniform3fv(u.uOut, rg(TH.rough)); gl.uniform3fv(u.uSea, h.sea ? rg(TH.seaC[0]) : [0, 0, 0]); gl.uniform1f(u.uSeaX, h.sea ? h.sea.x : 0); gl.uniform1f(u.uSeaSide, h.sea ? h.sea.side : 0);
+  gl.uniform3fv(u.uHaze, c3(LK.haze)); gl.uniform3fv(u.uTint, LK.tint); gl.uniform1f(u.uFogD, LK.fogD); gl.uniform1f(u.uSnow, LK.snowG || 0); gl.uniform1f(u.uWet, LK.wet || 0);
+  gl.uniform3fv(u.uSunDir, sunD); gl.uniform3fv(u.uSunCol, c3(tm.sunCol)); gl.uniform1f(u.uSunVis, LK.sunVis * (tm.id === 'dusk' ? .2 : 1)); gl.uniform1f(u.uNight, LK.night || 0); gl.uniform1f(u.uCover, LK.cover || 0);
+  gl.uniform3fv(u.uSkyTop, c3(LK.sky[0])); gl.uniform3fv(u.uSkyMid, c3(LK.sky[1])); gl.uniform3fv(u.uSkyHor, c3(LK.sky[2]));
+  gl.uniform1f(u.uPXY, PXY); gl.uniform1f(u.uX0, T.x0); gl.uniform1f(u.uY1, T.y1); gl.uniform2f(u.uTexSize, T.w, T.h); gl.uniform2f(u.uStripe, -ay / al, ax / al);
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(GLG.cv, 0, 0, W, H);
+  return true;
+}
+
 function renderGround() {
+  if (!window.__noGL && glgRender()) return;
   const h = S.hole, T = h.tex, F = Fx(), cy = CYv();
   const sinP = Math.sin(V.pitch), cosP = Math.cos(V.pitch), fx = Math.sin(V.yaw), fy = Math.cos(V.yaw), rx = fy, ry = -fx;
   const yH = cy - F * Math.tan(V.pitch), j0 = clamp(Math.floor(yH / GS) + 1, 0, bh);
@@ -1469,7 +1601,63 @@ function renderGround() {
 // tree sprites (per theme)
 function mkSprite(fn) { const c = document.createElement('canvas'); c.width = 160; c.height = 200; fn(c.getContext('2d')); return c; }
 function blob(g, x, y, r, c0, c1) { const gr = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+
+// ---- realistic tree sprites (2x resolution) ----
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function lerpRgb(a, b, t) { return `rgb(${(a[0] + (b[0] - a[0]) * t) | 0},${(a[1] + (b[1] - a[1]) * t) | 0},${(a[2] + (b[2] - a[2]) * t) | 0})`; }
+function bigSprite(fn) { const c = document.createElement('canvas'); c.width = 320; c.height = 400; fn(c.getContext('2d')); return c; }
+function trunk(g, R, x0, yb, yt, w0, w1, dark) {
+  const lg = g.createLinearGradient(x0 - w0, 0, x0 + w0, 0); lg.addColorStop(0, '#7a5a3c'); lg.addColorStop(.45, '#5a3f28'); lg.addColorStop(1, dark || '#2c1c10');
+  g.fillStyle = lg; g.beginPath(); g.moveTo(x0 - w0, yb); g.quadraticCurveTo(x0 - w0 * .55, (yb + yt) / 2, x0 - w1, yt); g.lineTo(x0 + w1, yt); g.quadraticCurveTo(x0 + w0 * .55, (yb + yt) / 2, x0 + w0, yb); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(20,10,4,.35)'; g.lineWidth = 1.6; for (let i = 0; i < 9; i++) { const xx = x0 - w0 * .8 + R() * w0 * 1.6; g.beginPath(); g.moveTo(xx, yb); g.lineTo(xx + (R() - .5) * 6, yb - (yb - yt) * (.4 + R() * .5)); g.stroke(); }
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(x0 + w0 * .1, yb - 2, w0 * 1.9, 7, 0, 0, 7); g.fill();
+}
+function leafCanopy(g, R, cx, cy, rx, ry, c0, c1, n) {
+  const A = hexRgb(c0), B = hexRgb(c1), L = [-.55, -.75], parts = [];
+  for (let i = 0; i < n; i++) { const a = R() * 6.283, d = Math.sqrt(R()), px = cx + Math.cos(a) * d * rx, py = cy + Math.sin(a) * d * ry * (Math.sin(a) > 0 ? .85 : 1); parts.push([px, py, 16 + R() * 26 * (1 - d * .35)]); }
+  parts.sort((p, q) => p[1] - q[1] * 1.0 + (R() - .5) * 20);
+  for (const [px, py, r] of parts) {
+    const nx = (px - cx) / rx, ny = (py - cy) / ry, lit = clamp(.5 + (nx * L[0] + ny * L[1]) * .55 + (R() - .5) * .25, 0, 1);
+    const gr = g.createRadialGradient(px + L[0] * r * .35, py + L[1] * r * .35, r * .08, px, py, r);
+    gr.addColorStop(0, lerpRgb(B, A, Math.min(1, lit + .28))); gr.addColorStop(.6, lerpRgb(B, A, lit * .8)); gr.addColorStop(1, lerpRgb([8, 30, 14], B, .35 + lit * .3));
+    g.fillStyle = gr; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill();
+  }
+  // leaf texture
+  for (let i = 0; i < n * 9; i++) {
+    const a = R() * 6.283, d = Math.sqrt(R()), px = cx + Math.cos(a) * d * rx * .98, py = cy + Math.sin(a) * d * ry * .92, nx = (px - cx) / rx, ny = (py - cy) / ry, lit = .5 + (nx * L[0] + ny * L[1]) * .5;
+    g.fillStyle = R() < lit * .85 ? `rgba(${200 + R() * 50 | 0},${235 + R() * 20 | 0},${120 + R() * 50 | 0},${.16 + R() * .2})` : `rgba(4,28,12,${.18 + R() * .2})`;
+    g.beginPath(); g.ellipse(px, py, 2 + R() * 4.5, 1.2 + R() * 2.6, R() * 3.14, 0, 7); g.fill();
+  }
+  // soft shading over the whole crown: dark underside, light top-left
+  g.save(); g.globalCompositeOperation = 'source-atop';
+  const sh = g.createLinearGradient(cx - rx * .4, cy - ry, cx + rx * .5, cy + ry); sh.addColorStop(0, 'rgba(255,255,200,.16)'); sh.addColorStop(.45, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,18,10,.5)');
+  g.fillStyle = sh; g.fillRect(0, 0, 320, 400); g.restore();
+}
+function buildBroadSprite(cols, v) {
+  return bigSprite(g => {
+    const R = rng(60 + v * 7); trunk(g, R, 160, 400, 215, 14, 8);
+    g.strokeStyle = '#4a321e'; g.lineWidth = 7; g.lineCap = 'round'; for (const dx of [-48, 40, -14]) { g.beginPath(); g.moveTo(160, 262); g.quadraticCurveTo(160 + dx * .4, 220, 160 + dx, 176); g.stroke(); }
+    leafCanopy(g, R, 160, 150, 138, 118, cols[0], cols[1], 150);
+  });
+}
+function buildPineSprite(cols, v) {
+  return bigSprite(g => {
+    const R = rng(70 + v * 5), A = hexRgb(cols[0]), B = hexRgb(cols[1]); trunk(g, R, 160, 400, 330, 9, 6, '#24160c');
+    const tiers = 8; for (let i = 0; i < tiers; i++) {
+      const by = 360 - i * 40, hw = 150 - i * 17, top = by - 76;
+      const n = 90 + (tiers - i) * 6;
+      for (let k = 0; k < n; k++) {
+        const t = R(), side = R() < .5 ? -1 : 1, y = top + t * (by - top), w = hw * t, x = 160 + side * w * (.35 + R() * .65), len = 14 + R() * 26, lit = clamp(.5 - side * .38 + (R() - .5) * .3 - t * .08, 0, 1);
+        g.strokeStyle = lerpRgb(B, A, lit); g.lineWidth = 3 + R() * 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(160 + side * w * .1, y - 2); g.quadraticCurveTo(x, y - len * .3, x + side * len * .5, y + len * .55); g.stroke();
+      }
+    }
+    for (let i = 0; i < 520; i++) { const t = R(), y = 270 - t * 215 + 90, w = 12 + (y - 55) * .38, x = 160 + (R() - .5) * 2 * w; g.fillStyle = R() < .5 ? 'rgba(190,230,150,.18)' : 'rgba(0,20,10,.22)'; g.beginPath(); g.ellipse(x, y, 2 + R() * 3, 1 + R() * 1.5, R() * 3, 0, 7); g.fill(); }
+    g.save(); g.globalCompositeOperation = 'source-atop'; const sh = g.createLinearGradient(100, 0, 240, 0); sh.addColorStop(0, 'rgba(255,255,200,.12)'); sh.addColorStop(1, 'rgba(0,15,10,.4)'); g.fillStyle = sh; g.fillRect(0, 0, 320, 400); g.restore();
+  });
+}
 function buildSprites(tt) {
+  if (tt.kind === 'broad') return [0, 1, 2].map(v => dressSprite(buildBroadSprite(tt.cols[v], v)));
+  if (tt.kind === 'pine') return [0, 1, 2].map(v => dressSprite(buildPineSprite(tt.cols[v], v)));
   return [0, 1, 2].map(v => dressSprite(mkSprite(g => {
     const R = rng(50 + v), cols = tt.cols[v];
     if (tt.kind === 'broad') {
@@ -1696,7 +1884,7 @@ function drawDecor(it, t) {
 const SET = store.get('sg2:set', {});
 S.assist = SET.assist ?? 1; S.sound = SET.sound ?? true; S.quality = SET.quality ?? 0; S.mode = SET.mode || 'stroke'; S.course = SET.course ?? 0; S.nHoles = SET.nHoles || 9; S.cpu = SET.cpu ?? 1; if (SET.diff) Object.assign(DIFF, SET.diff); S.wxSel = SET.wxSel ?? 0; S.tmSel = SET.tmSel ?? 0;
 let DIFFBK = null;
-const saveSet = () => store.set('sg2:set', { name: SET.name, pid: SET.pid, assist: S.assist, sound: S.sound, quality: S.quality, mode: S.mode, course: S.course, nHoles: S.nHoles, cpu: S.cpu, wxSel: S.wxSel, tmSel: S.tmSel, diff: { ...(DIFFBK || DIFF) } });
+const saveSet = () => store.set('sg2:set', { name: SET.name, pid: SET.pid, did: SET.did, assist: S.assist, sound: S.sound, quality: S.quality, mode: S.mode, course: S.course, nHoles: S.nHoles, cpu: S.cpu, wxSel: S.wxSel, tmSel: S.tmSel, diff: { ...(DIFFBK || DIFF) } });
 
 const isRnd = m => m === 'stroke' || m === 'match' || m === 'tour';
 const MODES = [
@@ -1910,8 +2098,8 @@ function startHole(i) {
 function newWind(first) {
   const wm = COURSES[S.course].gen.wind * (1 + ((WX[S.wx] || WX.clear).wind - 1) * DIFF.sev) * DIFF.wind;
   if (first) { const calm = Math.random() < .2; S.windBase = { spd: (calm ? 1 + Math.random() * 3 : 3 + Math.random() * 13) * wm, ang: Math.random() * 360 }; }
-  const spd = Math.max(0, S.windBase.spd * (0.85 + Math.random() * .3) + (Math.random() - .5) * 2), ang = (S.windBase.ang + (Math.random() - .5) * 30) * RAD;
-  S.mph = spd; S.wind = { x: Math.sin(ang) * spd * MPH * 1.2, y: Math.cos(ang) * spd * MPH * 1.2 }; if (hk('nowind')) { S.mph = 0; S.wind = { x: 0, y: 0 }; }
+  let spd = Math.max(0, S.windBase.spd * (0.85 + Math.random() * .3) + (Math.random() - .5) * 2); const ang = (S.windBase.ang + (Math.random() - .5) * 30) * RAD;
+  S.mph = spd; if (S.coop && CO.mods) S.mph = spd *= CO.mods.wind; S.wind = { x: Math.sin(ang) * spd * MPH * 1.2, y: Math.cos(ang) * spd * MPH * 1.2 }; if (hk('nowind')) { S.mph = 0; S.wind = { x: 0, y: 0 }; }
 }
 function aimAtPin() { const h = S.hole; S.aim = Math.atan2(h.px - S.ball.x, h.py - S.ball.y) / RAD; }
 function newShot() {
@@ -1919,7 +2107,7 @@ function newShot() {
   $('overlay').classList.remove('show'); S.cKey = ''; setClub(S.mode === 'drive' ? 0 : recommendClub()); S.advKey = ''; computeCaddie(true); hkAuto();
 }
 function advance() {
-  ac();
+  ac(); if (Date.now() < S.frozenUntil) { toast('🧊 You are frozen!', 1200); return; }
   if (S.state === 'aim') { S.state = 'power'; S.meter = { v: 0, pw: 0 }; sfx.tick(); $('shotdata').classList.remove('show'); }
   else if (S.state === 'power' && S.swingMode === 'tap') { S.meter.pw = S.meter.v; S.state = 'acc'; sfx.tick(); }
   else if (S.state === 'acc' && S.swingMode === 'tap') doSwing(S.meter.pw, clamp(S.meter.v, -.15, 1), 1);
@@ -1928,6 +2116,7 @@ function advance() {
 function cancelSwing() { if (S.state === 'power' || S.state === 'acc') { S.state = 'aim'; S.meter = { v: 0, pw: 0 }; padActive = false; padPts = []; } }
 
 function doSwing(pw, e, tq) {
+  if (Date.now() < S.frozenUntil) { toast('🧊 You are frozen!', 1200); S.state = 'aim'; return; }
   if (hk('perfect')) { e = 0; tq = 1; } if (hk('power')) { computeCaddie(true); if (S.sug && S.sug.pw) pw = S.sug.pw; }
   e *= DIFF.prec; tq = 1 - (1 - tq) * Math.min(1.4, DIFF.prec);
   const c = curClub(), lk = terrain(S.ball.x, S.ball.y), lie = lieMod(lk);
@@ -2416,7 +2605,7 @@ Pay.init();
 // ---------------- owner / dev tools ----------------
 const Dev = {
   key: '', open() { $('dev').classList.add('show'); this.render(); }, close() { $('dev').classList.remove('show'); },
-  async call(body) { const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: this.key, ...body }) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'request failed'); return j; },
+  async call(body) { const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: this.key, uid: SAVE.uid, ...body }) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'request failed'); return j; },
   msg(t, bad) { const e = $('devMsg'); if (e) { e.textContent = t; e.className = 'sm ' + (bad ? 'err' : 'ok'); } },
   render() {
     const on = !!this.key;
@@ -2441,10 +2630,10 @@ const Dev = {
       $('dvTokGo').onclick = () => { const n = Math.max(0, Math.min(1000000, parseInt($('dvTok').value, 10) || 0)); if (!n) return this.msg('Enter a token amount.', 1); SAVE.tokens += n; saveGame(); updateTok(); if (shopOpen) renderShop(); this.msg(`Added ⛁ ${n.toLocaleString()} to you.`); };
       $('dvMake').onclick = () => this.gift();
       $('dvCopy').onclick = () => { try { navigator.clipboard.writeText($('dvCode').value); this.msg('Code copied.'); } catch (e) { $('dvCode').select(); } };
-      $('dvOff').onclick = () => { this.key = ''; try { sessionStorage.removeItem('spg:dk'); } catch (e) { } HK.unlocked = false; hkChip(); refreshBuild(); this.render(); };
+      $('dvOff').onclick = () => { this.key = ''; try { sessionStorage.removeItem('spg:dk'); } catch (e) { } HK.unlocked = false; hkChip(); modButtons(); refreshBuild(); this.render(); };
     }
   },
-  async login() { const k = ($('dvKey').value || '').trim(); if (!k) return; this.key = k; try { await this.call({ act: 'verify' }); try { sessionStorage.setItem('spg:dk', k); } catch (e) { } HK.unlocked = true; hkChip(); this.render(); this.msg('Owner tools unlocked.'); } catch (e) { this.key = ''; this.msg('⚠ ' + e.message, 1); } },
+  async login() { const k = ($('dvKey').value || '').trim(); if (!k) return; this.key = k; try { await this.call({ act: 'verify' }); try { sessionStorage.setItem('spg:dk', k); } catch (e) { } HK.unlocked = true; hkChip(); modButtons(); this.render(); this.msg('Owner tools unlocked.'); } catch (e) { this.key = ''; this.msg('⚠ ' + e.message, 1); } },
   unlockAll() {
     const b = SAVE.bp; b.plus = true;
     for (let l = 1; l <= BP_MAX; l++) { if (l > b.lv) bpGrant(l); if (l > (b.plusLv || 0)) bpPlusGrant(l); }
@@ -2501,21 +2690,23 @@ Net.joinGame = async code => {
 };
 const CO = { on: false, host: false, me: '', players: [], cfg: null, plan: null, started: false };
 const myName = () => (SET.name || '').trim().slice(0, 14) || 'Player' + (SET.pid || (SET.pid = 100 + (Math.random() * 900 | 0)));
-function coBroadcast() { Net.toAll({ t: 'state', players: CO.players, cfg: CO.cfg, started: CO.started }); renderLobby(); renderCoop(); }
+function coBroadcast() { Net.toAll({ t: 'state', players: CO.players.map(p => ({ id: p.id, name: p.name, sc: p.sc, off: p.off, admin: p.admin })), cfg: CO.cfg, started: CO.started }); renderLobby(); renderCoop(); }
 Net.onJoin = () => { };
 Net.onLeave = id => {
   if (!CO.on) return;
-  if (CO.host) { const p = CO.players.find(q => q.id === id); if (p) { if (CO.started) p.off = true; else CO.players = CO.players.filter(q => q !== p); coBroadcast(); toast(`👋 ${p.name} left`); } }
+  if (CO.host) { const p = CO.players.find(q => q.id === id); if (p) { if (CO.started) p.off = true; else CO.players = CO.players.filter(q => q !== p); coBroadcast(); toast(`👋 ${escH(p.name)} left`); } }
   else if (id === 'host') { toast('The host left the game'); coLeave(); }
 };
 Net.onMsg = (from, m) => {
   if (!CO.on) return;
   if (CO.host) {
-    if (m.t === 'hello') { if (!CO.players.find(p => p.id === from)) CO.players.push({ id: from, name: m.name, sc: [], off: false }); Net.to(from, { t: 'welcome', id: from }); coBroadcast(); }
-    else if (m.t === 'score') { const p = CO.players.find(q => q.id === from); if (p) { p.sc[m.i] = m.s; coBroadcast(); } }
+    if (CO.blocked.has(from)) return;
+    if (m.t === 'hello' || m.t === 'adm' || m.t === 'live') { modNet(from, m); return; }
+    if (m.t === 'score') { const p = CO.players.find(q => q.id === from); if (p) { p.sc[m.i] = m.s; coBroadcast(); } }
   } else {
+    if (modGuest(m)) return;
     if (m.t === 'welcome') CO.me = m.id;
-    else if (m.t === 'state') { CO.players = m.players; CO.cfg = m.cfg; CO.started = m.started; renderLobby(); renderCoop(); }
+    else if (m.t === 'state') { CO.players = m.players; CO.cfg = m.cfg; CO.started = m.started; renderLobby(); renderCoop(); renderMod(); }
     else if (m.t === 'start') beginCoop(m.cfg, m.plan);
   }
 };
@@ -2528,10 +2719,11 @@ async function coHost() {
 async function coJoin() {
   const code = $('coCode').value.trim().toUpperCase(); if (code.length < 4) { $('coMsg').textContent = 'Enter the 5-letter code.'; return; }
   $('coMsg').textContent = 'Connecting…';
-  try { await Net.joinGame(code); CO.on = true; CO.host = false; CO.started = false; CO.players = []; Net.toHost({ t: 'hello', name: myName() }); $('coMsg').textContent = ''; showCoView(); }
+  try { await Net.joinGame(code); CO.on = true; CO.host = false; CO.started = false; CO.players = []; (async () => { const adm = isOwnerDev() ? await admToken() : ''; Net.toHost({ t: 'hello', name: myName(), did: myDid(), adm }); })(); $('coMsg').textContent = ''; showCoView(); }
   catch (e) { $('coMsg').textContent = e.message || 'Could not join.'; coLeave(true); }
 }
 function coLeave(quiet) {
+  CO.watched = false; try { watchChip(false); } catch (e) { } MOD.watch = null; MOD.live = null; CO.blocked = new Set(); CO.mods = { wind: 1, dist: 1 }; try { closeMod(); } catch (e) { }
   Net.close(); CO.on = false; CO.host = false; CO.players = []; CO.started = false; CO.plan = null;
   if (DIFFBK) { Object.assign(DIFF, DIFFBK); DIFFBK = null; syncDiff(); }
   S.coop = false; $('coop').classList.remove('show'); if (!quiet) { $('lobby').classList.remove('show'); } showCoView();
@@ -2539,9 +2731,9 @@ function coLeave(quiet) {
 function showCoView() { $('coStart').style.display = CO.on ? 'none' : ''; $('coRoom').style.display = CO.on ? '' : 'none'; $('coCodeBig').textContent = Net.code || ''; renderLobby(); }
 function renderLobby() {
   if (!CO.on) return; $('coCodeBig').textContent = Net.code;
-  $('coPlayers').innerHTML = CO.players.map((p, i) => `<div class="cop${p.off ? ' off' : ''}"><i style="background:hsl(${(i * 67) % 360} 70% 60%)"></i><b>${p.name}</b>${i === 0 ? '<em>host</em>' : ''}${p.id === CO.me ? '<em class="me">you</em>' : ''}</div>`).join('');
+  $('coPlayers').innerHTML = CO.players.map((p, i) => `<div class="cop${p.off ? ' off' : ''}"><i style="background:hsl(${(i * 67) % 360} 70% 60%)"></i><b>${escH(p.name)}</b>${i === 0 ? '<em>host</em>' : ''}${p.id === CO.me ? '<em class="me">you</em>' : ''}</div>`).join('');
   const cfg = CO.cfg; if (cfg) { const c = COURSES.find(x => x.id === cfg.course); $('coInfo').textContent = `${c ? c.name : ''} · ${cfg.n} holes`; }
-  $('coCfg').style.display = CO.host && !CO.started ? '' : 'none'; $('coGo').style.display = CO.host ? '' : 'none'; $('coGo').textContent = CO.started ? '▶ Start new round' : '▶ Start round'; $('coWait').style.display = CO.host ? 'none' : '';
+  $('coCfg').style.display = CO.host && !CO.started ? '' : 'none'; $('coGo').style.display = CO.host ? '' : 'none'; modButtons(); $('coGo').textContent = CO.started ? '▶ Start new round' : '▶ Start round'; $('coWait').style.display = CO.host ? 'none' : '';
 }
 function coGo() {
   if (!CO.host) return; const cfg = coCfgFromUI(); CO.cfg = cfg; const c = COURSES.find(x => x.id === cfg.course); S.course = COURSES.indexOf(c); S.nHoles = cfg.n; S.mode = 'stroke';
@@ -2562,13 +2754,155 @@ function coBoard() {
   return { rows, team, tn };
 }
 function coopPos() { if (!S.coop) return ''; const b = coBoard(), y = b.rows.find(r => r.you); return y ? `${y.pos}/${b.rows.length}` : ''; }
+// =====================================================================
+// OWNER CONSOLE: watch, kick, ban, announce, room modifiers, gifts, freeze.
+// Only the owner (owner key, optionally locked to one Player ID on the server) can use it.
+// Other players' games accept an owner command only if it carries a pass the server vouches for.
+// =====================================================================
+const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cleanName = n => String(n == null ? '' : n).replace(/[<>&"'`]/g, '').trim().slice(0, 14) || 'Player';
+const myDid = () => { if (!SET.did) { SET.did = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); saveSet(); } return SET.did; };
+const BANS = store.get('sg2:bans', []);
+const banSave = () => store.set('sg2:bans', BANS);
+const MOD = { watch: null, live: null, trail: [], tab: 'players', route: {}, gbans: null, kv: null };
+CO.blocked = new Set(); CO.mods = { wind: 1, dist: 1 }; S.frozenUntil = 0;
+const isOwnerDev = () => !!(HK && HK.unlocked);
+let tokC = null;
+async function admToken() { if (tokC && tokC.exp - Date.now() > 600000) return tokC.token; try { const r = await Dev.call({ act: 'modtoken' }); tokC = r; return r.token; } catch (e) { return ''; } }
+const vCache = {};
+async function admVerify(tok) { if (!tok || typeof tok !== 'string' || tok.length > 200) return false; const c = vCache[tok]; if (c && c.t > Date.now()) return c.ok; let ok = false; try { const r = await fetch('/api/modcheck?t=' + encodeURIComponent(tok)); ok = !!(await r.json()).ok; } catch (e) { } vCache[tok] = { ok, t: Date.now() + 120000 }; return ok; }
+const sendAdm = async (cmd, a) => { const tok = await admToken(); if (!tok) { toast('Owner key needed — unlock Owner tools first.'); return; } const m = { t: 'adm', tok, cmd, ...a }; if (CO.host) hostAdm(CO.me, m, true); else Net.toHost(m); };
+// ---- host side ----
+function modKick(id, ban, by) {
+  const p = CO.players.find(q => q.id === id); if (!p || id === CO.me || p.admin) return;
+  if (ban && p.did && !BANS.some(b => b.did === p.did)) { BANS.push({ did: p.did, name: p.name, t: Date.now() }); banSave(); }
+  if (ban && p.did) { const o = by === CO.me ? null : by; const rec = { t: 'admr', ban: { did: p.did, name: p.name } }; if (o) Net.to(o, rec); else admStoreBan(rec.ban); }
+  CO.blocked.add(id); Net.to(id, { t: 'kicked', banned: !!ban });
+  setTimeout(() => { try { Net.conns[id] && Net.conns[id].close(); } catch (e) { } delete Net.conns[id]; }, 500);
+  CO.players = CO.players.filter(q => q !== p); if (MOD.route[id]) delete MOD.route[id];
+  coBroadcast(); toast(`🛡 ${escH(p.name)} was ${ban ? 'banned' : 'kicked'}`); renderMod();
+}
+async function admStoreBan(b) { if (!BANS.some(x => x.did === b.did)) { BANS.push({ did: b.did, name: b.name, t: Date.now() }); banSave(); } try { await Dev.call({ act: 'ban', did: b.did, name: b.name }); } catch (e) { } renderMod(); }
+function admBroadcast(m) { Net.toAll(m); applyAdmx(m); }
+function hostAdm(from, m, local) {
+  const tgt = CO.players.find(q => q.id === m.id);
+  if (m.cmd === 'kick') modKick(m.id, false, from);
+  else if (m.cmd === 'ban') modKick(m.id, true, from);
+  else if (m.cmd === 'watch') { if (!tgt) return; if (m.on) { MOD.route[m.id] = from; Net.to(m.id, { t: 'watch', on: true }); } else { delete MOD.route[m.id]; Net.to(m.id, { t: 'watch', on: false }); } }
+  else if (m.cmd === 'announce') admBroadcast({ t: 'admx', tok: m.tok, cmd: 'announce', text: String(m.text || '').slice(0, 120) });
+  else if (m.cmd === 'mods') { CO.modTok = m.tok; CO.mods = { wind: clamp(isNaN(+m.wind) ? 1 : +m.wind, 0, 3), dist: clamp(+m.dist || 1, .5, 2) }; admBroadcast({ t: 'admx', tok: m.tok, cmd: 'mods', wind: CO.mods.wind, dist: CO.mods.dist }); }
+  else if (m.cmd === 'give' && tgt) { const n = clamp(Math.round(+m.n || 0), 0, 100000); if (tgt.id === CO.me) applyAdmx({ cmd: 'give', n }); else Net.to(tgt.id, { t: 'admx', tok: m.tok, cmd: 'give', n }); }
+  else if (m.cmd === 'freeze' && tgt) { const s = clamp(Math.round(+m.s || 10), 1, 60); if (tgt.id === CO.me) applyAdmx({ cmd: 'freeze', s }); else Net.to(tgt.id, { t: 'admx', tok: m.tok, cmd: 'freeze', s }); }
+  renderMod();
+}
+// ---- every client: apply a verified owner command ----
+function applyAdmx(m) {
+  if (m.cmd === 'announce') { toast('📣 <b>' + escH(m.text) + '</b>', 7000); try { sfx.perfect(); } catch (e) { } }
+  else if (m.cmd === 'mods') { CO.mods = { wind: clamp(isNaN(+m.wind) ? 1 : +m.wind, 0, 3), dist: clamp(+m.dist || 1, .5, 2) }; if (S.coop) { refreshBuild(); if (S.hole && S.windBase) { newWind(false); } } toast(`🎛 Room settings: wind ×${CO.mods.wind.toFixed(1)} · distance ×${CO.mods.dist.toFixed(2)}`, 4500); }
+  else if (m.cmd === 'give') { const n = clamp(Math.round(+m.n || 0), 0, 100000); SAVE.tokens += n; saveGame(); updateTok(); toast(`🎁 The owner gifted you ⛁ ${n}`, 5000); try { sfx.cup(); } catch (e) { } }
+  else if (m.cmd === 'freeze') { S.frozenUntil = Date.now() + clamp(+m.s || 10, 1, 60) * 1000; toast('🧊 You are frozen for ' + clamp(+m.s || 10, 1, 60) + ' seconds!', 4000); }
+}
+async function onAdmx(m) { if (isOwnerDev() && m.from === 'self') return applyAdmx(m); if (await admVerify(m.tok)) applyAdmx(m); }
+// ---- the watched player's game reports where they are ----
+function sendLive() {
+  if (!CO.on || CO.host && !CO.watched || !CO.watched) return;
+  const h = S.hole; if (!h) return; const bp = ballPos();
+  const m = { t: 'live', i: S.hi, par: h.par, len: Math.round(h.len), px: h.px, py: h.py, gx: h.gx, gy: h.gy, gr: h.gr, path: h.path.map(p => [Math.round(p[0]), Math.round(p[1])]), bx: bp.x, by: bp.y, st: S.state, strokes: S.strokes, club: curClub().name, lie: terrain(S.ball.x, S.ball.y), sc: S.scores };
+  if (CO.host) liveIn(CO.me, m); else Net.toHost(m);
+}
+setInterval(sendLive, 700);
+function liveIn(from, m) { const to = MOD.route[from]; if (!to) return; if (to === CO.me) { MOD.live = m; MOD.liveId = from; MOD.trail.push([m.bx, m.by, m.i]); if (MOD.trail.length > 60) MOD.trail.shift(); renderWatch(); } else Net.to(to, { ...m, from }); }
+function watchChip(on) { let e = $('watchChip'); if (!e) { e = document.createElement('div'); e.id = 'watchChip'; e.textContent = '👁 The owner is watching your game'; document.body.appendChild(e); } e.classList.toggle('show', !!on); }
+// network entry points (called from Net.onMsg)
+async function hostHello(from, m) {
+  if (CO.players.find(p => p.id === from)) return;
+  let admin = false; if (m.adm) admin = await admVerify(m.adm);
+  if (!admin) {
+    let banned = BANS.some(b => b.did && b.did === m.did);
+    if (!banned && m.did) { try { const r = await fetch('/api/isbanned?did=' + encodeURIComponent(m.did)); banned = !!(await r.json()).banned; } catch (e) { } }
+    if (banned) { Net.to(from, { t: 'kicked', banned: true }); CO.blocked.add(from); setTimeout(() => { try { Net.conns[from] && Net.conns[from].close(); } catch (e) { } }, 500); return; }
+  }
+  CO.players.push({ id: from, name: cleanName(m.name), did: typeof m.did === 'string' ? m.did.slice(0, 24) : '', admin, sc: [], off: false });
+  Net.to(from, { t: 'welcome', id: from }); if (CO.mods.wind !== 1 || CO.mods.dist !== 1) Net.to(from, { t: 'admx', tok: CO.modTok || '', cmd: 'mods', wind: CO.mods.wind, dist: CO.mods.dist, trusted: 1 });
+  coBroadcast(); renderMod();
+}
+async function modNet(from, m) { // host receives; returns true if handled
+  if (m.t === 'hello') { hostHello(from, m); return true; }
+  if (m.t === 'adm') { if (await admVerify(m.tok)) { const p = CO.players.find(q => q.id === from); if (p) p.admin = true; hostAdm(from, m); } return true; }
+  if (m.t === 'live') { liveIn(from, m); return true; }
+  return false;
+}
+function modGuest(m) { // guest receives; returns true if handled
+  if (m.t === 'kicked') { toast(m.banned ? '🚫 You were banned from this room.' : '👢 You were removed from the room.', 5000); watchChip(false); CO.watched = false; coLeave(); return true; }
+  if (m.t === 'watch') { CO.watched = !!m.on; watchChip(CO.watched); if (CO.watched) sendLive(); return true; }
+  if (m.t === 'admx') { onAdmx(m); return true; }
+  if (m.t === 'admr') { if (isOwnerDev() && m.ban) admStoreBan(m.ban); return true; }
+  if (m.t === 'live') { MOD.live = m; MOD.liveId = m.from; MOD.trail.push([m.bx, m.by, m.i]); if (MOD.trail.length > 60) MOD.trail.shift(); renderWatch(); return true; }
+  return false;
+}
+// ---- console UI ----
+const MOD_TABS = [['players', '👥 Players'], ['room', '🎛 Room'], ['bans', '🚫 Bans']];
+function renderMod() {
+  const el = $('modBody'); if (!el || !$('modp').classList.contains('show')) return;
+  if (!isOwnerDev()) { el.innerHTML = '<p>These tools are for the game owner only.</p>'; return; }
+  if (!CO.on) { el.innerHTML = '<p>Join or host a room to use the console. It works in any room, including rooms other people host.</p>'; return; }
+  const tabs = `<div class="mtabs">${MOD_TABS.map(([k, n]) => `<button class="ib${MOD.tab === k ? ' on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>`;
+  let body = '';
+  if (MOD.tab === 'players') {
+    const b = coBoard ? coBoard() : { rows: [] };
+    body = CO.players.filter(p => p.id !== CO.me).map((p, i) => { const r = b.rows.find(x => x.n === p.name); return `<div class="mrow${MOD.watch === p.id ? ' on' : ''}"><i class="av" style="background:hsl(${(i * 67 + 40) % 360} 70% 58%)"></i><div class="mi"><b>${escH(p.name)}${p.admin ? ' 👑' : ''}</b><small>${p.off ? 'offline' : r ? `thru ${r.done ? 'F' : r.thru} · ${relTxt(r.r)}` : 'in lobby'}</small></div><span class="mact"><button class="ib" data-m="watch" data-id="${escH(p.id)}">${MOD.watch === p.id ? '👁 Stop' : '👁 Watch'}</button><button class="ib" data-m="give" data-id="${escH(p.id)}">🎁</button><button class="ib" data-m="freeze" data-id="${escH(p.id)}">🧊</button><button class="ib" data-m="kick" data-id="${escH(p.id)}">Kick</button><button class="ib danger" data-m="ban" data-id="${escH(p.id)}">Ban</button></span></div>`; }).join('') || '<p>No other players in the room yet.</p>';
+    body += `<div id="watchBox" style="${MOD.watch ? '' : 'display:none'}"><h3>Watching</h3><canvas id="watchCv" width="480" height="280"></canvas><div id="watchInfo" class="sm"></div></div>`;
+  } else if (MOD.tab === 'room') {
+    body = `<h3>📣 Announcement</h3><div class="mline"><input id="mAnn" maxlength="120" placeholder="Message shown to everyone in the room"><button class="ib on" id="mAnnGo">Send</button></div>
+    <h3>🎛 Room modifiers</h3><div class="mline"><label>💨 Wind <b id="mWv">×${CO.mods.wind.toFixed(1)}</b></label><input type="range" id="mW" min="0" max="30" value="${Math.round(CO.mods.wind * 10)}"></div>
+    <div class="mline"><label>🚀 Distance <b id="mDv">×${CO.mods.dist.toFixed(2)}</b></label><input type="range" id="mD" min="50" max="200" step="5" value="${Math.round(CO.mods.dist * 100)}"></div>
+    <div class="mline"><button class="ib on" id="mApply">Apply to everyone</button><button class="ib" id="mReset">Reset</button></div><p class="sm">Everyone in the room gets the change instantly. New players joining get it too.</p>`;
+  } else {
+    const list = (MOD.gbans || BANS.map(b => ({ did: b.did, name: b.name, t: b.t })));
+    body = `<p class="sm">${MOD.kv === false ? 'Showing bans stored on this device. Add the BANS KV storage (see setup notes) to make bans work across every room.' : 'Global bans apply in every room.'}</p>` + (list.map(b => `<div class="mrow"><div class="mi"><b>${escH(b.name || 'Player')}</b><small>${escH(b.did)} · ${b.t ? new Date(b.t).toLocaleDateString() : ''}</small></div><span class="mact"><button class="ib" data-m="unban" data-id="${escH(b.did)}">Unban</button></span></div>`).join('') || '<p>Nobody is banned.</p>');
+  }
+  el.innerHTML = tabs + body + '<p class="sm">Players are told when you start watching them. A ban follows a browser, so someone who clears their site data can return.</p>';
+  el.onclick = async e => {
+    const tb = e.target.closest('[data-tab]'); if (tb) { MOD.tab = tb.dataset.tab; if (MOD.tab === 'bans') loadBans(); return renderMod(); }
+    const bt = e.target.closest('[data-m]'); if (bt) { const id = bt.dataset.id, a = bt.dataset.m;
+      if (a === 'watch') { const on = MOD.watch !== id; if (MOD.watch && on) sendAdm('watch', { id: MOD.watch, on: false }); MOD.watch = on ? id : null; MOD.live = null; MOD.trail = []; sendAdm('watch', { id, on }); renderMod(); }
+      else if (a === 'kick') sendAdm('kick', { id }); else if (a === 'ban') { if (confirm('Ban this player?')) sendAdm('ban', { id }); }
+      else if (a === 'give') { const n = parseInt(prompt('How many tokens to give?', '500'), 10); if (n > 0) sendAdm('give', { id, n }); }
+      else if (a === 'freeze') sendAdm('freeze', { id, s: 10 });
+      else if (a === 'unban') { const i = BANS.findIndex(x => x.did === id); if (i >= 0) { BANS.splice(i, 1); banSave(); } try { await Dev.call({ act: 'unban', did: id }); } catch (er) { } loadBans(); } return; }
+    if (e.target.id === 'mAnnGo') { const t = $('mAnn').value.trim(); if (t) { sendAdm('announce', { text: t }); $('mAnn').value = ''; } }
+    else if (e.target.id === 'mApply') sendAdm('mods', { wind: $('mW').value / 10, dist: $('mD').value / 100 });
+    else if (e.target.id === 'mReset') { sendAdm('mods', { wind: 1, dist: 1 }); }
+  };
+  el.oninput = e => { if (e.target.id === 'mW') $('mWv').textContent = '×' + (e.target.value / 10).toFixed(1); if (e.target.id === 'mD') $('mDv').textContent = '×' + (e.target.value / 100).toFixed(2); };
+  renderWatch();
+}
+async function loadBans() { try { const r = await Dev.call({ act: 'banlist' }); MOD.gbans = r.bans; MOD.kv = true; } catch (e) { MOD.gbans = null; MOD.kv = false; } renderMod(); }
+function renderWatch() {
+  const cv = $('watchCv'), info = $('watchInfo'); if (!cv || !MOD.watch) return; const m = MOD.live, g = cv.getContext('2d'), w = cv.width, h = cv.height; g.clearRect(0, 0, w, h); g.fillStyle = '#2f6b3a'; g.fillRect(0, 0, w, h);
+  if (!m) { g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText('Waiting for their game…', 20, 30); info.textContent = ''; return; }
+  const pts = m.path.concat([[m.px, m.py], [m.bx, m.by]]); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  const pad = 30, sc = Math.min((w - pad * 2) / Math.max(40, x1 - x0), (h - pad * 2) / Math.max(40, y1 - y0)), X = x => pad + (x - x0) * sc + ((w - pad * 2) - (x1 - x0) * sc) / 2, Y = y => h - pad - (y - y0) * sc - ((h - pad * 2) - (y1 - y0) * sc) / 2;
+  g.strokeStyle = '#7ccf62'; g.lineWidth = 18; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); m.path.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke();
+  g.fillStyle = '#b8f58c'; g.beginPath(); g.arc(X(m.gx), Y(m.gy), Math.max(8, m.gr * sc), 0, 7); g.fill();
+  g.fillStyle = '#e8362e'; g.beginPath(); g.arc(X(m.px), Y(m.py), 4, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.5; g.beginPath(); MOD.trail.filter(t => t[2] === m.i).forEach((t, i) => i ? g.lineTo(X(t[0]), Y(t[1])) : g.moveTo(X(t[0]), Y(t[1]))); g.stroke();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(X(m.bx), Y(m.by), 5, 0, 7); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 1; g.stroke();
+  const d = Math.round(Math.hypot(m.px - m.bx, m.py - m.by)), tot = (m.sc || []).reduce((t, v) => t + (v || 0), 0);
+  info.innerHTML = `Hole ${m.i + 1} (par ${m.par}, ${m.len} yd) · stroke ${m.strokes} · ${escH(m.club)} · ${d} yd to pin · ${escH(m.lie)} · ${escH(m.st)}<br>Strokes on finished holes: ${tot}`;
+}
+function openMod() { if (!isOwnerDev()) return; $('modp').classList.add('show'); renderMod(); }
+function closeMod() { $('modp').classList.remove('show'); }
+function modButtons() { const on = isOwnerDev() && CO.on; $('coModBtn').style.display = on ? '' : 'none'; $('coopMod').style.display = on ? '' : 'none'; }
+
 function coopHTML(big) {
   const b = coBoard();
-  return `<table class="lb"><tr><th>Pos</th><th>Player</th><th>Thru</th><th>Score</th></tr>${b.rows.map(r => `<tr class="${r.you ? 'you' : ''}${r.off ? ' off' : ''}"><td>${r.pos}</td><td>${r.n}</td><td>${r.done ? 'F' : r.thru}</td><td>${relTxt(r.r)}</td></tr>`).join('')}</table><div class="team">🤝 Team best-ball <b>${relTxt(b.team)}</b> <small>(${b.tn} holes)</small></div>`;
+  return `<table class="lb"><tr><th>Pos</th><th>Player</th><th>Thru</th><th>Score</th></tr>${b.rows.map(r => `<tr class="${r.you ? 'you' : ''}${r.off ? ' off' : ''}"><td>${r.pos}</td><td>${escH(r.n)}</td><td>${r.done ? 'F' : r.thru}</td><td>${relTxt(r.r)}</td></tr>`).join('')}</table><div class="team">🤝 Team best-ball <b>${relTxt(b.team)}</b> <small>(${b.tn} holes)</small></div>`;
 }
 function renderCoop() { if (!CO.on || !S.coop) return; $('coopBody').innerHTML = coopHTML(); const l = $('coopLb'); if (l) l.innerHTML = coopHTML(); }
 $('mCoop').onclick = () => { ac(); $('lobby').classList.add('show'); const sel = $('coCourse'); sel.innerHTML = COURSES.filter(c => !courseLocked(c)).map(c => `<option value="${c.id}">${c.name}</option>`).join(''); sel.value = COURSES[S.course].id; $('coHoles').value = String([3, 6, 9, 18].includes(S.nHoles) ? S.nHoles : 9); $('coName').value = SET.name || ''; showCoView(); };
 $('coClose').onclick = () => { if (CO.on && !S.coop) coLeave(); $('lobby').classList.remove('show'); };
+$('coModBtn').onclick = openMod; $('modClose').onclick = closeMod; $('coopMod').onclick = openMod;
 $('coHostBtn').onclick = coHost; $('coJoinBtn').onclick = coJoin; $('coGo').onclick = coGo; $('coLeave').onclick = () => coLeave();
 $('coName').oninput = () => { SET.name = $('coName').value; saveSet(); };
 $('coCode').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
@@ -2610,7 +2944,7 @@ var HK = { unlocked: false, on: { aim: false, auto: false, perfect: false, power
 try { const hv = JSON.parse(sessionStorage.getItem('spg:hk') || 'null'); if (hv) { Object.assign(HK.on, hv.on || {}); HK.dist = hv.dist || 1; HK.mult = hv.mult || 1; } } catch (e) { }
 HK.unlocked = !!Dev.key;
 function hk(k) { return !!(HK && HK.unlocked && !S.coop && HK.on[k]); }
-function HACK_DIST() { return (HK && HK.unlocked && !S.coop) ? HK.dist : 1; }
+function HACK_DIST() { return ((HK && HK.unlocked && !S.coop) ? HK.dist : 1) * (S.coop && typeof CO !== 'undefined' && CO.mods ? CO.mods.dist : 1); }
 function hkMult() { return (HK && HK.unlocked && !S.coop) ? HK.mult : 1; }
 function hkAny() { return !!(HK.unlocked && !S.coop && (Object.values(HK.on).some(Boolean) || HK.dist !== 1 || HK.mult !== 1)); }
 function hkSave() { try { sessionStorage.setItem('spg:hk', JSON.stringify({ on: HK.on, dist: HK.dist, mult: HK.mult })); } catch (e) { } hkChip(); }
@@ -2857,6 +3191,7 @@ carMenuLabel();
 
 window.__golf = { BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, get LK() { return LK; } };
 })();
+
 
 </script>
 </body>
