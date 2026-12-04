@@ -192,8 +192,8 @@ table.lb{margin:10px auto;width:100%;max-width:360px}table.lb tr.you td{color:#f
 #coop table.lb,#coopLb table.lb{width:100%;margin:2px 0;font-size:12px;border-collapse:collapse}#coop th{font-weight:500;color:var(--dim);text-align:left;font-size:11px}#coop td,#coopLb td{padding:2px 3px}
 table.lb tr.off td{opacity:.45}.team{margin-top:6px;padding:5px 8px;border-radius:8px;background:rgba(255,213,74,.12);font-size:12px}.team b{color:#ffd54a}.team small{opacity:.7}
 @media(max-width:700px){#coop{top:auto;bottom:196px;width:170px;font-size:11px}}
-#pass,#lobby,#dev,#career,#modp{position:fixed;inset:0;background:rgba(0,10,5,.72);backdrop-filter:blur(6px);z-index:30;display:none;align-items:center;justify-content:center;padding:14px}
-#pass.show,#lobby.show,#dev.show,#career.show,#modp.show{display:flex}
+#pass,#lobby,#dev,#career,#rtg,#modp{position:fixed;inset:0;background:rgba(0,10,5,.72);backdrop-filter:blur(6px);z-index:30;display:none;align-items:center;justify-content:center;padding:14px}
+#pass.show,#lobby.show,#dev.show,#career.show,#rtg.show,#modp.show{display:flex}
 .pcard,.lcard{position:relative;background:linear-gradient(#17402a,#0e2c1d);border:1px solid var(--line);border-radius:18px;padding:20px 22px;color:var(--ink);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .pcard{width:min(940px,100%)}.lcard{width:min(520px,100%)}
 .x{position:absolute;right:12px;top:10px;border:0;background:rgba(255,255,255,.1);color:var(--ink);width:30px;height:30px;border-radius:9px;cursor:pointer;font-size:15px}
@@ -242,7 +242,7 @@ body.shopon #toast{display:block!important;z-index:80;top:16px}
 #dev .sm.ok{color:#9fe8a8}#dev .bigb{margin:6px 0}
 
 /* ---- career, brands, hacks ---- */
-#career{z-index:35}.ccwrap{width:min(980px,100%)}
+#career,#rtg{z-index:35}.sch{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-style:normal;font-size:8.5px;font-weight:800;color:#fff;letter-spacing:-.3px;vertical-align:middle;border:2px solid rgba(255,255,255,.35)}.ccwrap{width:min(980px,100%)}
 .carhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:2px 44px 10px 0}
 .chd{display:flex;gap:12px;align-items:center}.chf{font-size:34px;line-height:1}.chd b{font-size:19px;display:block}.chd small,.chm small{display:block;color:var(--dim);font-size:12.5px}
 .chm{text-align:right}.chm b{font-size:21px;color:var(--acc)}
@@ -312,6 +312,7 @@ tr.cut td{border-bottom:2px dashed rgba(255,213,74,.6)}
   <div class="mtop"><button id="mShop" class="shopbtn">⛁ <b id="mTok">0</b> tokens · Pro Shop</button>
   <button id="mPass" class="shopbtn">🎖 Fairway Pass · Lv <b id="mPassN">0</b></button>
   <button id="mCareer" class="shopbtn"><span id="mCareerT">🏆 Career mode</span></button>
+  <button id="mRtg" class="shopbtn"><span id="mRtgT">🏈 Road to Glory</span></button>
   <button id="mCoop" class="shopbtn">👥 Play with friends</button></div>
   <h1>PLAYSPIN<span>GOLF</span></h1><div class="tag">Pick a mode and a course, then tee it up.</div>
   <h3>Game mode</h3><div id="modeCards" class="cards"></div>
@@ -350,6 +351,9 @@ tr.cut td{border-bottom:2px dashed rgba(255,213,74,.6)}
 <div id="career"><div class="pcard ccwrap"><button id="carClose" class="x">✕</button><div id="carHead" class="carhead"></div>
   <div id="carTabs" class="cartabs"><button data-t="home">🏠 Home</button><button data-t="sched">📅 Schedule</button><button data-t="stand">📊 Standings</button><button data-t="gear">🏌️ Gear</button><button data-t="skills">🎓 Skills</button><button data-t="spons">🤝 Sponsors</button></div>
   <div id="carBody"></div></div></div>
+<div id="rtg"><div class="pcard ccwrap"><button id="rtgClose" class="x">✕</button><div id="rtgHead" class="carhead"></div>
+  <div id="rtgTabs" class="cartabs"></div>
+  <div id="rtgBody"></div></div></div>
 <div id="dev"><div class="lcard"><button id="devClose" class="x">✕</button><h2>🛠 Owner tools</h2><div id="devBody"></div><div id="devMsg" class="sm"></div></div></div>
 <div id="overlay"><div id="ocard"></div></div>
 <script>
@@ -484,6 +488,8 @@ const DIFF_PRE = [
   { n: 'Normal', v: { wind: 1, green: 1, lie: 1, prec: 1, sev: 1, pin: 1 } },
   { n: 'Tour', v: { wind: 1.25, green: 1.25, lie: 1.25, prec: 1.2, sev: 1.2, pin: 1.3 } },
   { n: 'Brutal', v: { wind: 1.75, green: 1.6, lie: 1.7, prec: 1.5, sev: 1.5, pin: 1.7 } },
+  { n: 'Elite', v: { wind: 1.9, green: 1.8, lie: 1.9, prec: 1.7, sev: 1.7, pin: 1.9 } },
+  { n: 'Legend', v: { wind: 2, green: 2, lie: 2, prec: 2, sev: 2, pin: 2 } },
 ];
 const diffMult = () => clamp(.55 + .45 * (DIFF.wind + DIFF.green + DIFF.lie + DIFF.prec + DIFF.sev + DIFF.pin) / 6, .5, 2);
 
@@ -852,7 +858,7 @@ function calcCarries() {
 }
 
 // ---------------- save, tokens, shop data ----------------
-const SAVE0 = { tokens: 150, owned: {}, equip: {}, attr: { pow: 0, spin: 0, acc: 0, touch: 0, rec: 0, shp: 0 }, earned: 0, uid: '', courses: {}, paid: {}, bp: { xp: 0, lv: 0, maps: {}, attr: {}, plus: false, plusLv: 0 }, car: null };
+const SAVE0 = { tokens: 150, owned: {}, equip: {}, attr: { pow: 0, spin: 0, acc: 0, touch: 0, rec: 0, shp: 0 }, earned: 0, uid: '', courses: {}, paid: {}, bp: { xp: 0, lv: 0, maps: {}, attr: {}, plus: false, plusLv: 0 }, car: null, rtg: null };
 const SAVE = Object.assign({}, SAVE0, store.get('sg3:save', {}));
 SAVE.bp = Object.assign({ xp: 0, lv: 0, maps: {}, attr: {}, plus: false, plusLv: 0 }, SAVE.bp || {}); SAVE.courses = SAVE.courses || {}; SAVE.paid = SAVE.paid || {};
 if (!SAVE.uid) SAVE.uid = 'p' + Array.from({ length: 18 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.random() * 31 | 0]).join('');
@@ -970,7 +976,7 @@ const PACKS = [
 const PASSPLUS = { id: 'passplus', price: '$7.99' };
 const ATTR_MAX = 10, attrCost = l => Math.round(60 * (1 + l * .5) + 4 * l * l);
 function applyBuild() {
-  const A = {}, ca = (typeof CAR_ON !== 'undefined' && CAR_ON() && SAVE.car) ? SAVE.car.attr : {}; for (const k in SAVE.attr) A[k] = Math.min(18, SAVE.attr[k] + (SAVE.bp.attr[k] || 0) + (ca[k] || 0));
+  const A = {}, ca = (typeof RTG_ON !== 'undefined' && RTG_ON() && SAVE.rtg) ? SAVE.rtg.attr : (typeof CAR_ON !== 'undefined' && CAR_ON() && SAVE.car) ? SAVE.car.attr : {}; for (const k in SAVE.attr) A[k] = Math.min(18, SAVE.attr[k] + (SAVE.bp.attr[k] || 0) + (ca[k] || 0));
   const HD = (typeof HACK_DIST !== 'undefined') ? HACK_DIST() : 1;
   for (const c of CLUBS) {
     const it = ITEMS[SAVE.equip[c.id]] && SAVE.owned[SAVE.equip[c.id]] ? ITEMS[SAVE.equip[c.id]] : ITEMS[c.id + ':std'];
@@ -1971,14 +1977,15 @@ function syncSegs() {
 const FIELD_NAMES = ['R. Mercer', 'K. Tanaka', 'L. Ortega', 'J. Whitfield', 'S. Okafor', 'M. Lindqvist', 'D. Navarro', 'A. Brennan', 'T. Kowalski', 'P. Delacroix', 'H. Sato', 'C. Abernathy', 'B. Vance', 'E. Moreau', 'N. Haldane', 'G. Ruiz'];
 function proMean(r) { return .16 - (r - 55) * .0072; }
 function makeField(holes) {
-  const shift = (S.career && SAVE.car ? CAR_DL[carDl()].shift : [.12, .0, -.1][S.cpu]) + (DIFF.prec - 1) * .04; let pool;
+  if (S.rtg && SAVE.rtg) return rtgMakeField(holes);
+  const shift = (S.rtg && SAVE.rtg ? rtgShift() : S.career && SAVE.car ? carShift() : [.12, .0, -.1][S.cpu]) + (DIFF.prec - 1) * .04; let pool;
   if (S.career && SAVE.car) pool = carPool(SAVE.car.tour);
   else { const target = [74, 84, 92][S.cpu]; pool = PROS.map(p => [p, Math.abs(p.r - target) + Math.random() * 7]).sort((x, y) => x[1] - y[1]).slice(0, 16).map(x => x[0]); }
   return pool.map(p => ({ n: p.n, c: p.c, id: p.id, sc: proRounds(p, holes, shift) }));
 }
 function tourBoard(upto) {
   const hs = S.round.holes, n = upto === undefined ? S.scores.filter(v => v !== undefined).length : upto, rel = a => a.slice(0, n).reduce((t, v, i) => t + v - hs[i].par, 0);
-  const rows = S.field.map(f => ({ n: f.n, c: f.c, id: f.id, r: rel(f.sc) })); rows.push({ n: S.career && SAVE.car ? SAVE.car.name : 'YOU', c: S.career && SAVE.car ? SAVE.car.nat : '', r: rel(S.scores), you: 1 });
+  const rows = S.field.map(f => ({ n: f.n, c: f.c, id: f.id, s: f.s, r: rel(f.sc) })); rows.push(S.rtg && SAVE.rtg ? { n: SAVE.rtg.name, c: rtgSch(rtgMine(SAVE.rtg)).code, s: rtgMine(SAVE.rtg), r: rel(S.scores), you: 1 } : { n: S.career && SAVE.car ? SAVE.car.name : 'YOU', c: S.career && SAVE.car ? SAVE.car.nat : '', r: rel(S.scores), you: 1 });
   rows.sort((a, b) => a.r - b.r || (a.you ? -1 : b.you ? 1 : 0)); rows.forEach((r, i) => { r.pos = rows.findIndex(q => q.r === r.r) + 1; r.tie = rows.filter(q => q.r === r.r).length > 1; }); return rows;
 }
 function tourPos(upto) { if (!S.field) return ''; const y = tourBoard(upto).find(r => r.you); return (y.tie ? 'T' : '') + y.pos; }
@@ -2042,10 +2049,11 @@ function setMenuHole() {
 function openMenu() {
   carDiffRestore();
   if (S.career) { S.career = null; refreshBuild(); }
+  S.rtg = null;
   S.menu = true; S.state = 'menu'; S.paused = false; document.body.classList.add('menu'); $('overlay').classList.remove('show'); $('pause').classList.remove('show'); $('menu').classList.add('show');
   $('shotdata').classList.remove('show'); setMenuHole(); snapV = true; syncSegs(); updateMenuInfo();
 }
-$('startBtn').onclick = () => { ac(); carDiffRestore(); S.career = null; refreshBuild(); startRound(); };
+$('startBtn').onclick = () => { ac(); S.rtg = null; carDiffRestore(); S.career = null; refreshBuild(); startRound(); };
 function menuCam() {
   const a = S.time * .07, cx = 0, cy = 40, r = 60;
   V.x = cx + Math.sin(a) * r; V.y = cy - Math.cos(a) * r * .9; V.z = 15 + Math.sin(S.time * .2) * 2; V.yaw = Math.atan2(cx - V.x, cy - V.y); V.pitch = .26;
@@ -2070,9 +2078,9 @@ function planWeather(n) {
   return out;
 }
 function startRound() {
-  if (!S.career && courseLocked(COURSES[S.course])) S.course = 0;
+  if (!S.career && !S.rtg && courseLocked(COURSES[S.course])) S.course = 0;
   const c = COURSES[S.course], seed = c.seed + Math.floor(Math.random() * 9000); let holes;
-  if (isRnd(S.mode)) holes = courseHoles(c, S.mode === 'tour' ? (S.career && SAVE.car ? SAVE.car.len : 18) : S.nHoles);
+  if (isRnd(S.mode)) holes = courseHoles(c, S.mode === 'tour' ? (S.rtg ? S.rtg.len : S.career && SAVE.car ? SAVE.car.len : 18) : S.nHoles);
   else if (S.mode === 'ctp') holes = [70, 100, 130, 160, 190].map((l, i) => makeHole(c, { seed: seed + i * 37, par: 3, len: l, dog: (Math.random() - .5) * 14 }));
   else if (S.mode === 'drive') holes = [0, 1, 2, 3, 4].map(i => makeHole(c, { seed: seed + i, par: 4, len: 430, fw: 44, straight: true, dog: (Math.random() - .5) * 30, noHaz: true }));
   else holes = [makeHole(c, { seed: c.seed + 5, par: 4, len: 330, fw: 110, straight: true, dog: 0, noHaz: true, noTrees: true, range: true, targets: [[50, -26], [100, 22], [150, -20], [200, 24], [250, 0]].map(([d, x]) => ({ x, y: d, d })) })];
@@ -2235,7 +2243,7 @@ function finalCard() {
     const rating = d <= -4 ? 'Tour pro! 🏆' : d <= -1 ? 'Under par — sensational!' : d === 0 ? 'Even par. Solid!' : d <= 5 ? 'Nice round!' : d <= 12 ? 'Decent — the hazards got you.' : 'Keep swinging, champ!';
     const rows = hs.map((h, i) => `<tr><td>${i + 1}</td><td>${h.par}</td><td class="${S.scores[i] < h.par ? 'under' : S.scores[i] > h.par ? 'over' : ''}">${S.scores[i]}</td>${md === 'match' ? `<td>${S.match.cpu[i]}</td>` : ''}</tr>`).join('');
     let head = rating + rec;
-    if (md === 'tour') { const bd = tourBoard(hs.length), y = bd.find(r => r.you), p = y.pos; head = p === 1 ? (y.tie ? 'Tied for the title! 🏆' : 'TOURNAMENT CHAMPION! 🏆') : `Finished ${y.tie ? 'T' : ''}${p}`; const pz = p === 1 && !y.tie ? 600 : p <= 3 ? 300 : p <= 10 ? 120 : 0; if (pz) award(pz, p === 1 ? 'Champion prize' : 'Prize money', true); if (S.career && SAVE.car && !S.careerDone) { S.careerDone = 1; carHtml = carFinish(bd, y, S.scores.reduce((t, v, i) => t + (v < hs[i].par ? 1 : 0), 0), false); } const bk = store.get(key, null); if (bk === null || p < bk) store.set(key, p); }
+    if (md === 'tour') { const bd = tourBoard(hs.length), y = bd.find(r => r.you), p = y.pos; head = p === 1 ? (y.tie ? 'Tied for the title! 🏆' : 'TOURNAMENT CHAMPION! 🏆') : `Finished ${y.tie ? 'T' : ''}${p}`; const pz = p === 1 && !y.tie ? 600 : p <= 3 ? 300 : p <= 10 ? 120 : 0; if (pz) award(pz, p === 1 ? 'Champion prize' : 'Prize money', true); if (S.career && SAVE.car && !S.careerDone) { S.careerDone = 1; carHtml = carFinish(bd, y, S.scores.reduce((t, v, i) => t + (v < hs[i].par ? 1 : 0), 0), false); } else if (S.rtg && SAVE.rtg && !S.careerDone) { S.careerDone = 1; carHtml = rtgFinish(bd, y, S.scores.reduce((t, v, i) => t + (v < hs[i].par ? 1 : 0), 0), false); } const bk = store.get(key, null); if (bk === null || p < bk) store.set(key, p); }
     if (md === 'match') { const u = S.match.up; head = u > 0 ? `You beat the CPU, ${u} UP! 🏆` : u < 0 ? `CPU wins, ${-u} DOWN` : 'Match halved'; const w = store.get(key, 0); if (u > 0) store.set(key, w + 1); }
     html = `<h2>${md === 'match' ? 'Match over' : md === 'tour' ? COURSES[S.course].name : 'Round complete'}</h2><p>${head}</p><table><tr><th>Hole</th><th>Par</th><th>You</th>${md === 'match' ? '<th>CPU</th>' : ''}</tr>${rows}<tr><th>Total</th><th>${tp}</th><th>${ts} (${d > 0 ? '+' : ''}${d || 'E'})</th>${md === 'match' ? `<th>${S.match.cpu.reduce((a, b) => a + b, 0)}</th>` : ''}</tr></table>
     ${md === 'tour' ? boardHTML() : ''}${carHtml ? `<div class="carres">${carHtml}</div>` : ''}${S.coop ? '<div id="coopLb">' + coopHTML() + '</div>' : ''}<div class="stats"><div><b>${st.fw}/${st.fwN}</b><span>Fairways</span></div><div><b>${st.gir}/${hs.length}</b><span>Greens in reg.</span></div><div><b>${st.putts}</b><span>Putts</span></div><div><b>${st.drive}</b><span>Longest drive</span></div></div>`;
@@ -2247,7 +2255,7 @@ function finalCard() {
     html = `<h2>${best} yd</h2><p>Longest fairway drive${rec ? ' 🏅 New record!' : ''}</p><table><tr><th>Drive</th><th>Result</th></tr>${hs.map((h, i) => `<tr><td>${i + 1}</td><td class="${S.points[i] ? 'under' : 'over'}">${S.points[i] ? S.points[i] + ' yd' : 'missed'}</td></tr>`).join('')}</table>`;
   }
   $('ocard').innerHTML = html + earnBlock() + `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button id="again" class="ib on" style="font-size:17px;padding:10px 20px">Play again</button><button id="toshop" class="ib" style="font-size:17px;padding:10px 20px">⛁ Pro Shop</button><button id="tomenu" class="ib" style="font-size:17px;padding:10px 20px">Main menu</button></div>`;
-  $('overlay').classList.add('show'); $('again').onclick = () => { $('overlay').classList.remove('show'); if (S.coop) { $('coop').classList.remove('show'); S.coop = false; openMenu(); $('lobby').classList.add('show'); showCoView(); } else startRound(); }; if (S.coop) { $('again').textContent = 'Back to lobby'; renderCoop(); } if (S.career) { $('again').textContent = '🏆 Back to Career'; $('again').onclick = () => { $('overlay').classList.remove('show'); openMenu(); carOpen('home'); }; } $('tomenu').onclick = () => { if (S.coop) coLeave(); openMenu(); }; $('toshop').onclick = () => openShop();
+  $('overlay').classList.add('show'); $('again').onclick = () => { $('overlay').classList.remove('show'); if (S.coop) { $('coop').classList.remove('show'); S.coop = false; openMenu(); $('lobby').classList.add('show'); showCoView(); } else startRound(); }; if (S.coop) { $('again').textContent = 'Back to lobby'; renderCoop(); } if (S.rtg) { $('again').textContent = '🏈 Back to Road to Glory'; $('again').onclick = () => { $('overlay').classList.remove('show'); openMenu(); rtgOpen('home'); }; } if (S.career) { $('again').textContent = '🏆 Back to Career'; $('again').onclick = () => { $('overlay').classList.remove('show'); openMenu(); carOpen('home'); }; } $('tomenu').onclick = () => { if (S.coop) coLeave(); openMenu(); }; $('toshop').onclick = () => openShop();
 }
 
 // ---------------- tokens & weather physics ----------------
@@ -3016,9 +3024,11 @@ const PTSF = p => p === 1 ? 100 : p === 2 ? 70 : p === 3 ? 55 : p === 4 ? 45 : p
 const fmtM = n => '$' + Math.round(n).toLocaleString();
 const gearPrice = it => Math.round(it.cost * 45 / 100) * 100;
 
-const CAR_DL = [{ n: 'Relaxed', pay: .7, shift: .12 }, { n: 'Normal', pay: 1, shift: 0 }, { n: 'Tour', pay: 1.25, shift: -.07 }, { n: 'Brutal', pay: 1.6, shift: -.15 }];
-const carDl = () => (SAVE.car && SAVE.car.dl != null) ? clamp(SAVE.car.dl, 0, 3) : 1;
-function carDiffRestore() { if (S.career && DIFFBK && !S.coop) { Object.assign(DIFF, DIFFBK); DIFFBK = null; syncDiff(); } }
+const CAR_DL = [{ n: 'Relaxed', pay: .7, shift: .12 }, { n: 'Normal', pay: 1, shift: 0 }, { n: 'Tour', pay: 1.25, shift: -.07 }, { n: 'Brutal', pay: 1.6, shift: -.15 }, { n: 'Elite', pay: 2.2, shift: -.24 }, { n: 'Legend', pay: 3.2, shift: -.34 }];
+const carCreep = () => { const C = SAVE.car; return C ? -Math.min(.14, (C.season - 1) * .012 + C.tour * .02) : 0; };
+const carShift = () => CAR_DL[carDl()].shift + carCreep();
+const carDl = () => (SAVE.car && SAVE.car.dl != null) ? clamp(SAVE.car.dl, 0, 5) : 1;
+function carDiffRestore() { if ((S.career || S.rtg) && DIFFBK && !S.coop) { Object.assign(DIFF, DIFFBK); DIFFBK = null; syncDiff(); } }
 function carNew(name, nat, arch) {
   const C = { name: name || 'Rookie', nat, arch, tour: 0, season: 1, ev: 0, money: 0, earned: 0, pts: 0, lvl: 1, xp: 0, sp: 3, attr: Object.assign({ pow: 0, spin: 0, acc: 0, touch: 0, rec: 0, shp: 0 }, CAR_ARCH[arch].a), wins: 0, starts: 0, top10: 0, best: null, hist: [], std: {}, len: 9, dl: 1, evRes: [], rival: null, h2h: [0, 0], sponsor: null, offers: null, sdone: false, log: [] };
   carSeason(C); return C;
@@ -3059,7 +3069,7 @@ function carPlay() {
   const ci = COURSES.findIndex(c => c.id === ev.course); S.mode = 'tour'; S.course = ci; S.career = { ev: C.ev }; if (!DIFFBK) DIFFBK = { ...DIFF }; Object.assign(DIFF, DIFF_PRE[carDl()].v); syncDiff(); $('career').classList.remove('show'); ac(); startRound();
 }
 function carSim() {
-  const C = SAVE.car, ev = carEvent(); if (!ev) return; const hs = carHoles(ev), shift = CAR_DL[carDl()].shift + (DIFF_PRE[carDl()].v.prec - 1) * .04;
+  const C = SAVE.car, ev = carEvent(); if (!ev) return; const hs = carHoles(ev), shift = carShift() + (DIFF_PRE[carDl()].v.prec - 1) * .04;
   const rel = sc => sc.reduce((t, v, i) => t + v - hs[i].par, 0);
   const rows = carPool(C.tour).map(p => ({ n: p.n, c: p.c, id: p.id, r: rel(proRounds(p, hs, shift)) }));
   const my = proRounds({ r: carRating(), a: C.arch }, hs, .04 + (DIFF_PRE[carDl()].v.prec - 1) * .04); rows.push({ n: C.name, c: C.nat, r: rel(my), you: 1 }); rankRows(rows);
@@ -3131,7 +3141,7 @@ function carHome() {
   } else if (ev) {
     const c = COURSES.find(x => x.id === ev.course), top = pool.slice(0, 3).map(p => `${p.c} ${p.n}`).join(' · ');
     h += `<div class="ccard big ev"><div class="evt"><h4>${ev.major ? '🏆 ' : ''}${ev.name}</h4><span class="evp">First prize ${fmtM(carPrize(C, ev, 1))}</span></div><p>${c.name} · par ${carHoles(ev).reduce((a, b) => a + b.par, 0)} over ${C.len} holes · ${'●'.repeat(Math.min(4, c.diff))} · ${pool.length + 1} players</p><p class="sm">Field includes ${top}</p>
-    <div class="cbtns"><button class="bigb" data-ca="play">▶ Play event</button><button class="ib" data-ca="sim">⏩ Quick sim</button><button class="ib" data-ca="len">Length: ${C.len} holes</button></div><div class="cbtns" style="margin-top:8px"><span class="sm" style="align-self:center">Difficulty:</span>${CAR_DL.map((d, i) => `<button class="ib${i === carDl() ? ' on' : ''}" data-ca="dl" data-id="${i}">${d.n}</button>`).join('')}</div><p class="sm">${CAR_DL[carDl()].n}: prize money ×${CAR_DL[carDl()].pay}, ${['weaker', 'normal', 'tougher', 'much tougher'][carDl()]} rivals and course conditions.</p><p class="sm">Quick sim plays the event for you using your rating (${carRating()}). It pays prize money and points but less XP.</p></div>`;
+    <div class="cbtns"><button class="bigb" data-ca="play">▶ Play event</button><button class="ib" data-ca="sim">⏩ Quick sim</button><button class="ib" data-ca="len">Length: ${C.len} holes</button></div><div class="cbtns" style="margin-top:8px"><span class="sm" style="align-self:center">Difficulty:</span>${CAR_DL.map((d, i) => `<button class="ib${i === carDl() ? ' on' : ''}" data-ca="dl" data-id="${i}">${d.n}</button>`).join('')}</div><p class="sm">${CAR_DL[carDl()].n}: prize money ×${CAR_DL[carDl()].pay}, ${['weaker', 'normal', 'tougher', 'much tougher', 'brutal', 'impossible'][carDl()]} rivals and course conditions.</p><p class="sm">Quick sim plays the event for you using your rating (${carRating()}). It pays prize money and points but less XP.</p></div>`;
   }
   h += `<div class="cgrid">${rv ? `<div class="ccard"><h4>🔥 Rival</h4><div class="rvl"><span class="chf">${rv.c}</span><div><b>${rv.n}</b><small>${ARCH[rv.a][1]} ${ARCH[rv.a][0]} · Rating ${rv.r}</small></div></div><p class="sm">Head to head this season: <b>${C.h2h[0]}–${C.h2h[1]}</b></p></div>` : ''}
   <div class="ccard"><h4>🤝 Sponsor</h4>${sp && C.sponsor ? `<div class="rvl"><span class="chf">${sp.ic}</span><div><b>${sp.n}</b><small>${sp.label}</small></div></div><div class="cbar"><i style="width:${Math.min(100, C.sponsor.prog / sp.k * 100)}%"></i><span>${C.sponsor.done ? 'Completed ✓' : `${Math.min(C.sponsor.prog, sp.k)} / ${sp.k}`}</span></div>` : '<p>No sponsor yet. Sign a deal to earn bonus money.</p><button class="ib" data-ca="tab" data-t="spons">Browse offers</button>'}</div></div>`;
@@ -3171,7 +3181,7 @@ function carWire() {
     const b = e.target.closest('[data-ca]'); if (!b) return; const C = SAVE.car, a = b.dataset.ca, id = b.dataset.id;
     if (a === 'play') return carPlay();
     if (a === 'sim') { sfx.tick(); return carSim(); }
-    if (a === 'dl') { C.dl = clamp(+id, 0, 3); saveGame(); sfx.tick(); }
+    if (a === 'dl') { C.dl = clamp(+id, 0, 5); saveGame(); sfx.tick(); }
     else if (a === 'len') { C.len = C.len === 9 ? 18 : 9; saveGame(); }
     else if (a === 'tab') { caTab = b.dataset.t; }
     else if (a === 'endseason') { const m = carEndSeason(); caNote = `<div class="carres"><b>${m[0]}</b><div class="carlist">${m.slice(1).map(x => `<span>${x}</span>`).join('')}</div></div>`; carRender(); return; }
@@ -3188,8 +3198,277 @@ function carWire() {
 $('mCareer').onclick = () => { ac(); carOpen('home'); };
 $('carClose').onclick = () => $('career').classList.remove('show');
 carMenuLabel();
+// =====================================================================
+// ROAD TO GLORY: high school (GHSA Region 7, Class 5A) -> recruiting -> Power 4 college -> pro
+// School strength numbers are in-game estimates, not official rankings.
+// =====================================================================
+const RTG_HS = [
+  { id: 'villa', n: 'Villa Rica', m: 'Wildcats', g: 57, code: 'VIL' },
+  { id: 'allat', n: 'Allatoona', m: 'Buccaneers', g: 58, code: 'ALL' },
+  { id: 'carte', n: 'Cartersville', m: 'Purple Hurricanes', g: 60, code: 'CAR' },
+  { id: 'cass', n: 'Cass', m: 'Colonels', g: 54, code: 'CAS' },
+  { id: 'cedar', n: 'Cedartown', m: 'Bulldogs', g: 52, code: 'CED' },
+  { id: 'dalto', n: 'Dalton', m: 'Catamounts', g: 59, code: 'DAL' },
+  { id: 'woodl', n: 'Woodland', m: 'Wildcats', g: 56, code: 'WOO' },
+];
+const RTG_CONFS = ['SEC', 'Big Ten', 'Big 12', 'ACC'];
+const RTG_COLLEGES = ('Alabama|SEC|76|ALA;Arkansas|SEC|77|ARK;Auburn|SEC|80|AUB;Florida|SEC|79|FLA;Georgia|SEC|78|UGA;Kentucky|SEC|68|UK;LSU|SEC|78|LSU;Mississippi State|SEC|70|MSST;Missouri|SEC|68|MIZ;Oklahoma|SEC|73|OU;Ole Miss|SEC|74|MISS;South Carolina|SEC|70|SC;Tennessee|SEC|74|TENN;Texas|SEC|82|TEX;Texas A&M|SEC|73|TAMU;Vanderbilt|SEC|81|VAN;'
+  + 'Illinois|Big Ten|78|ILL;Indiana|Big Ten|66|IND;Iowa|Big Ten|64|IOWA;Maryland|Big Ten|62|MD;Michigan|Big Ten|70|MICH;Michigan State|Big Ten|66|MSU;Minnesota|Big Ten|62|MINN;Nebraska|Big Ten|62|NEB;Northwestern|Big Ten|72|NW;Ohio State|Big Ten|70|OSU;Oregon|Big Ten|78|ORE;Penn State|Big Ten|63|PSU;Purdue|Big Ten|70|PUR;Rutgers|Big Ten|58|RUT;UCLA|Big Ten|74|UCLA;USC|Big Ten|74|USC;Washington|Big Ten|68|WASH;Wisconsin|Big Ten|62|WIS;'
+  + 'Arizona|Big 12|72|ARIZ;Arizona State|Big 12|81|ASU;Baylor|Big 12|74|BAY;BYU|Big 12|70|BYU;Cincinnati|Big 12|58|CIN;Colorado|Big 12|62|COL;Houston|Big 12|72|HOU;Iowa State|Big 12|60|ISU;Kansas|Big 12|62|KU;Kansas State|Big 12|62|KSU;Oklahoma State|Big 12|84|OKST;TCU|Big 12|75|TCU;Texas Tech|Big 12|80|TTU;UCF|Big 12|66|UCF;Utah|Big 12|60|UTAH;West Virginia|Big 12|60|WVU;'
+  + 'Boston College|ACC|62|BC;California|ACC|68|CAL;Clemson|ACC|76|CLEM;Duke|ACC|74|DUKE;Florida State|ACC|80|FSU;Georgia Tech|ACC|82|GT;Louisville|ACC|68|LOU;Miami|ACC|70|MIA;NC State|ACC|70|NCST;North Carolina|ACC|76|UNC;Notre Dame|ACC|70|ND;Pitt|ACC|60|PITT;SMU|ACC|64|SMU;Stanford|ACC|80|STAN;Syracuse|ACC|56|SYR;Virginia|ACC|75|UVA;Virginia Tech|ACC|66|VT;Wake Forest|ACC|78|WAKE')
+  .split(';').map(s => { const [n, conf, g, code] = s.split('|'); return { id: 'c_' + code, n, conf, g: +g, code }; });
+const RTG_ALL = RTG_HS.concat(RTG_COLLEGES);
+const rtgSch = id => RTG_ALL.find(s => s.id === id);
+const RFN = 'Jake Cole Mason Tyler Brady Chase Hunter Logan Wyatt Colton Dylan Garrett Reid Trey Cooper Brett Austin Carson Landon Grant Ty Jordan Parker Bryce Sawyer Eli Miles Owen Gavin Seth Blake Jace Rhett Nolan Drew Ben Cal Zane Luke Ross'.split(' ');
+const RLN = 'Whitfield Mercer Hargrove Tillman Radcliffe Bishop Calloway Dunning Ellison Fairley Gentry Holcomb Ivey Jessup Kimbrell Langley Mabry Nash Overton Pruitt Quarles Rainey Sutter Thorne Upshaw Vickers Waddell Yancey Zeller Abbott Beckett Crane Dalton Ewing Foley Garner Hobbs Ingram Keller Lowry'.split(' ');
+const hsh = s => { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const rnd01 = s => hsh(s) / 4294967296;
+const RTG_ARCH = ['allround', 'bomber', 'precision', 'putter', 'scrambler'];
+const RTG_HSC = ['meadow', 'autumn', 'mesa', 'alpine', 'sakura', 'meadow'];
+const RTG_COLC = ['palm', 'moor', 'redwood', 'autumn', 'sakura', 'cliffs', 'mesa', 'alpine'];
+const RTG_BIGC = ['augusta', 'eastlake', 'pebble', 'sawgrass', 'standrews', 'obsidian'];
+const RTG_YR = ['Freshman', 'Sophomore', 'Junior', 'Senior'];
+function RTG_ON() { return !!S.rtg; }
+const RT = () => SAVE.rtg;
+const rtgIsHS = R => R.stage === 'hs';
+const rtgMine = R => rtgIsHS(R) ? R.hs : R.school;
+const rtgAbs = R => (rtgIsHS(R) ? 0 : 4) + R.yr;
+function rtgRating(R) {
+  R = R || SAVE.rtg; if (!R) return 50; const at = Object.values(R.attr).reduce((a, b) => a + b, 0); let g = 0;
+  for (const c of CLUBS) { const it = c.item || ITEMS[c.id + ':std']; g += (it.dist || 0) * 6 + (it.spin || 0) * 1.5 + it.fg * 2 + (1 - it.em) * 2; }
+  return clamp(Math.round(44 + at * .9 + R.lvl * .7 + g / CLUBS.length * 10 + (R.form - 50) * .06 + (rtgAbs(R) - 1) * 1.6), 44, 99);
+}
+const rtgShift = () => { const R = SAVE.rtg; return CAR_DL[R.dl != null ? R.dl : 1].shift + (DIFF_PRE[R.dl != null ? R.dl : 1].v.prec - 1) * .04; };
+function rtgGolfer(sch, slot, abs) {
+  const hs = sch.conf === undefined, coh = Math.floor((abs - 1 + slot) / 4), age = (abs - 1 + slot) % 4, off = hs ? [6, 2, -1, -4, -8][slot] : [0, -3, -6, -9, -12][slot];
+  const r = clamp(Math.round(sch.g + off + (age - 1.5) * (hs ? 2.2 : 1.6) + (rnd01(sch.id + slot + coh) - .5) * 6), 38, 96), k = hsh(sch.id + ':' + slot + ':' + coh);
+  return { n: RFN[k % RFN.length][0] + '. ' + RLN[(k >> 6) % RLN.length], id: sch.id + ':' + slot, s: sch.id, c: sch.code, r, a: RTG_ARCH[(k >> 12) % 5], yr: age };
+}
+const rtgRoster = (sid, abs) => [0, 1, 2, 3, 4].map(i => rtgGolfer(rtgSch(sid), i, abs));
+function rtgNew(name, nat, arch, hs) {
+  const R = { name: name || 'Rookie', nat, arch, hs: hs || 'villa', school: null, stage: 'hs', yr: 1, ev: 0, sched: [], evRes: [], tp: {}, rec: [0, 0], lvl: 1, xp: 0, sp: 4, attr: Object.assign({ pow: 0, spin: 0, acc: 0, touch: 0, rec: 0, shp: 0 }, CAR_ARCH[arch].a), form: 50, trained: false, dl: 1, offers: [], commit: null, awards: [], hist: [], wins: 0, top5: 0, starts: 0, sumRel: 0, q: null, done: false };
+  rtgSeason(R); return R;
+}
+function rtgSeason(R) {
+  const hs = rtgIsHS(R), abs = rtgAbs(R); R.sched = []; R.ev = 0; R.evRes = []; R.tp = {}; R.rec = [0, 0]; R.sdone = false; R.q = null; R.trained = false; R.summary = null;
+  if (hs) {
+    RTG_HS.filter(s => s.id !== R.hs).forEach((o, i) => R.sched.push({ k: 'match', opp: o.id, len: 9, course: RTG_HSC[(i + abs) % RTG_HSC.length], name: `Region match vs ${o.n}` }));
+    R.sched.push({ k: 'region', len: 18, course: RTG_HSC[(abs + 2) % RTG_HSC.length], name: 'Region 7-5A Championship', sch: RTG_HS.map(s => s.id) });
+  } else {
+    const me = rtgSch(R.school), pool = RTG_COLLEGES.filter(s => s.id !== me.id), pick = (n, seed) => pool.map(s => [s, rnd01(seed + s.id + abs)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]);
+    const mk = (k, nm, seed, n, c) => { const f = pick(n, seed), host = f[0]; return { k, len: 18, course: c, name: nm.replace('#', host.n), sch: [me.id].concat(f.map(s => s.id)) }; };
+    R.sched.push(mk('inv', '# Fall Invitational', 'fa', 11, RTG_COLC[abs % 8]), mk('inv', '# Fall Classic', 'fb', 13, RTG_COLC[(abs + 3) % 8]), mk('inv', '# Spring Invitational', 'sa', 11, RTG_COLC[(abs + 5) % 8]), mk('inv', '# Spring Classic', 'sb', 13, RTG_COLC[(abs + 1) % 8]));
+    R.sched.push({ k: 'conf', len: 18, course: RTG_BIGC[abs % 6], name: `${me.conf} Championship`, sch: RTG_COLLEGES.filter(s => s.conf === me.conf).map(s => s.id) });
+  }
+}
+// ---- fields ----
+function rtgFieldFor(R, ev, holes, shift) {
+  const abs = rtgAbs(R), mine = rtgMine(R), out = [], teams = {};
+  const add = (g, sid) => { out.push({ n: g.n, c: g.c, id: g.id, s: sid, sc: proRounds(g, holes, shift) }); };
+  let ids = ev.sch || (ev.k === 'match' ? [R.hs, ev.opp] : []);
+  if (ev.k === 'state') { ids = [R.hs].concat(ev.x.map(x => x.id)); }
+  for (const sid of ids) {
+    if (ev.k === 'state' && sid !== R.hs) { const x = ev.x.find(q => q.id === sid); for (let i = 0; i < 5; i++) { const k = hsh(sid + i + abs); add({ n: RFN[k % RFN.length][0] + '. ' + RLN[(k >> 6) % RLN.length], c: x.code, id: sid + ':' + i, r: Math.round(x.g + [6, 2, -1, -4, -8][i] + (rnd01(sid + i) - .5) * 5), a: RTG_ARCH[(k >> 12) % 5] }, sid); } continue; }
+    const sch = rtgSch(sid), ro = rtgRoster(sid, abs); (sid === mine ? ro.slice(0, 4) : ro).forEach(g => add(g, sid));
+  }
+  return out;
+}
+function rtgMakeField(holes) {
+  const R = SAVE.rtg, ev = R.sched[R.ev]; return rtgFieldFor(R, ev, holes, rtgShift());
+}
+// team scoring: best 4 of 5 relative scores
+function rtgTeams(rows) {
+  const by = {}; rows.forEach(r => { if (r.s) (by[r.s] = by[r.s] || []).push(r.r); });
+  const t = Object.entries(by).filter(([, a]) => a.length >= 4).map(([s, a]) => ({ s, t: a.slice().sort((x, y) => x - y).slice(0, 4).reduce((u, v) => u + v, 0) }));
+  t.sort((a, b) => a.t - b.t); t.forEach(x => { x.pos = t.findIndex(q => q.t === x.t) + 1; x.tie = t.filter(q => q.t === x.t).length > 1; }); return t;
+}
+const TPTS = p => [0, 10, 7, 5, 4, 3, 2][p] || 1;
+const schName = id => { const s = rtgSch(id); return s ? s.n : id; };
+function rtgNeed(l) { return 150 + l * 55; }
+// ---- play / sim ----
+function rtgPlay() {
+  const R = SAVE.rtg, ev = R.sched[R.ev]; if (!ev) return;
+  const ci = COURSES.findIndex(c => c.id === ev.course); S.mode = 'tour'; S.course = ci; S.career = null; S.rtg = { ev: R.ev, len: ev.len };
+  if (!DIFFBK) DIFFBK = { ...DIFF }; Object.assign(DIFF, DIFF_PRE[R.dl != null ? R.dl : 1].v); syncDiff(); $('rtg').classList.remove('show'); ac(); startRound();
+}
+function rtgHoles(ev) { const c = COURSES.find(x => x.id === ev.course); return c.defs ? c.defs.slice(0, ev.len).map(d => ({ par: d.par })) : Array.from({ length: ev.len }, (_, i) => ({ par: c.pars[i % c.pars.length] })); }
+function rtgSim() {
+  const R = SAVE.rtg, ev = R.sched[R.ev]; if (!ev) return; const hs = rtgHoles(ev), rel = sc => sc.reduce((t, v, i) => t + v - hs[i].par, 0);
+  const rows = rtgFieldFor(R, ev, hs, rtgShift()).map(f => ({ n: f.n, c: f.c, id: f.id, s: f.s, r: rel(f.sc) }));
+  const my = proRounds({ r: rtgRating(R), a: R.arch }, hs, .04 + (DIFF_PRE[R.dl != null ? R.dl : 1].v.prec - 1) * .04); rows.push({ n: R.name, c: rtgSch(rtgMine(R)).code, s: rtgMine(R), r: rel(my), you: 1 }); rankRows(rows);
+  const me = rows.find(r => r.you), res = rtgFinish(rows, me, my.reduce((t, v, i) => t + (v < hs[i].par ? 1 : 0), 0), true);
+  rtgOpen('home', `<div class="carres"><b>⏩ Simulated · ${me.tie ? 'T' : ''}${me.pos} of ${rows.length}</b>${res}</div>`);
+}
+function rtgSchedAdd(R, ev) { R.sched.push(ev); }
+function rtgFinish(rows, you, bir, sim) {
+  const R = SAVE.rtg, ev = R.sched[R.ev], hs = rtgIsHS(R), p = you.pos, out = [], teams = rtgTeams(rows), mine = rtgMine(R), my = teams.find(t => t.s === mine), n = rows.length;
+  R.starts++; R.sumRel += you.r; if (p === 1 && !you.tie) { R.wins++; R.form = Math.min(100, R.form + 12); } else if (p <= 5) R.form = Math.min(100, R.form + 5); else if (p > n * .6) R.form = Math.max(10, R.form - 7); if (p <= 5) R.top5++;
+  const mm = !!R.trained; R.trained = false;
+  // team points
+  if (ev.k === 'match') { const win = my && my.pos === 1 && !my.tie; R.rec[win ? 0 : 1]++; teams.forEach(t => { R.tp[t.s] = (R.tp[t.s] || 0) + (t.pos === 1 ? 3 : 0); }); out.push(`<span>${win ? '✅ Team won the match' : my && my.tie ? '🤝 Match tied' : '❌ Team lost the match'}${my ? ` (${my.t > 0 ? '+' : ''}${my.t})` : ''}</span>`); }
+  else teams.forEach(t => { R.tp[t.s] = (R.tp[t.s] || 0) + TPTS(t.pos) * (ev.k === 'ncaa' ? 2 : 1); });
+  if (my && ev.k !== 'match') out.push(`<span>🏫 ${schName(mine)} finished <b>${my.tie ? 'T' : ''}${my.pos}</b> of ${teams.length} teams</span>`);
+  const rec = { k: ev.k, name: ev.name, pos: p, tie: you.tie, n, rel: you.r, tpos: my ? my.pos : 0, sim: !!sim }; R.evRes.push(rec);
+  // progression
+  const nextAdds = [];
+  if (hs && ev.k === 'region') {
+    const qual = p <= 4 || (my && my.pos <= 2);
+    if (qual) { const names = ['Region 1', 'Region 2', 'Region 3', 'Region 4', 'Region 5', 'Region 6', 'Region 8']; const x = names.map((nm, i) => ({ id: 'x' + i, n: nm + (i % 2 ? ' runner-up' : ' champion'), code: 'R' + nm.slice(-1), g: 50 + Math.round(rnd01('st' + R.yr + i + R.name) * 14) })); R.sched.push({ k: 'state', len: 18, course: RTG_HSC[(R.yr + 4) % RTG_HSC.length], name: 'GHSA Class 5A State Championship', x }); out.push('<span>🏆 <b>Qualified for the State Championship!</b></span>'); R.q = 'state'; }
+    else out.push('<span>Season over. You missed the state field.</span>');
+    if (p <= 3) { R.awards.push({ y: rtgAbs(R), t: 'All-Region' }); out.push('<span>🎖 All-Region honors</span>'); }
+  }
+  if (hs && ev.k === 'state') { if (p === 1 && !you.tie) { R.awards.push({ y: rtgAbs(R), t: 'State Medalist' }); out.push('<span>🏅 STATE MEDALIST!</span>'); } else if (p <= 10) { R.awards.push({ y: rtgAbs(R), t: 'State Top 10' }); } }
+  if (!hs && ev.k === 'conf') {
+    const confRank = my ? my.pos : 99, teamQ = confRank <= 12 || rtgSch(mine).g >= 70, indQ = p <= 10;
+    if (my && my.pos === 1 && !my.tie) { R.awards.push({ y: rtgAbs(R), t: `${rtgSch(mine).conf} Team Champion` }); out.push('<span>🏆 Conference champions!</span>'); }
+    if (p === 1 && !you.tie) { R.awards.push({ y: rtgAbs(R), t: `${rtgSch(mine).conf} Individual Champion` }); out.push('<span>🏅 Individual conference champion!</span>'); } else if (p <= 5) R.awards.push({ y: rtgAbs(R), t: `All-${rtgSch(mine).conf}` });
+    if (teamQ || indQ) {
+      const me = rtgSch(mine), pool = RTG_COLLEGES.filter(s => s.id !== me.id).map(s => [s, rnd01('rg' + s.id + R.yr + R.name) * 12 - s.g * .2]).sort((a, b) => a[1] - b[1]).slice(0, 13).map(x => x[0].id);
+      R.sched.push({ k: 'reg', len: 18, course: RTG_BIGC[(R.yr + 2) % 6], name: 'NCAA Regional', sch: [me.id].concat(pool), asTeam: teamQ }); R.q = 'reg'; out.push(`<span>📨 ${teamQ ? 'Your team earned an NCAA Regional bid' : 'You qualified for the NCAA Regional as an individual'}</span>`);
+    } else out.push('<span>Season over. No NCAA bid.</span>');
+  }
+  if (!hs && ev.k === 'reg') {
+    const advT = !!(my && my.pos <= 5 && ev.asTeam), ind = !advT && p <= 3;
+    if (advT || ind) { const me = rtgSch(mine), top = RTG_COLLEGES.filter(s => s.id !== me.id).map(s => [s, rnd01('nc' + s.id + R.yr + R.name) * 8 - s.g * .25]).sort((a, b) => a[1] - b[1]).slice(0, 29).map(x => x[0].id);
+      R.sched.push({ k: 'ncaa', len: 18, course: RTG_BIGC[(R.yr + 4) % 6], name: 'NCAA Championship', sch: top.concat(advT ? [me.id] : []), solo: !advT }); R.q = 'ncaa'; out.push(`<span>🏆 <b>${advT ? 'Your team advanced to the NCAA Championship!' : 'You advanced to the NCAA Championship as an individual!'}</b></span>`); }
+    else out.push('<span>Season over. Your regional ended short of nationals.</span>');
+  }
+  if (!hs && ev.k === 'ncaa') {
+    if (p === 1 && !you.tie) { R.awards.push({ y: rtgAbs(R), t: 'NCAA Individual Champion' }); out.push('<span>🏅 NCAA INDIVIDUAL CHAMPION!</span>'); }
+    if (p <= 5) { R.awards.push({ y: rtgAbs(R), t: 'First-Team All-American' }); out.push('<span>🎖 First-Team All-American</span>'); } else if (p <= 15) { R.awards.push({ y: rtgAbs(R), t: 'Second-Team All-American' }); out.push('<span>🎖 Second-Team All-American</span>'); }
+    if (my && my.pos === 1 && !my.tie) { R.awards.push({ y: rtgAbs(R), t: 'NCAA Team Champion' }); out.push('<span>🏆 NATIONAL CHAMPIONS!</span>'); }
+  }
+  // xp
+  const big = ev.k === 'state' || ev.k === 'ncaa' ? 1.6 : ev.k === 'region' || ev.k === 'conf' || ev.k === 'reg' ? 1.25 : 1, pts = Math.max(4, Math.round((n - p + 1) / n * 60));
+  const xp = Math.round((40 + pts * 1.5 + (p === 1 && !you.tie ? 90 : 0) + (mm ? 25 : 0)) * big * (sim ? .6 : 1)); R.xp += xp; let up = 0;
+  while (R.xp >= rtgNeed(R.lvl)) { R.xp -= rtgNeed(R.lvl); R.lvl++; R.sp += R.lvl % 4 === 0 ? 2 : 1; up++; }
+  out.push(`<span>⭐ +${xp} XP${up ? ` · <b>Level ${R.lvl}!</b> +${R.lvl % 4 === 0 ? 2 : 1} skill point` : ''}</span>`);
+  gainXP(Math.round((sim ? .3 : .8) * (30 + pts * 2)));
+  R.ev++; if (R.ev >= R.sched.length) R.sdone = true; saveGame(); return `<div class="carlist">${out.join('')}</div>`;
+}
+// ---- recruiting ----
+const rtgStars = r => clamp(Math.round((r - 50) / 6), 1, 5);
+function rtgOffers(R) {
+  const r = rtgRating(R), bonus = R.wins * .8 + R.awards.length * 1.2, out = [];
+  for (const s of RTG_COLLEGES) { const need = s.g - 4 + rnd01(R.name + s.id) * 6; if (r + bonus >= need) out.push({ id: s.id, lvl: r + bonus >= need + 4 ? 'Full scholarship' : 'Partial scholarship' }); }
+  if (out.length < 6) RTG_COLLEGES.slice().sort((a, b) => a.g - b.g).slice(0, 6).forEach(s => { if (!out.some(o => o.id === s.id)) out.push({ id: s.id, lvl: 'Preferred walk-on' }); });
+  R.offers = out.sort((a, b) => rtgSch(b.id).g - rtgSch(a.id).g);
+}
+function rtgEndYear() {
+  const R = SAVE.rtg, hs = rtgIsHS(R), lines = [], rank = rtgTeamRank(R);
+  lines.push(`${hs ? 'High school' : 'College'} ${RTG_YR[R.yr - 1]} season complete · ${R.wins} wins in total · rating ${rtgRating(R)}`);
+  const yearAw = R.awards.filter(a => a.y === rtgAbs(R)).map(a => a.t); if (yearAw.length) lines.push('Honors: ' + yearAw.join(', '));
+  R.hist.push({ stage: R.stage, yr: R.yr, rating: rtgRating(R), aw: yearAw });
+  if (hs) {
+    if (R.yr === 4) {
+      if (!R.commit) { rtgOffers(R); R.commit = R.offers[0].id; lines.push(`Signing Day: you committed to ${schName(R.commit)}.`); }
+      R.stage = 'col'; R.school = R.commit; R.yr = 1; lines.push(`🎓 Welcome to ${schName(R.school)}! Your college career begins.`);
+    } else { R.yr++; rtgOffers(R); if (R.yr >= 2) lines.push(`📬 ${R.offers.length} schools are recruiting you (${rtgStars(rtgRating(R))}★).`); }
+  } else {
+    if (R.yr === 4) { R.stage = 'done'; R.done = true; lines.push('🎓 You have graduated. Time to decide: turn pro!'); } else R.yr++;
+  }
+  R.form = 55; if (R.stage !== 'done') rtgSeason(R); saveGame(); toast(lines.slice(0, 2).join(' · '), 7000); return lines;
+}
+function rtgTeamRank(R) { return 0; }
+function rtgPro() {
+  const R = SAVE.rtg, aa = R.awards.filter(a => /All-American|Champion/.test(a.t)).length, bonus = 15000 + aa * 12000 + R.wins * 2500, tour = aa >= 2 ? 1 : 0;
+  if (SAVE.car) { SAVE.car.money += bonus; SAVE.car.earned += bonus; SAVE.car.sp += 3; SAVE.car.xp += 300; }
+  else { const C = carNew(R.name, R.nat, R.arch); C.tour = tour; C.attr = Object.assign({}, R.attr); C.lvl = Math.max(1, Math.floor(R.lvl * .7)); C.sp = 3 + Math.floor(R.sp / 2); C.money = bonus; C.earned = bonus; carSeason(C); SAVE.car = C; }
+  R.pro = true; saveGame(); carMenuLabel(); return { bonus, tour: SAVE.car.tour, had: false };
+}
+// ---- UI ----
+let rtTab = 'home', rtNote = '', rtConf = 'All';
+function rtgOpen(tab, note) { rtTab = tab || 'home'; rtNote = note || ''; $('rtg').classList.add('show'); rtgRender(); }
+function rtgMenuLabel() { const R = SAVE.rtg; $('mRtgT').textContent = R ? `🏈 Road to Glory · ${rtgIsHS(R) ? 'HS' : schName(R.school)} ${R.done ? 'Grad' : RTG_YR[R.yr - 1].slice(0, 3)}` : '🏈 Road to Glory'; }
+const starsTxt = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+const hue = id => hsh(id) % 360;
+const chip = (id, sz) => { const s = rtgSch(id), h = hue(id); return `<i class="sch" style="background:hsl(${h} 60% 40%);${sz ? 'width:' + sz + 'px;height:' + sz + 'px' : ''}">${(s ? s.code : '?').slice(0, 3)}</i>`; };
+function rtgRender() {
+  const R = SAVE.rtg, B = $('rtgBody'); if (!R) { B.innerHTML = rtgCreateHTML(); rtgWireCreate(); $('rtgTabs').style.display = 'none'; $('rtgHead').innerHTML = ''; return; }
+  const hs = rtgIsHS(R); $('rtgTabs').style.display = '';
+  const tabs = R.done ? [['home', '🏠 Home'], ['legacy', '🏆 Legacy']] : [['home', '🏠 Home'], ['sched', '📅 Schedule'], ['stand', '📊 Standings'], ['roster', '👥 Roster']].concat(hs ? [['recruit', '📬 Recruiting']] : []).concat([['skills', '🎓 Skills'], ['legacy', '🏆 Legacy']]);
+  if (!tabs.some(t => t[0] === rtTab)) rtTab = 'home';
+  $('rtgTabs').innerHTML = tabs.map(t => `<button data-t="${t[0]}" class="${t[0] === rtTab ? 'on' : ''}">${t[1]}</button>`).join('');
+  const sid = rtgMine(R), sch = rtgSch(sid);
+  $('rtgHead').innerHTML = `<div class="chd">${sid ? chip(sid, 44) : ''}<div><b>${escH(R.name)}</b><small>${hs ? 'High school' : 'College'} · ${R.done ? 'Graduate' : RTG_YR[R.yr - 1]} · ${sch ? sch.n : ''} · Rating ${rtgRating(R)}</small></div></div><div class="chm"><b>${starsTxt(rtgStars(rtgRating(R)))}</b><small>Level ${R.lvl} · Form ${R.form}</small></div>`;
+  B.innerHTML = (rtNote || '') + ({ home: rtgHome, sched: rtgSched, stand: rtgStand, roster: rtgRosterTab, recruit: rtgRecruit, skills: rtgSkills, legacy: rtgLegacy }[rtTab] || rtgHome)();
+  rtgWire(); rtgMenuLabel();
+}
+function rtgCreateHTML() {
+  return `<div class="cacreate"><h3>🏈 Road to Glory</h3><p class="sm">Start as a freshman at a GHSA Region 7-5A school (Villa Rica's region), earn scholarship offers, play for a Power 4 college, and turn pro.</p>
+  <label class="fl">Name <input id="rcName" maxlength="14" placeholder="Your name" value="${escH((SET.name || '').slice(0, 14))}"></label>
+  <div class="fl">Your high school</div><div class="ccnat" id="rcHs">${RTG_HS.map(s => `<button class="ib${s.id === 'villa' ? ' on' : ''}" data-hs="${s.id}">${s.n} ${s.m}</button>`).join('')}</div>
+  <div class="fl">Nationality</div><div class="ccnat" id="rcNat">${NATS.map((n, i) => `<button class="ib${i === 0 ? ' on' : ''}" data-nat="${n}">${n}</button>`).join('')}</div>
+  <div class="fl">Playing style</div><div class="ccarch" id="rcArch">${Object.entries(CAR_ARCH).map(([k, a], i) => `<button class="carch${i === 0 ? ' on' : ''}" data-arch="${k}"><b>${a.ic} ${a.n}</b><small>${a.d}</small></button>`).join('')}</div>
+  <p class="sm">The six other schools in the region are your rivals. Play well to be recruited by bigger programs.</p><button id="rcGo" class="bigb">Start freshman year</button></div>`;
+}
+function rtgWireCreate() {
+  let nat = NATS[0], arch = 'allround', hs = 'villa'; const sel = (q, a, set) => document.querySelectorAll(q).forEach(b => b.onclick = () => { set(b.dataset[a]); document.querySelectorAll(q).forEach(x => x.classList.toggle('on', x === b)); });
+  sel('#rcNat button', 'nat', v => nat = v); sel('#rcArch button', 'arch', v => arch = v); sel('#rcHs button', 'hs', v => hs = v);
+  $('rcGo').onclick = () => { SAVE.rtg = rtgNew(($('rcName').value || '').trim() ? cleanName($('rcName').value) : 'Rookie', nat, arch, hs); saveGame(); sfx.perfect(); rtTab = 'home'; toast('🏈 Freshman year begins!'); rtgRender(); };
+}
+function rtgHome() {
+  const R = SAVE.rtg, hs = rtgIsHS(R), ev = R.sched[R.ev], sid = rtgMine(R), sch = rtgSch(sid), r = rtgRating(R), avg = R.starts ? R.sumRel / R.starts : 0;
+  if (R.done) { const aa = R.awards.filter(a => /All-American|Champion/.test(a.t)).length; return `<div class="ccard big"><h4>🎓 Graduated from ${sch.n}</h4><p>You finished your college career with ${R.wins} wins and ${R.awards.length} honors.</p>${R.pro ? '<p>You already turned pro. Open Career mode to play your pro tour.</p>' : `<p>Turn pro and your skills, level and awards carry into Career mode${aa >= 2 ? ', and you start on the Challenger Tour' : ''}.</p><button class="bigb" data-ra="pro">⛳ Turn pro</button>`}</div>`; }
+  let h = `<div class="cgrid"><div class="ccard"><h4>${chip(sid, 30)} ${sch.n}${hs ? ' ' + sch.m : ' · ' + sch.conf}</h4><p class="sm">${hs ? 'GHSA Region 7 · Class 5A' : 'Power 4 · men\'s golf'}</p><div class="cbar"><i style="width:${R.evRes.length / R.sched.length * 100}%"></i><span>Event ${Math.min(R.ev + 1, R.sched.length)} of ${R.sched.length}</span></div><div class="cstats"><div><b>${R.wins}</b><span>Wins</span></div><div><b>${R.top5}</b><span>Top 5s</span></div><div><b>${R.starts ? relTxt(Math.round(avg * 10) / 10) : '–'}</b><span>Avg score</span></div><div><b>${hs ? R.rec[0] + '-' + R.rec[1] : R.awards.length}</b><span>${hs ? 'Match record' : 'Honors'}</span></div></div></div>
+  <div class="ccard"><h4>⭐ Level ${R.lvl}</h4><div class="cbar"><i style="width:${R.xp / rtgNeed(R.lvl) * 100}%"></i><span>${R.xp} / ${rtgNeed(R.lvl)} XP</span></div><p>${R.sp ? `<b>${R.sp}</b> skill point${R.sp > 1 ? 's' : ''} to spend in Skills.` : 'Earn XP to level up.'}</p><p class="sm">Form ${R.form}/100 · ${R.form >= 65 ? 'hot streak' : R.form < 35 ? 'in a slump' : 'steady'}</p></div></div>`;
+  if (R.sdone) h += `<div class="ccard big"><h4>🏁 ${RTG_YR[R.yr - 1]} season complete</h4><p>${R.q === 'state' ? 'You played in the state championship.' : R.q === 'ncaa' ? 'You reached nationals.' : 'Time to move on.'}</p><button class="bigb" data-ra="endyear">${!hs && R.yr === 4 ? 'Graduate' : hs && R.yr === 4 ? 'Signing Day' : 'Start next year'}</button></div>`;
+  else if (ev) { const c = COURSES.find(x => x.id === ev.course), n = (ev.sch ? ev.sch.length : 2) * 5;
+    h += `<div class="ccard big ev"><div class="evt"><h4>${{ state: '🏆 ', ncaa: '🏆 ', region: '🎯 ', conf: '🎯 ', reg: '🎯 ' }[ev.k] || ''}${ev.name}</h4><span class="evp">${ev.len} holes</span></div><p>${c.name} · par ${rtgHoles(ev).reduce((a, b) => a + b.par, 0)} · ${ev.k === 'match' ? `${sch.n} vs ${schName(ev.opp)}` : ev.k === 'state' ? '12 teams' : (ev.sch ? ev.sch.length : '') + ' teams'}</p><p class="sm">${ev.k === 'match' ? 'Team score = best 4 of 5 golfers. Win the match for your team.' : ev.k === 'region' ? 'Finish top 4 as an individual, or help your team finish top 2, to reach the state championship.' : ev.k === 'state' ? 'The state championship. Medal and national attention on the line.' : ev.k === 'conf' ? 'Win for your team and finish top 10 to earn an NCAA Regional bid.' : ev.k === 'reg' ? 'Team top 5 advance to nationals. The best individuals also move on.' : ev.k === 'ncaa' ? 'The national championship. Win it all.' : 'Play well to build your reputation.'}</p>
+    <div class="cbtns"><button class="bigb" data-ra="play">▶ Play event</button><button class="ib" data-ra="sim">⏩ Quick sim</button><button class="ib" data-ra="train" ${R.trained ? 'disabled' : ''}>${R.trained ? '✓ Trained' : '🏋 Train (+form, +XP)'}</button></div><div class="cbtns"><span class="sm" style="align-self:center">Difficulty:</span>${CAR_DL.map((d, i) => `<button class="ib${i === (R.dl != null ? R.dl : 1) ? ' on' : ''}" data-ra="dl" data-id="${i}">${d.n}</button>`).join('')}</div><p class="sm">Quick sim plays the event from your rating (${r}). Each event is condensed to one ${ev.len}-hole round.</p></div>`; }
+  return h;
+}
+function rtgSched() {
+  const R = SAVE.rtg; return `<div class="cltab">${R.sched.map((e, i) => { const x = R.evRes[i], c = COURSES.find(q => q.id === e.course); return `<div class="clrow${i === R.ev ? ' now' : ''}${x ? ' done' : ''}"><em>${i + 1}</em><div><b>${e.name}</b><small>${c.name} · ${e.len} holes</small></div><span>${x ? `${x.tie ? 'T' : ''}${x.pos}${x.sim ? ' (sim)' : ''}<small>${x.tpos ? 'team ' + x.tpos : ''}</small>` : i === R.ev && !R.sdone ? 'Next' : ''}</span></div>`; }).join('')}</div>`;
+}
+function rtgStand() {
+  const R = SAVE.rtg, hs = rtgIsHS(R), mine = rtgMine(R);
+  let list = hs ? RTG_HS : (rtConf === 'All' ? RTG_COLLEGES : RTG_COLLEGES.filter(s => s.conf === rtConf)), btn = '';
+  if (!hs) btn = `<div class="cbtns" style="margin:0 0 8px">${['All'].concat(RTG_CONFS).map(c => `<button class="ib${c === rtConf ? ' on' : ''}" data-ra="conf" data-id="${c}">${c}</button>`).join('')}<button class="ib${rtConf === 'me' ? ' on' : ''}" data-ra="conf" data-id="${rtgSch(mine).conf}">My conference</button></div>`;
+  const rows = list.map(s => ({ s, p: (R.tp[s.id] || 0) + s.g * (hs ? .05 : .03) + rnd01('sk' + s.id) * .4 })).sort((a, b) => b.p - a.p);
+  return btn + `<p class="sm">${hs ? 'Region 7-5A team standings (match wins and tournament finishes).' : 'Team power ranking this season (program strength plus results).'}</p><table class="lb"><tr><th>#</th><th>Team</th><th>${hs ? 'Pts' : 'Conf'}</th><th>${hs ? 'Strength' : 'Pts'}</th></tr>${rows.slice(0, hs ? 7 : 30).map((x, i) => `<tr class="${x.s.id === mine ? 'you' : ''}"><td>${i + 1}</td><td>${chip(x.s.id, 22)} ${x.s.n}${hs ? ' ' + x.s.m : ''}</td><td>${hs ? (R.tp[x.s.id] || 0) : x.s.conf}</td><td>${hs ? x.s.g : (R.tp[x.s.id] || 0)}</td></tr>`).join('')}</table>`;
+}
+function rtgRosterTab() {
+  const R = SAVE.rtg, mine = rtgMine(R), ro = rtgRoster(mine, rtgAbs(R)).slice(0, 4), me = { n: R.name, r: rtgRating(R), a: R.arch, yr: R.yr - 1, you: 1 }, all = ro.concat([me]).sort((a, b) => b.r - a.r);
+  return `<p class="sm">Your team's five golfers. The best four scores count in team events.</p><table class="lb"><tr><th>#</th><th>Golfer</th><th>Class</th><th>Style</th><th>Rating</th></tr>${all.map((g, i) => `<tr class="${g.you ? 'you' : ''}"><td>${i + 1}</td><td>${escH(g.n)}</td><td>${RTG_YR[g.yr] || ''}</td><td>${CAR_ARCH[g.a].ic} ${CAR_ARCH[g.a].n}</td><td>${g.r}</td></tr>`).join('')}</table>`;
+}
+function rtgRecruit() {
+  const R = SAVE.rtg, r = rtgRating(R); if (!R.offers.length) rtgOffers(R);
+  const list = R.offers.filter(o => rtConf === 'All' || rtgSch(o.id).conf === rtConf);
+  return `<div class="ccard"><h4>${starsTxt(rtgStars(r))} Recruit rating</h4><p>${R.offers.length} offers right now. Offers grow with your rating, wins and honors. ${R.commit ? `Committed to <b>${schName(R.commit)}</b>.` : 'You can commit at any time, or wait for better offers. You must choose by Signing Day.'}</p></div>
+  <div class="cbtns" style="margin:0 0 8px">${['All'].concat(RTG_CONFS).map(c => `<button class="ib${c === rtConf ? ' on' : ''}" data-ra="conf" data-id="${c}">${c}</button>`).join('')}</div>
+  <div class="cltab">${list.map(o => { const s = rtgSch(o.id); return `<div class="clrow${R.commit === o.id ? ' now' : ''}"><div>${chip(o.id, 34)}</div><div style="flex:1;text-align:left"><b>${s.n}</b><small>${s.conf} · program ${s.g} · ${o.lvl}</small></div><button class="buy${R.commit === o.id ? ' ok' : ''}" data-ra="commit" data-id="${o.id}">${R.commit === o.id ? 'Committed ✓' : 'Commit'}</button></div>`; }).join('') || '<p>No offers from this conference yet.</p>'}</div>`;
+}
+function rtgSkills() {
+  const R = SAVE.rtg; let h = `<div class="ccard"><h4>🎓 Skill points: ${R.sp}</h4><p class="sm">These skills apply in Road to Glory and carry into your pro career.</p></div><div class="attrs">`;
+  for (const a of ATTRS) { const l = R.attr[a.id], max = l >= 10; h += `<div class="attr"><div class="ai">${a.ic}</div><div class="am"><b>${a.name}</b><span>${a.desc}</span><div class="pips">${Array.from({ length: 10 }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div><em>${l ? 'Now: ' + a.fx(l) : 'Not trained'}${max ? '' : ' → ' + a.fx(l + 1)}</em></div>${max ? '<button class="buy" disabled>MAX</button>' : `<button class="buy${R.sp ? '' : ' no'}" data-ra="skill" data-id="${a.id}" ${R.sp ? '' : 'disabled'}>+1 · 1 pt</button>`}</div>`; }
+  return h + '</div>';
+}
+function rtgLegacy() {
+  const R = SAVE.rtg; return `<div class="ccard"><h4>🏆 Honors</h4>${R.awards.length ? R.awards.map(a => `<p>${a.y <= 4 ? 'HS ' + RTG_YR[a.y - 1] : 'College ' + RTG_YR[a.y - 5]} · <b>${a.t}</b></p>`).join('') : '<p class="sm">No honors yet. Win events and finish near the top.</p>'}</div><div class="ccard"><h4>📈 Rating by season</h4>${R.hist.length ? R.hist.map(h => `<p>${h.stage === 'hs' ? 'HS' : 'College'} ${RTG_YR[h.yr - 1]} · rating <b>${h.rating}</b>${h.aw.length ? ' · ' + h.aw.join(', ') : ''}</p>`).join('') : '<p class="sm">Finish a season to see your history.</p>'}</div>`;
+}
+function rtgWire() {
+  $('rtgBody').onclick = e => {
+    const b = e.target.closest('[data-ra]'); if (!b || b.disabled) return; const R = SAVE.rtg, a = b.dataset.ra, id = b.dataset.id;
+    if (a === 'play') return rtgPlay();
+    if (a === 'sim') { sfx.tick(); return rtgSim(); }
+    if (a === 'dl') R.dl = clamp(+id, 0, 5);
+    else if (a === 'train') { R.trained = true; R.form = Math.min(100, R.form + 8); R.xp += 35; while (R.xp >= rtgNeed(R.lvl)) { R.xp -= rtgNeed(R.lvl); R.lvl++; R.sp += R.lvl % 4 === 0 ? 2 : 1; } sfx.cup(); }
+    else if (a === 'skill') { if (R.sp > 0 && R.attr[id] < 10) { R.sp--; R.attr[id]++; sfx.perfect(); } }
+    else if (a === 'conf') rtConf = id;
+    else if (a === 'commit') { if (R.commit === id) return; if (!confirm('Commit to ' + schName(id) + '?')) return; R.commit = id; sfx.perfect(); toast('✍️ Committed to ' + schName(id) + '!'); }
+    else if (a === 'endyear') { const m = rtgEndYear(); rtNote = `<div class="carres"><b>${m[0]}</b><div class="carlist">${m.slice(1).map(x => `<span>${x}</span>`).join('')}</div></div>`; rtgRender(); return; }
+    else if (a === 'pro') { const r = rtgPro(); rtNote = `<div class="carres"><b>⛳ You turned pro!</b><div class="carlist"><span>💰 Signing bonus ${fmtM(r.bonus)}</span><span>${TOURS[r.tour].ic} Starting on the ${TOURS[r.tour].n}</span></div><p class="sm">Open Career mode from the main menu.</p></div>`; rtgRender(); return; }
+    saveGame(); rtNote = ''; rtgRender();
+  };
+  $('rtgTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; rtTab = b.dataset.t; rtNote = ''; sfx.tick(); rtgRender(); };
+}
+$('mRtg').onclick = () => { ac(); rtgOpen('home'); };
+$('rtgClose').onclick = () => $('rtg').classList.remove('show');
+rtgMenuLabel();
 
-window.__golf = { BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, get LK() { return LK; } };
+
+window.__golf = { finalCard, rtgNew, rtgSim, rtgFinish, rtgOpen, rtgRating, rtgOffers, rtgEndYear, rtgPro, rtgPlay, RTG_HS, RTG_COLLEGES, rtgRoster, rtgSeason, BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, get LK() { return LK; } };
 })();
 
 
