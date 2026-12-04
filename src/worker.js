@@ -33,7 +33,20 @@ export default {
         if (!env.ADMIN_KEY) return json({ error: 'admin not set up yet (add the ADMIN_KEY secret)' }, 503);
         const b = await req.json().catch(() => ({}));
         if (!same(b.key || '', env.ADMIN_KEY)) return json({ error: 'wrong admin key' }, 403);
-        if (b.act === 'verify') return json({ ok: true });
+        // Optional extra lock: set OWNER_UID to your Player ID and only that Player ID can use the owner tools.
+        if (env.OWNER_UID && String(b.uid || '') !== String(env.OWNER_UID)) return json({ error: 'this Player ID is not the owner' }, 403);
+        if (b.act === 'verify') return json({ ok: true, uidLock: !!env.OWNER_UID, kv: !!env.BANS });
+        if (b.act === 'modtoken') { // short-lived pass that other players' games accept as "this is the owner"
+          const exp = Date.now() + 3 * 3600 * 1000, nonce = b64u(crypto.getRandomValues(new Uint8Array(6))), body = ['m', exp, nonce].join('.');
+          return json({ token: b64u(new TextEncoder().encode(body)) + '~' + await sign(env.ADMIN_KEY, 'mod:' + body), exp });
+        }
+        if (b.act === 'ban' || b.act === 'unban' || b.act === 'banlist') { // global ban list (needs the optional BANS KV binding)
+          if (!env.BANS) return json({ error: 'no ban list storage yet (bind a KV namespace named BANS)', kv: false }, 503);
+          if (b.act === 'banlist') { const l = await env.BANS.list({ prefix: 'b:' }); const out = []; for (const k of l.keys) { try { out.push({ did: k.name.slice(2), ...(JSON.parse(await env.BANS.get(k.name)) || {}) }); } catch (e) { } } return json({ bans: out }); }
+          const did = String(b.did || ''); if (!/^[a-z0-9]{6,24}$/.test(did)) return json({ error: 'bad device id' }, 400);
+          if (b.act === 'ban') await env.BANS.put('b:' + did, JSON.stringify({ name: String(b.name || '').slice(0, 20), t: Date.now() })); else await env.BANS.delete('b:' + did);
+          return json({ ok: true });
+        }
         if (b.act === 'gift') {
           const uid = String(b.uid || ''), tokens = Math.floor(Number(b.tokens) || 0), plus = !!b.plus;
           if (!UID_RE.test(uid)) return json({ error: 'that does not look like a Player ID' }, 400);
@@ -44,6 +57,17 @@ export default {
           return json({ code: b64u(new TextEncoder().encode(body)) + '~' + await sign(env.ADMIN_KEY, body) });
         }
         return json({ error: 'unknown action' }, 400);
+      }
+      if (url.pathname === '/api/modcheck') { // does this pass belong to the owner? (used by other players' games)
+        if (!env.ADMIN_KEY) return json({ ok: false });
+        const [enc, sig] = (url.searchParams.get('t') || '').split('~'); let body = '';
+        try { body = new TextDecoder().decode(unb64u(enc || '')); } catch (e) { return json({ ok: false }); }
+        const [m, exp] = body.split('.');
+        return json({ ok: m === 'm' && Number(exp) > Date.now() && !!sig && same(sig, await sign(env.ADMIN_KEY, 'mod:' + body)) });
+      }
+      if (url.pathname === '/api/isbanned') {
+        const did = url.searchParams.get('did') || ''; if (!env.BANS || !/^[a-z0-9]{6,24}$/.test(did)) return json({ banned: false });
+        return json({ banned: (await env.BANS.get('b:' + did)) !== null });
       }
       if (url.pathname === '/api/redeem') {
         if (!env.ADMIN_KEY) return json({ error: 'gift codes are not set up yet' }, 503);
