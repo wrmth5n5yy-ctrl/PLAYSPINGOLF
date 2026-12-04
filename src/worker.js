@@ -34,7 +34,8 @@ export default {
         const b = await req.json().catch(() => ({}));
         if (!same(b.key || '', env.ADMIN_KEY)) return json({ error: 'wrong admin key' }, 403);
         // Optional extra lock: set OWNER_UID to your Player ID and only that Player ID can use the owner tools.
-        if (env.OWNER_UID && String(b.uid || '') !== String(env.OWNER_UID)) return json({ error: 'this Player ID is not the owner' }, 403);
+        const ownerId = String(b.owner != null ? b.owner : (b.act === 'gift' ? '' : (b.uid || '')));
+        if (env.OWNER_UID && ownerId !== String(env.OWNER_UID)) return json({ error: 'this Player ID is not the owner' }, 403);
         if (b.act === 'verify') return json({ ok: true, uidLock: !!env.OWNER_UID, kv: !!env.BANS });
         if (b.act === 'modtoken') { // short-lived pass that other players' games accept as "this is the owner"
           const exp = Date.now() + 3 * 3600 * 1000, nonce = b64u(crypto.getRandomValues(new Uint8Array(6))), body = ['m', exp, nonce].join('.');
@@ -48,12 +49,13 @@ export default {
           return json({ ok: true });
         }
         if (b.act === 'gift') {
-          const uid = String(b.uid || ''), tokens = Math.floor(Number(b.tokens) || 0), plus = !!b.plus;
+          const uid = String(b.uid || ''), tokens = Math.floor(Number(b.tokens) || 0), plus = !!b.plus, lv = Math.floor(Number(b.lv) || 0);
           if (!UID_RE.test(uid)) return json({ error: 'that does not look like a Player ID' }, 400);
           if (tokens < 0 || tokens > 1000000) return json({ error: 'tokens must be 0 to 1,000,000' }, 400);
-          if (!tokens && !plus) return json({ error: 'pick tokens and/or Pass Plus' }, 400);
+          if (lv < 0 || lv > 450) return json({ error: 'levels must be 0 to 450' }, 400);
+          if (!tokens && !plus && !lv) return json({ error: 'pick tokens, Pass levels and/or Pass Plus' }, 400);
           const nonce = b64u(crypto.getRandomValues(new Uint8Array(6)));
-          const body = [uid, tokens, plus ? 1 : 0, nonce].join('.');
+          const body = [uid, tokens, plus ? 1 : 0, lv, nonce].join('.');
           return json({ code: b64u(new TextEncoder().encode(body)) + '~' + await sign(env.ADMIN_KEY, body) });
         }
         return json({ error: 'unknown action' }, 400);
@@ -77,9 +79,9 @@ export default {
         let body = '';
         try { body = new TextDecoder().decode(unb64u(enc || '')); } catch (e) { return json({ error: 'invalid gift code' }, 400); }
         if (!sig || !same(sig, await sign(env.ADMIN_KEY, body))) return json({ error: 'invalid gift code' }, 400);
-        const [u, t, p, n] = body.split('.');
+        const parts = body.split('.'), u = parts[0], t = parts[1], p = parts[2], lv = parts.length >= 5 ? parts[3] : '0', n = parts[parts.length - 1];
         if (u !== uid) return json({ error: 'this gift code is for a different Player ID' }, 403);
-        return json({ purchases: [{ id: 'gift-' + n, sku: 'gift', tokens: Number(t) || 0, plus: p === '1' }] });
+        return json({ purchases: [{ id: 'gift-' + n, sku: 'gift', tokens: Number(t) || 0, plus: p === '1', lv: Math.min(450, Number(lv) || 0) }] });
       }
       if (!env.STRIPE_KEY) return json({ error: 'payments not configured' }, 503);
       if (url.pathname === '/api/checkout' && req.method === 'POST') {
