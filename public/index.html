@@ -288,7 +288,6 @@ html,body{touch-action:manipulation;-webkit-touch-callout:none;-webkit-tap-highl
 .pq{display:flex;gap:5px;margin-top:6px}.pq button{flex:1;font:inherit;font-size:15px;padding:4px 0;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.08);cursor:pointer}.pq button:hover{background:rgba(255,213,74,.25)}
 .pdet{background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:6px}.pdet h3{margin:0 0 8px;font-size:17px}.pdet h3 small{color:var(--dim);font-weight:500;font-size:12px;margin-left:6px}.pdet h4{margin:12px 0 2px;font-size:13.5px;color:var(--acc)}.pdv{display:flex;gap:10px;flex-wrap:wrap}.pdv img{width:min(420px,100%);aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#0b2a17}.pdv canvas{width:min(420px,100%);border-radius:10px}
 
-#fsBtn{position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(8,20,14,.7);color:#fff;font-size:18px;opacity:.65}#fsBtn:active{opacity:1}
 @media (orientation:landscape) and (max-height:480px){.lcard{max-height:92vh;overflow:auto}#rtg .lcard,#modp .lcard{padding:10px 12px}}
 
 /* ===== PHONE / SMALL SCREEN POLISH ===== */
@@ -354,7 +353,47 @@ html,body{touch-action:manipulation;-webkit-touch-callout:none;-webkit-tap-highl
   #mBest{order:8}
 }
 @media(max-width:700px){#mPass{grid-column:1/-1}}
-body.menu #fsBtn{display:none}
+
+/* apparel tab */
+.apwrap{display:grid;grid-template-columns:240px 1fr;gap:16px;align-items:start}
+.apprev{display:flex;flex-direction:column;gap:8px;align-items:center;position:sticky;top:0}
+.apprev canvas{width:240px;height:340px;max-width:100%;border:1px solid var(--line);border-radius:22px}
+.apbon{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}.apbon span{background:rgba(126,224,129,.16);color:var(--g);border-radius:9px;padding:3px 8px;font-size:12px;font-weight:600}
+.apprev small{color:var(--dim);text-align:center}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;border:1px solid rgba(255,255,255,.5);vertical-align:-1px}
+.apfoot{margin:22px 0 4px;text-align:center;font-size:13px;letter-spacing:.04em;color:var(--acc);opacity:.9;font-weight:600}
+@media(max-width:700px){.apwrap{grid-template-columns:1fr}.apprev canvas{width:200px;height:283px}.apprev{position:static}}
+/* ===== v5 panel: swing on the right, slim club bar ===== */
+.club{padding:3px 8px;min-width:46px;border-radius:10px;font-size:13px}.club small{font-size:10px}
+#clubs{max-width:340px;gap:4px}
+#shots{max-width:340px;gap:4px}.shotb{font-size:11.5px;padding:3px 7px}
+@media(max-width:700px),(max-height:480px) and (orientation:landscape){
+  #swingSec{grid-column:2!important}#spinSec{grid-column:1!important}
+  #clubs{gap:4px}.club{padding:2px 7px;min-width:42px;font-size:12.5px;line-height:1.05;border-radius:9px}.club small{font-size:9.5px}
+  .shotb{padding:2px 7px;font-size:11px;border-radius:8px}.shotb small{display:none}
+  #panel{padding:6px 8px;gap:4px 8px}
+}
+@media(max-height:480px) and (orientation:landscape){#swingSec{grid-column:3!important}#spinSec{grid-column:2!important}}
+
+.swside #btnCaddie{font-size:11.5px;padding:5px 7px;white-space:nowrap}
+@media(max-width:700px){
+  .shead{flex-wrap:wrap;gap:8px}.stabs{display:flex;gap:6px;overflow-x:auto;max-width:100%;order:5;width:100%;scrollbar-width:none;padding-bottom:2px}.stabs::-webkit-scrollbar{display:none}.stabs .ib{flex:none;padding:7px 12px}
+  .apprev{flex-direction:row;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}.apprev canvas{width:128px;height:181px}.apprev>div,.apprev>small{max-width:190px}.apbon{justify-content:flex-start}
+  #shBody .slots{flex-wrap:wrap}
+}
+@media(max-width:700px){#shBody .slots{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}#shBody .slots .slot{min-width:0;padding:5px 2px}#shBody .slots .slot small{font-size:9.5px}}
+
+/* compact control bar for small laptops / tablets (landscape) */
+@media(min-width:701px) and (max-width:1180px),(min-width:701px) and (max-height:760px){
+  #panel{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:4px 14px;padding:8px 12px;align-items:start}
+  #panel .sec h4{font-size:10px;margin-bottom:-2px}
+  #clubSec{grid-column:1;grid-row:1}#shotSec{grid-column:1;grid-row:2}
+  #spinSec{grid-column:2;grid-row:1/3;flex:none;min-width:0}#swingSec{grid-column:3;grid-row:1/3;flex:none;min-width:0}
+  #clubs,#shots{max-width:none}
+  #pad{width:200px;height:auto;aspect-ratio:260/160}
+  #help{display:none}
+  #caddie{top:112px}
+}
 
 </style>
 </head>
@@ -363,7 +402,7 @@ body.menu #fsBtn{display:none}
 <div id="topbar">
   <div class="card" id="holeCard"><div class="big" id="hTitle"></div><div class="sm" id="hLine"></div></div>
   <div class="card" id="pinCard"><div class="sm">To pin</div><div class="v"><span id="dPin">0</span> <span class="sm">yd</span></div><div id="plays"></div><div class="sm" id="lie">Tee box</div></div>
-  <div class="card" id="menuBtns"><button class="ib" id="btnPause" title="Menu (Esc)">☰</button><button class="ib" id="btnView" title="Toggle map view (Tab)">Map</button><button class="ib" id="btnAssist" title="Cycle assist (G)">Assist: Pro</button><button class="ib" id="btnSound" title="Mute (M)">🔊</button><button class="ib tok" id="btnTok" title="Pro Shop">⛁ <b id="tokN">0</b></button></div>
+  <div class="card" id="menuBtns"><button class="ib" id="btnPause" title="Menu (Esc)">☰</button><button class="ib" id="btnMod" style="display:none">🛡 Mod</button><button class="ib" id="btnView" title="Toggle map view (Tab)">Map</button><button class="ib" id="btnAssist" title="Cycle assist (G)">Assist: Pro</button><button class="ib" id="btnSound" title="Mute (M)">🔊</button><button class="ib tok" id="btnTok" title="Pro Shop">⛁ <b id="tokN">0</b></button></div>
   <div class="card" id="windCard"><canvas id="windc"></canvas><div><div class="sm">Wind (mph)</div><div id="windSpd">0</div><div class="sm" id="windTxt"></div><div class="sm" id="wxTxt"></div></div></div>
 </div>
 <canvas id="mini"></canvas><div id="shotdata"></div>
@@ -417,7 +456,7 @@ body.menu #fsBtn{display:none}
   <div class="sm" style="margin-top:6px;opacity:.7">Drag the swing pad down, then flick up. Spin and shape every shot.</div>
 </div></div>
 <div id="shop"><div class="scard">
-  <div class="shead"><h2>Pro Shop</h2><div class="tokbig">⛁ <b id="shTok">0</b></div><div class="stabs"><button class="ib on" id="tabClubs">Clubs</button><button class="ib" id="tabPlayer">Player</button><button class="ib" id="tabCourses">Courses</button><button class="ib" id="tabStore">💳 Store</button></div><button class="ib" id="shClose">Close ✕</button></div>
+  <div class="shead"><h2>Pro Shop</h2><div class="tokbig">⛁ <b id="shTok">0</b></div><div class="stabs"><button class="ib on" id="tabClubs">Clubs</button><button class="ib" id="tabPlayer">Player</button><button class="ib" id="tabApparel">👕 Apparel</button><button class="ib" id="tabCourses">Courses</button><button class="ib" id="tabStore">💳 Store</button></div><button class="ib" id="shClose">Close ✕</button></div>
   <div class="sm" style="margin:2px 0 8px">Earn tokens by playing: pars, birdies, fairways, greens, long putts and bad weather all pay. Spend them on better clubs, new courses, or train your golfer.</div>
   <div id="shBody"></div></div></div>
 <div id="caddie"><div class="ch"><span>🧢 Caddie</span><button id="cToggle">–</button></div><div id="cBody"></div><button id="cTake">Take advice <small>(V)</small></button></div>
@@ -430,7 +469,7 @@ body.menu #fsBtn{display:none}
   <div id="coRoom" style="display:none"><div class="codebox">Room code<b id="coCodeBig"></b><button id="coCopy" class="ib">Copy</button></div>
    <div id="coPlayers"></div><div id="coInfo" class="sm"></div>
    <div id="coCfg"><label>Course <select id="coCourse"></select></label><label>Holes <select id="coHoles"><option>3</option><option>6</option><option>9</option><option>18</option></select></label></div>
-   <button id="coGo" class="bigb"></button><button id="coModBtn" class="ib" style="display:none;margin:6px 0">🛡 Owner console</button><div id="coWait" class="sm">Waiting for the host to start…</div><button id="coLeave" class="ib">Leave room</button></div>
+   <button id="coGo" class="bigb"></button><button id="coModBtn" class="ib" style="display:none;margin:6px 0">🛡 Owner console</button><button id="coOwn" class="ib" style="display:none;margin:6px 0">🔑 Owner login</button><div id="coWait" class="sm">Waiting for the host to start…</div><button id="coLeave" class="ib">Leave room</button></div>
   <div id="coMsg" class="sm err"></div><div class="sm">Everyone plays the same holes and weather at their own pace. Scores update live, and your team's best-ball score counts too.</div></div></div>
 <div id="modp"><div class="lcard" style="width:min(1120px,100%);max-height:92vh;overflow:auto"><button id="modClose" class="x">✕</button><h2>🛡 Owner Control Center</h2><div id="modBody"></div></div></div>
 <div id="career"><div class="pcard ccwrap"><button id="carClose" class="x">✕</button><div id="carHead" class="carhead"></div>
@@ -948,9 +987,9 @@ function calcCarries() {
 }
 
 // ---------------- save, tokens, shop data ----------------
-const SAVE0 = { tokens: 150, owned: {}, equip: {}, attr: { pow: 0, spin: 0, acc: 0, touch: 0, rec: 0, shp: 0 }, earned: 0, uid: '', courses: {}, paid: {}, bp: { xp: 0, lv: 0, maps: {}, attr: {}, plus: false, plusLv: 0 }, car: null, rtg: null };
+const SAVE0 = { tokens: 150, owned: {}, equip: {}, attr: { pow: 0, spin: 0, acc: 0, touch: 0, rec: 0, shp: 0 }, earned: 0, uid: '', courses: {}, paid: {}, bp: { xp: 0, lv: 0, maps: {}, attr: {}, plus: false, plusLv: 0 }, car: null, rtg: null, wear: {} };
 const SAVE = Object.assign({}, SAVE0, store.get('sg3:save', {}));
-SAVE.bp = Object.assign({ xp: 0, lv: 0, maps: {}, attr: {}, plus: false, plusLv: 0 }, SAVE.bp || {}); SAVE.courses = SAVE.courses || {}; SAVE.paid = SAVE.paid || {};
+SAVE.bp = Object.assign({ xp: 0, lv: 0, maps: {}, attr: {}, plus: false, plusLv: 0 }, SAVE.bp || {}); SAVE.courses = SAVE.courses || {}; SAVE.wear = SAVE.wear || {}; SAVE.paid = SAVE.paid || {};
 if (!SAVE.uid) SAVE.uid = 'p' + Array.from({ length: 18 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.random() * 31 | 0]).join('');
 SAVE.attr = Object.assign({}, SAVE0.attr, SAVE.attr || {}); SAVE.owned = SAVE.owned || {}; SAVE.equip = SAVE.equip || {};
 const saveGame = () => store.set('sg3:save', SAVE);
@@ -1001,6 +1040,40 @@ for (const br of BRANDS) for (const sl of br.slots) for (const t of BTIERS) {
   const it = { id: sl + ':' + br.id + t.k, slot: sl, kind: br.id + t.k, name: `${br.n} ${br.line} ${t.n} ${c.name}`, cost: Math.round(t.c * SLOTF[sl] / 5) * 5, dist: pu ? 0 : +(p.dist * f).toFixed(4), spin: pu ? 0 : +(p.spin * f).toFixed(4), fg: +(p.fg * f).toFixed(4), em: +(1 - (1 - p.em) * f).toFixed(4), shp: +(1 + (p.shp - 1) * f).toFixed(4), tag: `${br.n} · ${br.tag}`, brand: br.id, tier: t.k };
   ITEMS[it.id] = it; SLOT_ITEMS[sl].push(it);
 }
+// ---- new club brands (added after the original lineup so Fairway Pass rewards stay the same) ----
+const BRANDS2 = [
+  { id: 'zn', n: 'Zenith', line: 'Skyline X', col: '#ff5a7a', slots: ['DR', '3W'], p: { dist: .1, spin: 0, fg: .12, em: .93, shp: 1 }, tag: 'Max distance' },
+  { id: 'ib', n: 'Ironbark', line: 'Heritage', col: '#c9a36a', slots: ['5I', '7I', '9I', 'PW'], p: { dist: .04, spin: .14, fg: .26, em: .78, shp: 1.05 }, tag: 'Balanced irons' },
+  { id: 'hx', n: 'Helix', line: 'Torque', col: '#ff6fd8', slots: ['DR', '3W', '5I', '7I'], p: { dist: .06, spin: .1, fg: .18, em: .82, shp: 1.12 }, tag: 'Workable all-rounder' },
+  { id: 'cs', n: 'Cascade', line: 'Flow', col: '#4ad6c4', slots: ['PW', 'SW', 'PT'], p: { dist: .01, spin: .26, fg: .22, em: .7, shp: 1.1 }, tag: 'Short game' },
+];
+for (const br of BRANDS2) for (const sl of br.slots) for (const t of BTIERS) {
+  const c = CLUBS.find(x => x.id === sl), pu = !!c.putter, f = t.f, p = br.p;
+  const it = { id: sl + ':' + br.id + t.k, slot: sl, kind: br.id + t.k, name: `${br.n} ${br.line} ${t.n} ${c.name}`, cost: Math.round(t.c * SLOTF[sl] / 5) * 5, dist: pu ? 0 : +(p.dist * f).toFixed(4), spin: pu ? 0 : +(p.spin * f).toFixed(4), fg: +(p.fg * f).toFixed(4), em: +(1 - (1 - p.em) * f).toFixed(4), shp: +(1 + (p.shp - 1) * f).toFixed(4), tag: `${br.n} · ${br.tag}`, brand: br.id, tier: t.k };
+  ITEMS[it.id] = it; SLOT_ITEMS[sl].push(it);
+}
+const ALLBR = BRANDS.concat(BRANDS2);
+// ---- apparel: Peter Millar collection (name only, no logos). Each piece adds +1 to a golfer attribute; a full five-piece kit adds a bonus ----
+const AP_SLOTS = [['hat', '🧢', 'Headwear'], ['polo', '👕', 'Tops'], ['pants', '👖', 'Bottoms'], ['shoes', '👟', 'Shoes'], ['glove', '🧤', 'Glove']];
+const APPAREL = [
+  { id: 'ap:hat1', slot: 'hat', n: 'Peter Millar Tour Cap · Navy', c: '#1d3557', c2: '#ffffff', cost: 180, b: { acc: 1 } },
+  { id: 'ap:hat2', slot: 'hat', n: 'Peter Millar Featherweight Visor · White', c: '#f4f1ea', c2: '#1d3557', cost: 160, b: { rec: 1 } },
+  { id: 'ap:hat3', slot: 'hat', n: 'Peter Millar Crown Bucket Hat · Sage', c: '#8aa57a', c2: '#f4f1ea', cost: 320, b: { acc: 1, rec: 1 } },
+  { id: 'ap:polo1', slot: 'polo', n: 'Peter Millar Crown Sport Polo · Navy', c: '#1d3557', c2: '#ffffff', cost: 260, b: { pow: 1 } },
+  { id: 'ap:polo2', slot: 'polo', n: 'Peter Millar Crown Sport Polo · Cardinal', c: '#b3202e', c2: '#ffffff', cost: 260, b: { touch: 1 } },
+  { id: 'ap:polo3', slot: 'polo', n: 'Peter Millar Perth Stripe Polo · Fairway', c: '#2e7d4f', c2: '#f4f1ea', cost: 340, b: { pow: 1, touch: 1 } },
+  { id: 'ap:polo4', slot: 'polo', n: 'Peter Millar Tour-Fit Quarter-Zip · Charcoal', c: '#3a3f47', c2: '#9aa4b0', cost: 520, b: { pow: 1, acc: 1 } },
+  { id: 'ap:pants1', slot: 'pants', n: 'Peter Millar Performance Trouser · Khaki', c: '#c8b68c', c2: '#a8966a', cost: 240, b: { touch: 1 } },
+  { id: 'ap:pants2', slot: 'pants', n: 'Peter Millar Performance Trouser · Navy', c: '#22304a', c2: '#101a2e', cost: 240, b: { acc: 1 } },
+  { id: 'ap:pants3', slot: 'pants', n: 'Peter Millar Tour Short · Stone', c: '#d9d2c0', c2: '#b9b09a', cost: 200, b: { rec: 1 } },
+  { id: 'ap:shoes1', slot: 'shoes', n: 'Peter Millar Cruiser Spikeless · White', c: '#f4f1ea', c2: '#1d3557', cost: 280, b: { pow: 1 } },
+  { id: 'ap:shoes2', slot: 'shoes', n: 'Peter Millar Tour Saddle · Tan', c: '#b98a55', c2: '#f4f1ea', cost: 420, b: { acc: 1, touch: 1 } },
+  { id: 'ap:glove1', slot: 'glove', n: 'Peter Millar Cabretta Glove · White', c: '#fbfaf6', c2: '#d0cbbd', cost: 150, b: { spin: 1 } },
+  { id: 'ap:glove2', slot: 'glove', n: 'Peter Millar Tour Glove · Black', c: '#1c1c1f', c2: '#3a3a40', cost: 260, b: { shp: 1 } },
+];
+const APPAREL_BY = {}; APPAREL.forEach(a => { APPAREL_BY[a.id] = a; });
+const KIT_BONUS = { acc: 1, touch: 1 };
+const apparelAttr = () => { const A = {}, w = SAVE.wear || {}; let n = 0; for (const [sl] of AP_SLOTS) { const it = APPAREL_BY[w[sl]]; if (it && SAVE.owned[it.id]) { n++; for (const k in it.b) A[k] = (A[k] || 0) + it.b[k]; } } if (n === AP_SLOTS.length) for (const k in KIT_BONUS) A[k] = (A[k] || 0) + KIT_BONUS[k]; return A; };
 // ---------------- original pro golfers ----------------
 // n: name, c: country flag, r: rating (55-99), a: archetype, t: tour tier (0 amateur .. 3 elite)
 const PROS = [
@@ -1088,7 +1161,7 @@ const PACKS = [
 const PASSPLUS = { id: 'passplus', price: '$7.99' };
 const ATTR_MAX = 10, attrCost = l => Math.round(60 * (1 + l * .5) + 4 * l * l);
 function applyBuild() {
-  const A = {}, ca = (typeof RTG_ON !== 'undefined' && RTG_ON() && SAVE.rtg) ? SAVE.rtg.attr : (typeof CAR_ON !== 'undefined' && CAR_ON() && SAVE.car) ? SAVE.car.attr : {}; for (const k in SAVE.attr) A[k] = Math.min(18, SAVE.attr[k] + (SAVE.bp.attr[k] || 0) + (ca[k] || 0));
+  const A = {}, ca = (typeof RTG_ON !== 'undefined' && RTG_ON() && SAVE.rtg) ? SAVE.rtg.attr : (typeof CAR_ON !== 'undefined' && CAR_ON() && SAVE.car) ? SAVE.car.attr : {}; const apx = apparelAttr(); for (const k in SAVE.attr) A[k] = Math.min(18, SAVE.attr[k] + (SAVE.bp.attr[k] || 0) + (ca[k] || 0) + (apx[k] || 0));
   const HD = (typeof HACK_DIST !== 'undefined') ? HACK_DIST() : 1;
   for (const c of CLUBS) {
     const it = ITEMS[SAVE.equip[c.id]] && SAVE.owned[SAVE.equip[c.id]] ? ITEMS[SAVE.equip[c.id]] : ITEMS[c.id + ':std'];
@@ -2039,12 +2112,13 @@ const shotUnlocked = s => s.lv === 0 || SAVE.bp.lv >= s.lv || HK.unlocked;
 function applyShot() { const s = SHOTS.find(x => x.id === S.shot); PH.shot = (s && s.id !== 'std' && shotUnlocked(s) && shotOk(s, curClub())) ? s : null; S.cKey = ''; }
 function renderShots() {
   const c = curClub(), box = $('shots'); if (!box) return; if (S.shot !== 'std' && !shotOk(SHOTS.find(x => x.id === S.shot), c)) S.shot = 'std';
-  box.innerHTML = SHOTS.filter(s => shotOk(s, c)).map(s => { const ok = shotUnlocked(s); return `<button class="shotb${S.shot === s.id ? ' sel' : ''}${ok ? '' : ' lock'}" data-s="${s.id}" title="${s.d}">${ok ? s.ic : '🔒'} ${s.n}${ok ? '' : `<small>Pass Lv ${s.lv}</small>`}</button>`; }).join('');
+  const all = SHOTS.filter(s => shotOk(s, c)), open_ = all.filter(shotUnlocked), lock = all.filter(s => !shotUnlocked(s)).sort((a, b) => a.lv - b.lv), shown = open_.concat(lock.slice(0, 1));
+  box.innerHTML = shown.map(s => { const ok = shotUnlocked(s); return `<button class="shotb${S.shot === s.id ? ' sel' : ''}${ok ? '' : ' lock'}" data-s="${s.id}" title="${s.d}">${ok ? s.ic : '🔒'} ${s.n}${ok ? '' : `<small>Pass Lv ${s.lv}</small>`}</button>`; }).join('') + (lock.length > 1 ? `<button class="shotb lock" data-s="more" title="Keep leveling the Fairway Pass">🔒 +${lock.length - 1} more</button>` : '');
   const cur = SHOTS.find(x => x.id === S.shot); $('shotInfo').textContent = cur && cur.id !== 'std' ? '· ' + cur.d : '';
   applyShot();
 }
 setTimeout(renderShots, 50);
-$('shots').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = SHOTS.find(x => x.id === b.dataset.s); if (!shotUnlocked(s)) { toast(`🔒 ${s.n} unlocks at Fairway Pass level ${s.lv}`, 2200); return; } S.shot = s.id; sfx.tick(); renderShots(); };
+$('shots').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.s === 'more') { toast('🔒 More shots unlock as you level up the Fairway Pass.', 2400); return; } const s = SHOTS.find(x => x.id === b.dataset.s); if (!shotUnlocked(s)) { toast(`🔒 ${s.n} unlocks at Fairway Pass level ${s.lv}`, 2200); return; } S.shot = s.id; sfx.tick(); renderShots(); };
 function setClub(i) {
   S.club = (i + CLUBS.length) % CLUBS.length; S.cKey = ''; setTimeout(renderShots, 0);
   [...clubsEl.children].forEach((b, k) => b.classList.toggle('sel', k === S.club));
@@ -2412,13 +2486,43 @@ function closeShop() {
 }
 const bar = (label, v, txt) => `<div class="st"><span>${label}</span><i><u style="width:${Math.round(clamp(v, 0, 1) * 100)}%"></u></i><em>${txt}</em></div>`;
 const pc = v => (v > 0 ? '+' : '') + (Math.round(v * 1000) / 10) + '%';
+let shAp = 'hat';
+function apparelHTML() {
+  const w = SAVE.wear, sets = AP_SLOTS.filter(([s]) => APPAREL_BY[w[s]] && SAVE.owned[w[s]]).length, ab = apparelAttr(), AN = { pow: 'Power', spin: 'Spin', acc: 'Accuracy', touch: 'Tempo', rec: 'Recovery', shp: 'Shaping' };
+  const bon = Object.entries(ab).map(([k, v]) => `<span>+${v} ${AN[k]}</span>`).join('') || '<span>No bonuses yet</span>';
+  let h = `<div class="apwrap"><div class="apprev"><canvas id="apCv" width="240" height="340"></canvas><div class="apbon">${bon}</div><small>Kit ${sets}/${AP_SLOTS.length}${sets === AP_SLOTS.length ? ' · full-kit bonus +1 Accuracy +1 Tempo' : ' · wear all five for a bonus'}</small></div><div class="apmain">`;
+  h += '<div class="slots">' + AP_SLOTS.map(([s, ic, n]) => `<button class="slot${s === shAp ? ' on' : ''}" data-act="apslot" data-id="${s}"><b>${ic}</b><small>${n}</small></button>`).join('') + '</div><div class="items">';
+  for (const it of APPAREL.filter(a => a.slot === shAp)) {
+    const owned = !!SAVE.owned[it.id], eq = w[it.slot] === it.id && owned, can = SAVE.tokens >= it.cost;
+    h += `<div class="item${eq ? ' eq' : ''}"><div class="in"><b><i class="sw" style="background:${it.c}"></i>${it.n}</b><span>${Object.entries(it.b).map(([k, v]) => `+${v} ${AN[k]}`).join(' · ')}</span></div>`
+      + (eq ? `<button class="buy" data-act="apoff" data-id="${it.slot}">Wearing ✓ (take off)</button>` : owned ? `<button class="buy" data-act="apeq" data-id="${it.id}">Wear</button>` : `<button class="buy${can ? '' : ' no'}" data-act="apbuy" data-id="${it.id}" ${can ? '' : 'disabled'}>Buy · ⛁ ${it.cost}</button>`) + '</div>';
+  }
+  return h + '</div></div></div><div class="apfoot">Peter Millar in honor of EP</div>';
+}
+function drawGolfer(cv, w) {
+  if (!cv) return; const g = cv.getContext('2d'), W_ = cv.width, H_ = cv.height, A = id => { const it = APPAREL_BY[w[id]]; return it && SAVE.owned[it.id] ? it : null; };
+  g.clearRect(0, 0, W_, H_); const grd = g.createLinearGradient(0, 0, 0, H_); grd.addColorStop(0, '#2a6a43'); grd.addColorStop(1, '#16452b'); g.fillStyle = grd; g.beginPath(); g.roundRect(0, 0, W_, H_, 22); g.fill();
+  g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(W_ / 2, H_ - 30, 70, 12, 0, 0, 7); g.fill();
+  const hat = A('hat'), polo = A('polo'), pants = A('pants'), shoes = A('shoes'), glove = A('glove'), cx = W_ / 2, skin = '#e7b995';
+  const rr = (x, y, w2, h2, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w2, h2, r); g.fill(); };
+  rr(cx - 32, H_ - 52, 26, 16, 7, shoes ? shoes.c : '#e8ebee'); rr(cx + 6, H_ - 52, 26, 16, 7, shoes ? shoes.c : '#e8ebee'); if (shoes) { rr(cx - 32, H_ - 42, 26, 5, 3, shoes.c2); rr(cx + 6, H_ - 42, 26, 5, 3, shoes.c2); }
+  const pc = pants ? pants.c : '#59707e'; rr(cx - 30, H_ - 150, 28, 102, 9, pc); rr(cx + 2, H_ - 150, 28, 102, 9, pc); if (pants && pants.id === 'ap:pants3') { rr(cx - 32, H_ - 56, 32, 24, 6, skin); rr(cx + 2, H_ - 56, 32, 24, 6, skin); rr(cx - 32, H_ - 56, 32, 4, 2, '#fff'); }
+  rr(cx - 34, H_ - 205, 68, 66, 16, pc === '#59707e' ? '#59707e' : pc);
+  const sc = polo ? polo.c : '#dfe5e8'; rr(cx - 38, H_ - 262, 76, 98, 20, sc); rr(cx - 56, H_ - 252, 24, 62, 12, sc); rr(cx + 32, H_ - 252, 24, 62, 12, sc);
+  if (polo) { g.fillStyle = polo.c2; g.beginPath(); g.moveTo(cx - 14, H_ - 262); g.lineTo(cx, H_ - 236); g.lineTo(cx + 14, H_ - 262); g.fill(); if (polo.id === 'ap:polo3') for (let i = 0; i < 5; i++) rr(cx - 38, H_ - 250 + i * 18, 76, 5, 0, polo.c2); if (polo.id === 'ap:polo4') rr(cx - 2, H_ - 262, 4, 54, 0, polo.c2); }
+  rr(cx - 55, H_ - 196, 22, 18, 9, glove ? 'transparent' : skin); g.fillStyle = glove ? glove.c : skin; g.beginPath(); g.arc(cx - 44, H_ - 186, 12, 0, 7); g.fill(); g.fillStyle = skin; g.beginPath(); g.arc(cx + 44, H_ - 186, 11, 0, 7); g.fill();
+  g.strokeStyle = '#9aa4ad'; g.lineWidth = 5; g.beginPath(); g.moveTo(cx - 44, H_ - 186); g.lineTo(cx + 78, H_ - 40); g.stroke(); rr(cx + 70, H_ - 46, 24, 10, 4, '#cfd5da');
+  g.fillStyle = skin; g.beginPath(); g.arc(cx, H_ - 292, 27, 0, 7); g.fill(); g.fillStyle = '#4a3322'; g.beginPath(); g.arc(cx, H_ - 300, 27, Math.PI, 0); g.fill();
+  if (hat) { g.fillStyle = hat.c; if (hat.id === 'ap:hat2') { g.beginPath(); g.roundRect(cx - 30, H_ - 322, 60, 12, 6); g.fill(); g.beginPath(); g.ellipse(cx + 8, H_ - 304, 40, 7, 0, 0, 7); g.fill(); } else if (hat.id === 'ap:hat3') { g.beginPath(); g.arc(cx, H_ - 304, 30, Math.PI, 0); g.fill(); g.beginPath(); g.ellipse(cx, H_ - 304, 42, 8, 0, 0, 7); g.fill(); } else { g.beginPath(); g.arc(cx, H_ - 303, 29, Math.PI, 0); g.fill(); g.beginPath(); g.ellipse(cx + 16, H_ - 302, 34, 7, 0, 0, 7); g.fill(); } g.fillStyle = hat.c2; g.fillRect(cx - 6, H_ - 316, 12, 4); }
+  g.fillStyle = '#2b2b2b'; g.fillRect(cx - 10, H_ - 291, 4, 4); g.fillRect(cx + 6, H_ - 291, 4, 4);
+}
 function renderShop() {
-  updateTok(); for (const [k, id] of [['clubs', 'tabClubs'], ['player', 'tabPlayer'], ['courses', 'tabCourses'], ['store', 'tabStore']]) $(id).classList.toggle('on', shTab === k);
+  updateTok(); for (const [k, id] of [['clubs', 'tabClubs'], ['player', 'tabPlayer'], ['apparel', 'tabApparel'], ['courses', 'tabCourses'], ['store', 'tabStore']]) $(id).classList.toggle('on', shTab === k);
   let h = '';
   if (shTab === 'clubs') {
     h += '<div class="slots">' + CLUBS.map(c => `<button class="slot${c.id === shSlot ? ' on' : ''}" data-act="slot" data-id="${c.id}"><b>${c.id}</b><small>${c.putter ? 'putter' : c.carry + ' yd'}</small></button>`).join('') + '</div><div class="items">';
     const putter = shSlot === 'PT';
-    const brs = [['all', 'All'], ['gen', 'Standard'], ...BRANDS.filter(b => b.slots.includes(shSlot)).map(b => [b.id, b.n]), ['pass', '🎖 Pass']];
+    const brs = [['all', 'All'], ['gen', 'Standard'], ...ALLBR.filter(b => b.slots.includes(shSlot)).map(b => [b.id, b.n]), ['pass', '🎖 Pass']];
     if (!brs.some(x => x[0] === shBrand)) shBrand = 'all';
     h = h.replace('<div class="items">', `<div class="bchips">${brs.map(([k, n]) => `<button class="${k === shBrand ? 'on' : ''}" data-act="brand" data-id="${k}">${n}</button>`).join('')}</div><div class="items">`);
     for (const it of SLOT_ITEMS[shSlot].filter(it => shBrand === 'all' || (shBrand === 'gen' ? !it.brand && !it.bp && !it.plus : shBrand === 'pass' ? it.bp || it.plus : it.brand === shBrand))) {
@@ -2429,6 +2533,7 @@ function renderShop() {
         + (eq ? '<button class="buy" disabled>Equipped ✓</button>' : !owned && it.bp ? `<button class="buy no" disabled>🎖 Pass Lv ${it.bp}</button>` : !owned && it.plus ? `<button class="buy no" disabled>👑 Plus Lv ${it.plus}</button>` : owned ? `<button class="buy ok" data-act="equip" data-id="${it.id}">Equip</button>` : `<button class="buy${can ? '' : ' no'}" data-act="buy" data-id="${it.id}" ${can ? '' : 'disabled'}>Buy · ⛁ ${it.cost}</button>`) + '</div>';
     }
     h += '</div>';
+  } else if (shTab === 'apparel') { h += apparelHTML();
   } else if (shTab === 'courses') { h += coursesHTML();
   } else if (shTab === 'store') { h += storeHTML();
   } else {
@@ -2440,11 +2545,15 @@ function renderShop() {
     }
     h += '</div>';
   }
-  $('shBody').innerHTML = h;
+  $('shBody').innerHTML = h; if (shTab === 'apparel') drawGolfer($('apCv'), SAVE.wear);
 }
 $('shBody').onclick = e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const id = b.dataset.id, act = b.dataset.act;
-  if (act === 'slot') { shSlot = id; sfx.tick(); } else if (act === 'brand') { shBrand = id; sfx.tick(); }
+  if (act === 'apslot') { shAp = id; sfx.tick(); }
+  else if (act === 'apbuy') { const it = APPAREL_BY[id]; if (!it || SAVE.owned[id] || SAVE.tokens < it.cost) return; SAVE.tokens -= it.cost; SAVE.owned[id] = true; SAVE.wear[it.slot] = id; saveGame(); refreshBuild(); updateTok(); sfx.cup(); }
+  else if (act === 'apeq') { const it = APPAREL_BY[id]; if (!it || !SAVE.owned[id]) return; SAVE.wear[it.slot] = id; saveGame(); refreshBuild(); sfx.tick(); }
+  else if (act === 'apoff') { delete SAVE.wear[id]; saveGame(); refreshBuild(); sfx.tick(); }
+  else if (act === 'slot') { shSlot = id; sfx.tick(); } else if (act === 'brand') { shBrand = id; sfx.tick(); }
   else if (act === 'equip') { SAVE.equip[ITEMS[id].slot] = id; saveGame(); refreshBuild(); sfx.tick(); }
   else if (act === 'buy') { const it = ITEMS[id]; if (SAVE.tokens < it.cost) return; SAVE.tokens -= it.cost; SAVE.owned[id] = true; SAVE.equip[it.slot] = id; saveGame(); refreshBuild(); sfx.cup(); }
   else if (act === 'course') { const c = COURSES.find(x => x.id === id); if (!c || !c.price || SAVE.courses[id] || SAVE.tokens < c.price) return; SAVE.tokens -= c.price; SAVE.courses[id] = true; saveGame(); updateTok(); sfx.cup(); toast(`🗺️ ${c.name} unlocked!`); }
@@ -2452,7 +2561,7 @@ $('shBody').onclick = e => {
   else if (act === 'up') { const l = SAVE.attr[id], c = attrCost(l); if (l >= ATTR_MAX || SAVE.tokens < c) return; SAVE.tokens -= c; SAVE.attr[id] = l + 1; saveGame(); refreshBuild(); sfx.perfect(); }
   renderShop();
 };
-$('tabClubs').onclick = () => { shTab = 'clubs'; renderShop(); }; $('tabPlayer').onclick = () => { shTab = 'player'; renderShop(); }; $('tabCourses').onclick = () => { shTab = 'courses'; renderShop(); }; $('tabStore').onclick = () => { shTab = 'store'; renderShop(); };
+$('tabClubs').onclick = () => { shTab = 'clubs'; renderShop(); }; $('tabPlayer').onclick = () => { shTab = 'player'; renderShop(); }; $('tabApparel').onclick = () => { shTab = 'apparel'; renderShop(); }; $('tabCourses').onclick = () => { shTab = 'courses'; renderShop(); }; $('tabStore').onclick = () => { shTab = 'store'; renderShop(); };
 $('shClose').onclick = closeShop; $('mShop').onclick = () => { ac(); openShop(); }; $('btnTok').onclick = () => { if (S.menu || S.state === 'loading') return; openShop(); }; $('pShop').onclick = () => openShop();
 
 // ---------------- swing pad ----------------
@@ -2746,9 +2855,9 @@ Pay.init();
 try { const mf = { name: 'PlaySpinGolf', short_name: 'SpinGolf', start_url: '/', display: 'fullscreen', orientation: 'landscape', background_color: '#0b3d24', theme_color: '#0b3d24', icons: [{ src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b3d24"/><circle cx="32" cy="34" r="14" fill="#fff"/><path d="M32 8v26" stroke="#e33" stroke-width="4"/></svg>'), sizes: '512x512', type: 'image/svg+xml', purpose: 'any' }] };
   const l = document.createElement('link'); l.rel = 'manifest'; l.href = URL.createObjectURL(new Blob([JSON.stringify(mf)], { type: 'application/manifest+json' })); document.head.appendChild(l); } catch (e) { }
 if (matchMedia('(pointer:coarse)').matches && document.documentElement.requestFullscreen && !navigator.standalone) {
-  const fb = document.createElement('button'); fb.id = 'fsBtn'; fb.textContent = '⛶'; fb.title = 'Fullscreen'; fb.setAttribute('aria-label', 'Fullscreen');
+  const fb = document.createElement('button'); fb.id = 'fsBtn'; fb.className = 'ib'; fb.textContent = '⛶ Full'; fb.title = 'Fullscreen'; fb.setAttribute('aria-label', 'Fullscreen');
   fb.onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); } catch (e) { } };
-  document.body.appendChild(fb); }
+  $('menuBtns').appendChild(fb); }
 { const gp = new URLSearchParams(location.search).get('gift'); if (gp) { try { history.replaceState(null, '', location.pathname); } catch (e) { } setTimeout(() => Pay.redeem(gp.replace(/ /g, '+')), 1200); } }
 
 // ---------------- owner / dev tools ----------------
@@ -2771,7 +2880,7 @@ const Dev = {
       <h3>Hacks</h3>${hkHTML()}
       <button class="ib" id="dvOff">Lock owner tools</button>` : `
       <p>Enter your owner key to unlock these tools.</p>
-      <input id="dvKey" type="password" placeholder="Owner key" autocomplete="off"><button class="bigb" id="dvIn">Unlock</button>`;
+      <input id="dvKey" type="password" placeholder="Owner key" autocomplete="off"><label class="dvchk" style="margin:8px 0"><input type="checkbox" id="dvRem" checked> Stay unlocked on this device</label><button class="bigb" id="dvIn">Unlock</button>`;
     $('dvIn') && ($('dvIn').onclick = () => this.login()); if (on) hkWire();
     $('dvKey') && ($('dvKey').onkeydown = e => { if (e.key === 'Enter') this.login(); e.stopPropagation(); });
     if (on) {
@@ -2779,21 +2888,22 @@ const Dev = {
       $('dvTokGo').onclick = () => { const n = Math.max(0, Math.min(1000000, parseInt($('dvTok').value, 10) || 0)); if (!n) return this.msg('Enter a token amount.', 1); SAVE.tokens += n; saveGame(); updateTok(); if (shopOpen) renderShop(); this.msg(`Added ⛁ ${n.toLocaleString()} to you.`); };
       $('dvMake').onclick = () => this.gift();
       $('dvCopy').onclick = () => { try { navigator.clipboard.writeText($('dvCode').value); this.msg('Code copied.'); } catch (e) { $('dvCode').select(); } };
-      $('dvOff').onclick = () => { this.key = ''; try { sessionStorage.removeItem('spg:dk'); } catch (e) { } HK.unlocked = false; hkChip(); modButtons(); refreshBuild(); this.render(); };
+      $('dvOff').onclick = () => { this.key = ''; try { sessionStorage.removeItem('spg:dk'); localStorage.removeItem('spg:dkp'); } catch (e) { } HK.unlocked = false; hkChip(); modButtons(); refreshBuild(); this.render(); };
     }
   },
-  async login() { const k = ($('dvKey').value || '').trim(); if (!k) return; this.key = k; try { await this.call({ act: 'verify' }); try { sessionStorage.setItem('spg:dk', k); } catch (e) { } HK.unlocked = true; hkChip(); modButtons(); this.render(); this.msg('Owner tools unlocked.'); } catch (e) { this.key = ''; this.msg('⚠ ' + e.message, 1); } },
+  async login() { const k = ($('dvKey').value || '').trim(); if (!k) return; this.key = k; try { await this.call({ act: 'verify' }); try { sessionStorage.setItem('spg:dk', k); if (!$('dvRem') || $('dvRem').checked) localStorage.setItem('spg:dkp', k); } catch (e) { } HK.unlocked = true; hkChip(); modButtons(); this.render(); this.msg('Owner tools unlocked.'); } catch (e) { this.key = ''; this.msg('⚠ ' + e.message, 1); } },
   unlockAll() {
     const b = SAVE.bp; b.plus = true;
     for (let l = 1; l <= BP_MAX; l++) { if (l > b.lv) bpGrant(l); if (l > (b.plusLv || 0)) bpPlusGrant(l); }
     b.lv = BP_MAX; b.plusLv = BP_MAX; b.xp = 0;
     for (const c of COURSES) if (c.price || c.pass || c.plus) SAVE.courses[c.id] = true;
+    for (const a of APPAREL) SAVE.owned[a.id] = true;
     saveGame(); refreshBuild(); updatePassChip(); if (shopOpen) renderShop(); sfx.perfect(); this.msg('Everything is unlocked on this device.');
   },
   async gift() { const uid = ($('dvUid').value || '').trim().toLowerCase(), tokens = parseInt($('dvGT').value, 10) || 0, lv = parseInt($('dvGL').value, 10) || 0, plus = $('dvGP').checked;
     try { const j = await this.call({ act: 'gift', uid, tokens, plus, lv }); j.link = location.origin + location.pathname + '?gift=' + encodeURIComponent(j.code); $('dvOut').style.display = 'block'; $('dvCode').value = j.link + '\n\nOr paste this code in the shop: ' + j.code; this.msg('Gift created. Send the link: opening it redeems the gift automatically.'); } catch (e) { this.msg('⚠ ' + e.message, 1); } },
 };
-try { Dev.key = sessionStorage.getItem('spg:dk') || ''; } catch (e) { }
+try { Dev.key = sessionStorage.getItem('spg:dk') || localStorage.getItem('spg:dkp') || ''; } catch (e) { }
 $('devClose').onclick = () => Dev.close();
 { let taps = 0, tt; const h = document.querySelector('#menu h1'); if (h) h.addEventListener('click', () => { taps++; clearTimeout(tt); tt = setTimeout(() => taps = 0, 1500); if (taps >= 5) { taps = 0; Dev.open(); } }); }
 window.addEventListener('keydown', e => { if (e.ctrlKey && e.shiftKey && (e.key === 'D' || e.key === 'd')) { e.preventDefault(); $('dev').classList.contains('show') ? Dev.close() : Dev.open(); } });
@@ -2873,7 +2983,7 @@ async function coJoin() {
 }
 function coLeave(quiet) {
   CO.watched = false; try { watchChip(false); } catch (e) { } MOD.sel = null; MOD.live = {}; MOD.img = {}; MOD.route = {}; MOD.screens = false; CO.locked = false; S.pm = { dist: 1, wind: 1, prec: 1 }; S.frozenUntil = 0; CO.blocked = new Set(); CO.mods = { wind: 1, dist: 1 }; try { closeMod(); } catch (e) { }
-  Net.close(); CO.on = false; CO.host = false; CO.players = []; CO.started = false; CO.plan = null;
+  Net.close(); CO.on = false; CO.host = false; CO.players = []; CO.started = false; CO.plan = null; modButtons();
   if (DIFFBK) { Object.assign(DIFF, DIFFBK); DIFFBK = null; syncDiff(); }
   S.coop = false; $('coop').classList.remove('show'); if (!quiet) { $('lobby').classList.remove('show'); } showCoView();
 }
@@ -2960,7 +3070,7 @@ function applyAdmx(m) {
     const out = [], num = (v, mx) => clamp(Math.round(+v || 0), 0, mx), tk = num(a.tokens, 1000000), lv = num(a.lv, 450), xp = num(a.xp, 1000000);
     if (tk) { SAVE.tokens += tk; out.push('⛁ ' + tk.toLocaleString()); } if (lv) { ownerLevels(lv); out.push(lv + ' Pass level' + (lv > 1 ? 's' : '')); } if (xp) { gainXP(xp); out.push(xp + ' Pass XP'); }
     if (a.plus && !SAVE.bp.plus) { const b = SAVE.bp; b.plus = true; for (let l = 1; l <= b.lv; l++) bpPlusGrant(l); b.plusLv = b.lv; out.push('Pass Plus'); }
-    if (a.item && ITEMS[a.item]) { SAVE.owned[a.item] = true; out.push(ITEMS[a.item].name); }
+    if (a.item && (ITEMS[a.item] || APPAREL_BY[a.item])) { SAVE.owned[a.item] = true; const ap = APPAREL_BY[a.item]; if (ap && !SAVE.wear[ap.slot]) SAVE.wear[ap.slot] = ap.id; out.push((ITEMS[a.item] || ap).name || ap.n); }
     const cr = a.course && COURSES.find(c => c.id === a.course); if (cr) { SAVE.courses[cr.id] = true; SAVE.bp.maps[cr.id] = true; out.push(cr.name + ' course'); }
     saveGame(); updateTok(); updatePassChip(); updateClubButtons(); refreshBuild(); toast('🎁 <b>The owner sent you a gift:</b> ' + escH(out.join(' · ') || 'nothing'), 8000);
   }
@@ -3025,9 +3135,10 @@ const lvBtn = (id, n) => `<button class="ib" data-m="lvl" data-id="${id}" data-n
 function giftBox(id) {
   const slots = {}; Object.values(ITEMS).forEach(it => { (slots[it.slot] = slots[it.slot] || []).push(it); });
   const items = Object.entries(slots).map(([sl, a]) => `<optgroup label="${escH(sl)}">${a.sort((x, y) => x.name.localeCompare(y.name)).map(it => `<option value="${escH(it.id)}">${escH(it.name)}</option>`).join('')}</optgroup>`).join('');
+  const aps = `<optgroup label="Apparel">${APPAREL.map(a => `<option value="${a.id}">${escH(a.n)}</option>`).join('')}</optgroup>`;
   const crs = COURSES.map(c => `<option value="${c.id}">${escH(c.name)}</option>`).join('');
   return `<div class="gbox"><div class="mline wrap"><input type="number" data-g="tokens" min="0" placeholder="⛁ Tokens"><input type="number" data-g="lv" min="0" max="450" placeholder="⭐ Pass levels"><input type="number" data-g="xp" min="0" placeholder="🎖 Pass XP"></div>
-  <div class="mline wrap"><select data-g="item"><option value="">🏌️ Club or gear…</option>${items}</select><select data-g="course"><option value="">🗺️ Course…</option>${crs}</select><label class="dvchk"><input type="checkbox" data-g="plus"> 👑 Pass Plus</label></div>
+  <div class="mline wrap"><select data-g="item"><option value="">🏌️ Club or gear…</option>${items}${aps}</select><select data-g="course"><option value="">🗺️ Course…</option>${crs}</select><label class="dvchk"><input type="checkbox" data-g="plus"> 👑 Pass Plus</label></div>
   <div class="mline"><button class="ib on" data-m="giftsend" data-id="${id}">🎁 Send gift${id === 'all' ? ' to everyone' : ''}</button></div></div>`;
 }
 function playerCard(p, i) {
@@ -3129,7 +3240,7 @@ function renderWatch() {
 }
 function openMod() { if (!isOwnerDev()) return; $('modp').classList.add('show'); renderMod(); }
 function closeMod() { $('modp').classList.remove('show'); }
-function modButtons() { const on = isOwnerDev() && CO.on; $('coModBtn').style.display = on ? '' : 'none'; $('coopMod').style.display = on ? '' : 'none'; }
+function modButtons() { const on = isOwnerDev() && CO.on; $('coModBtn').style.display = on ? '' : 'none'; $('coopMod').style.display = on ? '' : 'none'; $('btnMod').style.display = on ? '' : 'none'; $('coOwn').style.display = CO.on && !isOwnerDev() ? '' : 'none'; }
 
 function coopHTML(big) {
   const b = coBoard();
@@ -3138,7 +3249,7 @@ function coopHTML(big) {
 function renderCoop() { if (!CO.on || !S.coop) return; $('coopBody').innerHTML = coopHTML(); const l = $('coopLb'); if (l) l.innerHTML = coopHTML(); }
 $('mCoop').onclick = () => { ac(); $('lobby').classList.add('show'); const sel = $('coCourse'); sel.innerHTML = COURSES.filter(c => !courseLocked(c)).map(c => `<option value="${c.id}">${c.name}</option>`).join(''); sel.value = COURSES[S.course].id; $('coHoles').value = String([3, 6, 9, 18].includes(S.nHoles) ? S.nHoles : 9); $('coName').value = SET.name || ''; showCoView(); };
 $('coClose').onclick = () => { if (CO.on && !S.coop) coLeave(); $('lobby').classList.remove('show'); };
-$('coModBtn').onclick = openMod; $('modClose').onclick = closeMod; $('coopMod').onclick = openMod;
+$('btnMod').onclick = openMod; $('coOwn').onclick = () => Dev.open(); $('coModBtn').onclick = openMod; $('modClose').onclick = closeMod; $('coopMod').onclick = openMod;
 $('coHostBtn').onclick = coHost; $('coJoinBtn').onclick = coJoin; $('coGo').onclick = coGo; $('coLeave').onclick = () => coLeave();
 $('coName').oninput = () => { SET.name = $('coName').value; saveSet(); };
 $('coCode').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
@@ -3714,7 +3825,7 @@ $('rtgClose').onclick = () => $('rtg').classList.remove('show');
 rtgMenuLabel();
 
 
-window.__golf = { MOD, SHOTS, renderShots, applyShot, PH, finalCard, rtgNew, rtgSim, rtgFinish, rtgOpen, rtgRating, rtgOffers, rtgEndYear, rtgPro, rtgPlay, RTG_HS, RTG_COLLEGES, rtgRoster, rtgSeason, BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, get LK() { return LK; } };
+window.__golf = { HK, ITEMS, APPAREL, APPAREL_BY, apparelAttr, SAVE, MOD, SHOTS, renderShots, applyShot, PH, finalCard, rtgNew, rtgSim, rtgFinish, rtgOpen, rtgRating, rtgOffers, rtgEndYear, rtgPro, rtgPlay, RTG_HS, RTG_COLLEGES, rtgRoster, rtgSeason, BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, get LK() { return LK; } };
 })();
 
 
