@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b1511">
+<title>PLAYSPINGOLF · Owner HQ</title>
+<style>
+:root{--bg:#0b1511;--panel:#111f19;--panel2:#16281f;--line:rgba(255,255,255,.09);--txt:#eef5f0;--dim:#93a89b;--acc:#ffd23f;--g:#7ee081;--red:#ff6b6b;--blue:#6fb6ff;--r:16px}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;background:radial-gradient(1200px 600px at 80% -10%,rgba(126,224,129,.08),transparent),radial-gradient(900px 500px at -10% 110%,rgba(255,210,63,.06),transparent),var(--bg)}
+a{color:var(--acc)}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:#0c1813;border:1px solid var(--line);border-radius:11px;padding:9px 11px;width:100%;outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:rgba(255,210,63,.6)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);padding:0}
+input[type=range]{padding:0;accent-color:var(--acc)}
+label{display:block;font-size:12px;color:var(--dim);margin:0 0 5px;font-weight:600;letter-spacing:.02em}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:9px 14px;cursor:pointer;font-weight:600;white-space:nowrap;transition:transform .08s,background .15s}
+.btn:hover{background:#1d3428}.btn:active{transform:translateY(1px)}
+.btn.pri{background:var(--acc);color:#1b1500;border-color:transparent}.btn.pri:hover{background:#ffdc66}
+.btn.red{background:rgba(255,107,107,.14);color:#ffb3b3;border-color:rgba(255,107,107,.3)}
+.btn.sm{padding:5px 10px;font-size:13px;border-radius:9px}
+.btn:disabled{opacity:.5;cursor:default}
+/* layout */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.lbox{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.brand{font-weight:900;letter-spacing:.06em;font-size:22px}.brand span{color:var(--acc)}
+.lbox .brand{font-size:26px;margin-bottom:2px}.lbox p{color:var(--dim);margin:0 0 18px}
+.f{margin-bottom:13px}.chk{display:flex;gap:9px;align-items:center;color:var(--dim);font-size:13.5px;margin:4px 0 16px;cursor:pointer}
+.err{color:var(--red);font-size:13.5px;min-height:20px;margin-top:10px}
+#app{display:none;min-height:100vh}
+.side{position:fixed;inset:0 auto 0 0;width:236px;background:rgba(10,20,15,.85);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px;backdrop-filter:blur(8px)}
+.side .brand{padding:4px 10px 18px;font-size:18px}.side .brand small{display:block;font-size:11px;color:var(--dim);letter-spacing:.12em;font-weight:700;margin-top:2px}
+.nav{display:flex;gap:11px;align-items:center;padding:10px 12px;border-radius:12px;cursor:pointer;color:var(--dim);font-weight:600;border:0;background:none;text-align:left;width:100%}
+.nav:hover{background:rgba(255,255,255,.04);color:var(--txt)}.nav.on{background:rgba(255,210,63,.12);color:var(--acc)}
+.nav i{font-style:normal;width:22px;text-align:center}
+.side .grow{flex:1}.side .who{font-size:12px;color:var(--dim);padding:8px 12px;word-break:break-all}
+main{margin-left:236px;padding:26px 30px 60px;max-width:1240px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.top h1{font-size:24px;margin:0;flex:1}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card h2{font-size:15px;margin:0 0 4px;display:flex;align-items:center;gap:8px}.card .sub{color:var(--dim);font-size:13px;margin:0 0 14px}
+.stat{display:flex;flex-direction:column;gap:3px}.stat b{font-size:24px}.stat span{color:var(--dim);font-size:12.5px;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.pill.ok{background:rgba(126,224,129,.14);color:var(--g)}.pill.warn{background:rgba(255,210,63,.14);color:var(--acc)}.pill.bad{background:rgba(255,107,107,.14);color:var(--red)}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>.f{flex:1;min-width:130px;margin:0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.list{display:flex;flex-direction:column}.li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.li:first-child{border-top:0}
+.li .t{flex:1;min-width:0}.li .t b{display:block}.li .t small{color:var(--dim)}
+.empty{color:var(--dim);font-size:13.5px;padding:8px 0}
+.log .li{font-size:13.5px}.log time{color:var(--dim);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;background:#0c1813;border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px}.seg button{border:0;background:none;padding:6px 12px;border-radius:8px;cursor:pointer;color:var(--dim);font-weight:600}.seg button.on{background:var(--panel2);color:var(--txt)}
+.rangev{display:flex;align-items:center;gap:12px}.rangev output{font-weight:800;min-width:54px;text-align:right;font-variant-numeric:tabular-nums}
+.toggle{position:relative;width:46px;height:26px;flex:none}.toggle input{opacity:0;width:0;height:0}.toggle span{position:absolute;inset:0;background:#24372d;border-radius:99px;cursor:pointer;transition:.2s}.toggle span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}.toggle input:checked+span{background:var(--red)}.toggle input:checked+span:before{transform:translateX(20px)}
+.preview{margin-top:12px;border-radius:12px;padding:9px 13px;font-weight:600;font-size:14px;background:#16324f}.preview.event{background:linear-gradient(90deg,#5b2bb5,#c0397a)}.preview.warn{background:#7a4b00}
+.code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#0c1813;border:1px dashed rgba(255,210,63,.4);border-radius:10px;padding:10px;word-break:break-all;margin-top:10px}
+.note{font-size:12.5px;color:var(--dim);margin-top:10px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:#1f3a2c;border:1px solid var(--line);padding:11px 18px;border-radius:13px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}#toast.bad{background:#4a1f22}
+.view{display:none}.view.on{display:block;animation:fade .2s}@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+.hint{background:rgba(111,182,255,.08);border:1px solid rgba(111,182,255,.25);border-radius:12px;padding:11px 14px;font-size:13.5px;color:#cfe6ff;margin-bottom:16px}
+@media(max-width:900px){
+  .side{position:sticky;top:0;inset:auto;width:auto;flex-direction:row;overflow-x:auto;padding:8px 10px;z-index:10;border-right:0;border-bottom:1px solid var(--line)}
+  .side .brand,.side .grow,.side .who{display:none}.nav{width:auto;flex:none;padding:8px 11px}.nav span{font-size:13.5px}
+  main{margin:0;padding:18px 14px 50px}.g2,.g3{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div id="login"><form class="lbox" id="lform" autocomplete="off">
+  <div class="brand">PLAYSPIN<span>GOLF</span></div><p>Owner HQ. Only the owner key opens this page.</p>
+  <div class="f"><label for="lk">Owner key</label><input id="lk" type="password" required autocomplete="current-password"></div>
+  <div class="f"><label for="lu">Your Player ID</label><input id="lu" placeholder="p… (from the game's Pro Shop → Store tab)" autocomplete="off" spellcheck="false"></div>
+  <label class="chk"><input type="checkbox" id="lr"> Remember me on this device</label>
+  <button class="btn pri" style="width:100%;padding:12px" id="lgo">Unlock</button>
+  <div class="err" id="lerr" role="alert"></div>
+</form></div>
+
+<div id="app">
+  <nav class="side">
+    <div class="brand">PLAYSPIN<span>GOLF</span><small>OWNER HQ</small></div>
+    <button class="nav on" data-v="dash"><i>📊</i><span>Dashboard</span></button>
+    <button class="nav" data-v="live"><i>📣</i><span>Live controls</span></button>
+    <button class="nav" data-v="players"><i>🎁</i><span>Players &amp; gifts</span></button>
+    <button class="nav" data-v="bans"><i>⛔</i><span>Bans</span></button>
+    <button class="nav" data-v="rooms"><i>🛡</i><span>Party controls</span></button>
+    <button class="nav" data-v="log"><i>🧾</i><span>Activity log</span></button>
+    <div class="grow"></div>
+    <div class="who" id="who"></div>
+    <button class="nav" id="lout"><i>🚪</i><span>Lock</span></button>
+  </nav>
+  <main>
+    <!-- DASHBOARD -->
+    <section class="view on" id="v-dash">
+      <div class="top"><h1>Dashboard</h1><button class="btn sm" data-refresh>↻ Refresh</button><a class="btn sm" href="/" target="_blank" rel="noopener">Open the game ↗</a></div>
+      <div class="grid g4" id="stats"></div>
+      <div class="grid g2" style="margin-top:16px">
+        <div class="card"><h2>📣 What players see right now</h2><p class="sub">Live settings every game loads within 5 minutes.</p><div class="list" id="nowList"></div></div>
+        <div class="card log"><h2>🧾 Recent activity</h2><p class="sub">The last things done from this page.</p><div class="list" id="logShort"></div></div>
+      </div>
+    </section>
+
+    <!-- LIVE -->
+    <section class="view" id="v-live">
+      <div class="top"><h1>Live controls</h1><button class="btn sm" data-refresh>↻ Refresh</button></div>
+      <div class="hint">Changes reach every open game within 5 minutes, and instantly for anyone who opens the game.</div>
+      <div class="grid g2">
+        <div class="card"><h2>📣 Announcement banner</h2><p class="sub">A banner across the top of everyone's screen.</p>
+          <div class="f"><label for="anT">Message</label><textarea id="anT" rows="2" maxlength="200" placeholder="Double tokens all weekend!"></textarea></div>
+          <div class="row"><div class="f"><label>Style</label><div class="seg" id="anK"><button data-k="info" class="on">📣 Info</button><button data-k="event">🎉 Event</button><button data-k="warn">⚠️ Warning</button></div></div>
+            <div class="f" style="max-width:170px"><label for="anM">Ends after</label><select id="anM"><option value="0">Never</option><option value="60">1 hour</option><option value="360">6 hours</option><option value="1440">1 day</option><option value="4320">3 days</option><option value="10080">1 week</option></select></div></div>
+          <div class="preview" id="anP">📣 Your message</div>
+          <div class="actions"><button class="btn pri" id="anGo">Post banner</button><button class="btn red" id="anX">Remove banner</button></div></div>
+
+        <div class="card"><h2>⚡ Events</h2><p class="sub">Token boosts and Pro Shop sales.</p>
+          <div class="f"><label for="tmR">Token multiplier (everything players earn)</label><div class="rangev"><input type="range" id="tmR" min="0.5" max="5" step="0.25" value="1"><output id="tmO">x1</output></div></div>
+          <div class="f"><label for="slR">Pro Shop sale (clubs, apparel, courses)</label><div class="rangev"><input type="range" id="slR" min="0" max="90" step="5" value="0"><output id="slO">0%</output></div></div>
+          <div class="actions"><button class="btn pri" id="evGo">Save events</button><button class="btn" id="evX">Reset to normal</button></div>
+          <p class="note">Real-money token packs are never discounted here; change those in Stripe.</p></div>
+
+        <div class="card"><h2>🚀 Push the new version</h2><p class="sub">After you upload a new build, press this. Everyone who has the game open gets a "new version, tap to refresh" banner, so nobody keeps playing an old copy.</p>
+          <div class="actions"><button class="btn pri" id="puGo">Push update to everyone</button></div><p class="note" id="puNow"></p></div>
+
+        <div class="card"><h2>💬 Main menu message</h2><p class="sub">Replaces "Pick a mode and a course, then tee it up."</p>
+          <div class="f"><input id="mdT" maxlength="120" placeholder="Season 2 is live, try Sawgrass Stadium!"></div>
+          <div class="actions"><button class="btn pri" id="mdGo">Save</button><button class="btn" id="mdX">Use default</button></div></div>
+
+        <div class="card"><h2>🛠 Maintenance mode</h2><p class="sub">Blocks the game with a "back soon" screen. You (the owner) can still play.</p>
+          <div class="row" style="align-items:center"><label class="toggle"><input type="checkbox" id="mtOn"><span></span></label><div class="f"><input id="mtT" maxlength="200" placeholder="Updating the game, back in 10 minutes."></div></div>
+          <div class="actions"><button class="btn pri" id="mtGo">Save</button></div></div>
+
+        <div class="card" style="grid-column:1/-1"><h2>🎉 Gift for everyone</h2><p class="sub">Every player gets this once, the next time they open the game.</p>
+          <div id="gfAll"></div>
+          <div class="row" style="margin-top:12px"><div class="f" style="max-width:220px"><label for="gaM">Claimable for</label><select id="gaM"><option value="0">Until removed</option><option value="1440">1 day</option><option value="4320">3 days</option><option value="10080">1 week</option><option value="43200">30 days</option></select></div></div>
+          <div class="actions"><button class="btn pri" id="gaGo">Send to everyone</button><button class="btn red" id="gaX">Stop this gift</button></div>
+          <p class="note" id="gaNow"></p></div>
+      </div>
+    </section>
+
+    <!-- PLAYERS -->
+    <section class="view" id="v-players">
+      <div class="top"><h1>Players &amp; gifts</h1></div>
+      <div class="hint">Players find their Player ID in the game under Pro Shop → Store. Gifts sent here wait in their inbox (up to 60 days) and arrive the next time they open the game, even if they're offline now.</div>
+      <div class="grid g2">
+        <div class="card"><h2>🎁 Send a gift</h2><p class="sub">To one player by Player ID.</p>
+          <div class="f"><label for="pu">Player ID</label><input id="pu" placeholder="p…" spellcheck="false"></div>
+          <div id="gfOne"></div>
+          <div class="actions"><button class="btn pri" id="pgGo">Send to inbox</button><button class="btn" id="pcGo">Make gift link instead</button></div>
+          <div id="pcOut"></div></div>
+        <div class="card"><h2>📬 Waiting in their inbox</h2><p class="sub">Gifts this player hasn't opened the game to collect yet.</p>
+          <div class="actions" style="margin:0 0 10px"><button class="btn sm" id="plGo">Look up Player ID</button></div>
+          <div class="list" id="inList"><div class="empty">Enter a Player ID and press Look up.</div></div></div>
+      </div>
+    </section>
+
+    <!-- BANS -->
+    <section class="view" id="v-bans">
+      <div class="top"><h1>Bans</h1><button class="btn sm" id="bnRef">↻ Refresh</button></div>
+      <div class="grid g2">
+        <div class="card"><h2>⛔ Ban a device</h2><p class="sub">Banned devices can't join any party. Device IDs show in the in-game Control Center next to each player.</p>
+          <div class="f"><label for="bd">Device ID</label><input id="bd" spellcheck="false" placeholder="6 to 24 letters/numbers"></div>
+          <div class="row"><div class="f"><label for="bn">Name (for your notes)</label><input id="bn" maxlength="20"></div><div class="f"><label for="bw">Reason</label><input id="bw" maxlength="80"></div></div>
+          <div class="actions"><button class="btn red" id="bGo">Ban</button></div></div>
+        <div class="card"><h2>📋 Banned list</h2><p class="sub" id="bCount"></p><div class="list" id="bList"></div></div>
+      </div>
+    </section>
+
+    <!-- ROOMS -->
+    <section class="view" id="v-rooms">
+      <div class="top"><h1>Party controls</h1></div>
+      <div class="card"><h2>🛡 Live party moderation happens inside the game</h2>
+        <p class="sub">Parties connect players' devices directly to each other, so live controls (watching screens, kick, freeze, teleport, level-ups, per-player settings) run from inside a party.</p>
+        <ol style="margin:0 0 14px;padding-left:20px;color:var(--dim);line-height:1.8">
+          <li>Open the game and join or host a party with <b>Play with friends</b>.</li>
+          <li>If you're not unlocked there yet, tap <b>🔑 Owner login</b> in the party lobby and enter your owner key ("Stay unlocked on this device" is on by default).</li>
+          <li>Tap <b>🛡 Mod</b> in the top bar (or <b>🛡 Owner console</b> in the lobby) to open the Owner Control Center.</li>
+        </ol>
+        <div class="actions"><a class="btn pri" href="/" target="_blank" rel="noopener">Open the game ↗</a></div>
+        <p class="note">Everything on the other tabs here (banners, events, gifts, bans) works for every player, in a party or not.</p></div>
+    </section>
+
+    <!-- LOG -->
+    <section class="view" id="v-log">
+      <div class="top"><h1>Activity log</h1><button class="btn sm" data-refresh>↻ Refresh</button></div>
+      <div class="card log"><div class="list" id="logFull"></div></div>
+    </section>
+  </main>
+</div>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+const CAT = {"clubs": [["DR:pro", "Pro Series Driver", "DR"], ["DR:long", "Rocket Driver", "DR"], ["DR:spin", "Spin Doctor Driver", "DR"], ["DR:forg", "Forgiver Driver", "DR"], ["DR:leg", "Legend Driver", "DR"], ["3W:pro", "Pro Series 3 Wood", "3W"], ["3W:long", "Rocket 3 Wood", "3W"], ["3W:spin", "Spin Doctor 3 Wood", "3W"], ["3W:forg", "Forgiver 3 Wood", "3W"], ["3W:leg", "Legend 3 Wood", "3W"], ["5I:pro", "Pro Series 5 Iron", "5I"], ["5I:long", "Rocket 5 Iron", "5I"], ["5I:spin", "Spin Doctor 5 Iron", "5I"], ["5I:forg", "Forgiver 5 Iron", "5I"], ["5I:leg", "Legend 5 Iron", "5I"], ["7I:pro", "Pro Series 7 Iron", "7I"], ["7I:long", "Rocket 7 Iron", "7I"], ["7I:spin", "Spin Doctor 7 Iron", "7I"], ["7I:forg", "Forgiver 7 Iron", "7I"], ["7I:leg", "Legend 7 Iron", "7I"], ["9I:pro", "Pro Series 9 Iron", "9I"], ["9I:long", "Rocket 9 Iron", "9I"], ["9I:spin", "Spin Doctor 9 Iron", "9I"], ["9I:forg", "Forgiver 9 Iron", "9I"], ["9I:leg", "Legend 9 Iron", "9I"], ["PW:pro", "Pro Series P Wedge", "PW"], ["PW:long", "Rocket P Wedge", "PW"], ["PW:spin", "Spin Doctor P Wedge", "PW"], ["PW:forg", "Forgiver P Wedge", "PW"], ["PW:leg", "Legend P Wedge", "PW"], ["SW:pro", "Pro Series S Wedge", "SW"], ["SW:long", "Rocket S Wedge", "SW"], ["SW:spin", "Spin Doctor S Wedge", "SW"], ["SW:forg", "Forgiver S Wedge", "SW"], ["SW:leg", "Legend S Wedge", "SW"], ["PT:blade", "Blade Putter", "PT"], ["PT:mallet", "Mallet Putter", "PT"], ["PT:leg", "Legend Putter", "PT"], ["DR:aw1", "Aerowing Vortex 35 Core Driver", "DR"], ["DR:aw2", "Aerowing Vortex 35 Tour Driver", "DR"], ["DR:aw3", "Aerowing Vortex 35 Elite Driver", "DR"], ["3W:aw1", "Aerowing Vortex 35 Core 3 Wood", "3W"], ["3W:aw2", "Aerowing Vortex 35 Tour 3 Wood", "3W"], ["3W:aw3", "Aerowing Vortex 35 Elite 3 Wood", "3W"], ["DR:rt1", "Rattler Venom Core Driver", "DR"], ["DR:rt2", "Rattler Venom Tour Driver", "DR"], ["DR:rt3", "Rattler Venom Elite Driver", "DR"], ["3W:rt1", "Rattler Venom Core 3 Wood", "3W"], ["3W:rt2", "Rattler Venom Tour 3 Wood", "3W"], ["3W:rt3", "Rattler Venom Elite 3 Wood", "3W"], ["5I:rt1", "Rattler Venom Core 5 Iron", "5I"], ["5I:rt2", "Rattler Venom Tour 5 Iron", "5I"], ["5I:rt3", "Rattler Venom Elite 5 Iron", "5I"], ["7I:rt1", "Rattler Venom Core 7 Iron", "7I"], ["7I:rt2", "Rattler Venom Tour 7 Iron", "7I"], ["7I:rt3", "Rattler Venom Elite 7 Iron", "7I"], ["9I:rt1", "Rattler Venom Core 9 Iron", "9I"], ["9I:rt2", "Rattler Venom Tour 9 Iron", "9I"], ["9I:rt3", "Rattler Venom Elite 9 Iron", "9I"], ["PW:rt1", "Rattler Venom Core P Wedge", "PW"], ["PW:rt2", "Rattler Venom Tour P Wedge", "PW"], ["PW:rt3", "Rattler Venom Elite P Wedge", "PW"], ["5I:vr1", "Veritas Tour Forged Core 5 Iron", "5I"], ["5I:vr2", "Veritas Tour Forged Tour 5 Iron", "5I"], ["5I:vr3", "Veritas Tour Forged Elite 5 Iron", "5I"], ["7I:vr1", "Veritas Tour Forged Core 7 Iron", "7I"], ["7I:vr2", "Veritas Tour Forged Tour 7 Iron", "7I"], ["7I:vr3", "Veritas Tour Forged Elite 7 Iron", "7I"], ["9I:vr1", "Veritas Tour Forged Core 9 Iron", "9I"], ["9I:vr2", "Veritas Tour Forged Tour 9 Iron", "9I"], ["9I:vr3", "Veritas Tour Forged Elite 9 Iron", "9I"], ["PW:vr1", "Veritas Tour Forged Core P Wedge", "PW"], ["PW:vr2", "Veritas Tour Forged Tour P Wedge", "PW"], ["PW:vr3", "Veritas Tour Forged Elite P Wedge", "PW"], ["SW:vr1", "Veritas Tour Forged Core S Wedge", "SW"], ["SW:vr2", "Veritas Tour Forged Tour S Wedge", "SW"], ["SW:vr3", "Veritas Tour Forged Elite S Wedge", "SW"], ["DR:of1", "Obsidian Forge Black Label Core Driver", "DR"], ["DR:of2", "Obsidian Forge Black Label Tour Driver", "DR"], ["DR:of3", "Obsidian Forge Black Label Elite Driver", "DR"], ["5I:of1", "Obsidian Forge Black Label Core 5 Iron", "5I"], ["5I:of2", "Obsidian Forge Black Label Tour 5 Iron", "5I"], ["5I:of3", "Obsidian Forge Black Label Elite 5 Iron", "5I"], ["7I:of1", "Obsidian Forge Black Label Core 7 Iron", "7I"], ["7I:of2", "Obsidian Forge Black Label Tour 7 Iron", "7I"], ["7I:of3", "Obsidian Forge Black Label Elite 7 Iron", "7I"], ["9I:of1", "Obsidian Forge Black Label Core 9 Iron", "9I"], ["9I:of2", "Obsidian Forge Black Label Tour 9 Iron", "9I"], ["9I:of3", "Obsidian Forge Black Label Elite 9 Iron", "9I"], ["PW:of1", "Obsidian Forge Black Label Core P Wedge", "PW"], ["PW:of2", "Obsidian Forge Black Label Tour P Wedge", "PW"], ["PW:of3", "Obsidian Forge Black Label Elite P Wedge", "PW"], ["SW:of1", "Obsidian Forge Black Label Core S Wedge", "SW"], ["SW:of2", "Obsidian Forge Black Label Tour S Wedge", "SW"], ["SW:of3", "Obsidian Forge Black Label Elite S Wedge", "SW"], ["SW:ql1", "Quantum Lab Mirage Core S Wedge", "SW"], ["SW:ql2", "Quantum Lab Mirage Tour S Wedge", "SW"], ["SW:ql3", "Quantum Lab Mirage Elite S Wedge", "SW"], ["PT:ql1", "Quantum Lab Mirage Core Putter", "PT"], ["PT:ql2", "Quantum Lab Mirage Tour Putter", "PT"], ["PT:ql3", "Quantum Lab Mirage Elite Putter", "PT"], ["PT:sa1", "Saturn Ring Core Putter", "PT"], ["PT:sa2", "Saturn Ring Tour Putter", "PT"], ["PT:sa3", "Saturn Ring Elite Putter", "PT"], ["DR:zn1", "Zenith Skyline X Core Driver", "DR"], ["DR:zn2", "Zenith Skyline X Tour Driver", "DR"], ["DR:zn3", "Zenith Skyline X Elite Driver", "DR"], ["3W:zn1", "Zenith Skyline X Core 3 Wood", "3W"], ["3W:zn2", "Zenith Skyline X Tour 3 Wood", "3W"], ["3W:zn3", "Zenith Skyline X Elite 3 Wood", "3W"], ["5I:ib1", "Ironbark Heritage Core 5 Iron", "5I"], ["5I:ib2", "Ironbark Heritage Tour 5 Iron", "5I"], ["5I:ib3", "Ironbark Heritage Elite 5 Iron", "5I"], ["7I:ib1", "Ironbark Heritage Core 7 Iron", "7I"], ["7I:ib2", "Ironbark Heritage Tour 7 Iron", "7I"], ["7I:ib3", "Ironbark Heritage Elite 7 Iron", "7I"], ["9I:ib1", "Ironbark Heritage Core 9 Iron", "9I"], ["9I:ib2", "Ironbark Heritage Tour 9 Iron", "9I"], ["9I:ib3", "Ironbark Heritage Elite 9 Iron", "9I"], ["PW:ib1", "Ironbark Heritage Core P Wedge", "PW"], ["PW:ib2", "Ironbark Heritage Tour P Wedge", "PW"], ["PW:ib3", "Ironbark Heritage Elite P Wedge", "PW"], ["DR:hx1", "Helix Torque Core Driver", "DR"], ["DR:hx2", "Helix Torque Tour Driver", "DR"], ["DR:hx3", "Helix Torque Elite Driver", "DR"], ["3W:hx1", "Helix Torque Core 3 Wood", "3W"], ["3W:hx2", "Helix Torque Tour 3 Wood", "3W"], ["3W:hx3", "Helix Torque Elite 3 Wood", "3W"], ["5I:hx1", "Helix Torque Core 5 Iron", "5I"], ["5I:hx2", "Helix Torque Tour 5 Iron", "5I"], ["5I:hx3", "Helix Torque Elite 5 Iron", "5I"], ["7I:hx1", "Helix Torque Core 7 Iron", "7I"], ["7I:hx2", "Helix Torque Tour 7 Iron", "7I"], ["7I:hx3", "Helix Torque Elite 7 Iron", "7I"], ["PW:cs1", "Cascade Flow Core P Wedge", "PW"], ["PW:cs2", "Cascade Flow Tour P Wedge", "PW"], ["PW:cs3", "Cascade Flow Elite P Wedge", "PW"], ["SW:cs1", "Cascade Flow Core S Wedge", "SW"], ["SW:cs2", "Cascade Flow Tour S Wedge", "SW"], ["SW:cs3", "Cascade Flow Elite S Wedge", "SW"], ["PT:cs1", "Cascade Flow Core Putter", "PT"], ["PT:cs2", "Cascade Flow Tour Putter", "PT"], ["PT:cs3", "Cascade Flow Elite Putter", "PT"], ["DR:storm", "Stormcaller Driver", "DR"], ["SW:viper", "Viper Sand Wedge", "SW"], ["PT:aurora", "Aurora Putter", "PT"], ["3W:comet", "Comet 3 Wood", "3W"], ["5I:phx", "Phoenix 5 Iron", "5I"], ["7I:phx", "Phoenix 7 Iron", "7I"], ["9I:phx", "Phoenix 9 Iron", "9I"], ["PW:phx", "Phoenix P Wedge", "PW"], ["DR:ace", "Ace Driver", "DR"], ["DR:awp36", "Aerowing Prototype Driver", "DR"], ["5I:vrp42", "Veritas Prototype 5 Iron", "5I"], ["PT:qlp48", "Quantum Lab Prototype Putter", "PT"], ["3W:awp54", "Aerowing Tour Edition 3 Wood", "3W"], ["SW:vrp60", "Veritas Tour Edition S Wedge", "SW"], ["PT:qlp66", "Quantum Lab Tour Edition Putter", "PT"], ["DR:awp72", "Aerowing Tour Edition Driver", "DR"], ["9I:vrp78", "Veritas Limited 9 Iron", "9I"], ["SW:qlp84", "Quantum Lab Limited S Wedge", "SW"], ["3W:awp90", "Aerowing Limited 3 Wood", "3W"], ["5I:vrp96", "Veritas Championship 5 Iron", "5I"], ["PT:qlp102", "Quantum Lab Championship Putter", "PT"], ["DR:awp108", "Aerowing Championship Driver", "DR"], ["7I:vrp114", "Veritas Championship 7 Iron", "7I"], ["SW:qlp120", "Quantum Lab Signature S Wedge", "SW"], ["3W:awp126", "Aerowing Signature 3 Wood", "3W"], ["7I:vrp132", "Veritas Signature 7 Iron", "7I"], ["PT:qlp138", "Quantum Lab Signature Putter", "PT"], ["DR:awp144", "Aerowing Heritage Driver", "DR"], ["SW:vrp150", "Veritas Heritage S Wedge", "SW"], ["SW:qlp156", "Quantum Lab Heritage S Wedge", "SW"], ["3W:awp162", "Aerowing Apex 3 Wood", "3W"], ["PW:vrp168", "Veritas Apex P Wedge", "PW"], ["PT:qlp174", "Quantum Lab Apex Putter", "PT"], ["DR:awp180", "Aerowing Apex Driver", "DR"], ["5I:vrp186", "Veritas Mythic 5 Iron", "5I"], ["PT:qlp192", "Quantum Lab Mythic Putter", "PT"], ["3W:awp198", "Aerowing Mythic 3 Wood", "3W"], ["SW:vrp204", "Veritas Mythic S Wedge", "SW"], ["PT:qlp210", "Quantum Lab Eternal Putter", "PT"], ["DR:awp216", "Aerowing Eternal Driver", "DR"], ["9I:vrp222", "Veritas Eternal 9 Iron", "9I"], ["SW:qlp228", "Quantum Lab Celestial S Wedge", "SW"], ["3W:awp234", "Aerowing Celestial 3 Wood", "3W"], ["SW:vrp240", "Veritas Celestial S Wedge", "SW"], ["PT:qlp246", "Quantum Lab Celestial Putter", "PT"], ["DR:awp252", "Aerowing Cosmic Driver", "DR"], ["7I:vrp258", "Veritas Cosmic 7 Iron", "7I"], ["SW:qlp264", "Quantum Lab Cosmic S Wedge", "SW"], ["3W:awp270", "Aerowing Cosmic 3 Wood", "3W"], ["5I:vrp276", "Veritas Infinity 5 Iron", "5I"], ["PT:qlp282", "Quantum Lab Infinity Putter", "PT"], ["DR:awp288", "Aerowing Infinity Driver", "DR"], ["PW:vrp294", "Veritas Legend P Wedge", "PW"], ["SW:qlp300", "Quantum Lab Legend S Wedge", "SW"], ["3W:awp306", "Aerowing Legend 3 Wood", "3W"], ["PW:vrp312", "Veritas Legend P Wedge", "PW"], ["PT:qlp318", "Quantum Lab Immortal Putter", "PT"], ["DR:awp324", "Aerowing Immortal Driver", "DR"], ["5I:vrp330", "Veritas Immortal 5 Iron", "5I"], ["PT:qlp336", "Quantum Lab Immortal Putter", "PT"], ["3W:awp342", "Aerowing Ascended 3 Wood", "3W"], ["SW:vrp348", "Veritas Ascended S Wedge", "SW"], ["PT:qlp354", "Quantum Lab Ascended Putter", "PT"], ["DR:awp360", "Aerowing Divine Driver", "DR"], ["9I:vrp366", "Veritas Divine 9 Iron", "9I"], ["SW:qlp372", "Quantum Lab Divine S Wedge", "SW"], ["3W:awp378", "Aerowing Divine 3 Wood", "3W"], ["PW:vrp384", "Veritas Supreme P Wedge", "PW"], ["PT:qlp390", "Quantum Lab Supreme Putter", "PT"], ["DR:awp396", "Aerowing Supreme Driver", "DR"], ["7I:vrp402", "Veritas Supreme 7 Iron", "7I"], ["SW:qlp408", "Quantum Lab Supreme S Wedge", "SW"], ["3W:awp414", "Aerowing Supreme 3 Wood", "3W"], ["SW:vrp420", "Veritas Supreme S Wedge", "SW"], ["PT:qlp426", "Quantum Lab Supreme Putter", "PT"], ["DR:awp432", "Aerowing Supreme Driver", "DR"], ["9I:vrp438", "Veritas Supreme 9 Iron", "9I"], ["SW:qlp444", "Quantum Lab Supreme S Wedge", "SW"], ["DR:omega", "Omega Driver", "DR"], ["DR:myth", "Mythic Driver", "DR"], ["DR:eternal", "Eternal Driver", "DR"], ["7I:ember", "Ember 7 Iron", "7I"], ["9I:ember", "Ember 9 Iron", "9I"], ["PW:ember", "Ember P Wedge", "PW"], ["SW:ember", "Ember S Wedge", "SW"], ["5I:ember", "Ember 5 Iron", "5I"], ["PT:royal", "Royal Putter", "PT"], ["3W:nova", "Nova 3 Wood", "3W"], ["DR:eclipse", "Eclipse Driver", "DR"], ["DR:crown", "Crown Driver", "DR"], ["SW:ofp33x", "Obsidian Forge Prototype S Wedge", "SW"], ["PT:sap39x", "Saturn Prototype Putter", "PT"], ["PW:rtp45x", "Rattler Prototype P Wedge", "PW"], ["9I:ofp51x", "Obsidian Forge Prototype 9 Iron", "9I"], ["PT:sap57x", "Saturn Tour Edition Putter", "PT"], ["5I:rtp63x", "Rattler Tour Edition 5 Iron", "5I"], ["5I:ofp69x", "Obsidian Forge Tour Edition 5 Iron", "5I"], ["PT:sap75x", "Saturn Limited Putter", "PT"], ["7I:rtp81x", "Rattler Limited 7 Iron", "7I"], ["7I:ofp87x", "Obsidian Forge Limited 7 Iron", "7I"], ["PT:sap93x", "Saturn Limited Putter", "PT"], ["9I:rtp99x", "Rattler Championship 9 Iron", "9I"], ["DR:ofp105x", "Obsidian Forge Championship Driver", "DR"], ["PT:sap111x", "Saturn Championship Putter", "PT"], ["7I:rtp117x", "Rattler Championship 7 Iron", "7I"], ["PW:ofp123x", "Obsidian Forge Signature P Wedge", "PW"], ["PT:sap129x", "Saturn Signature Putter", "PT"], ["7I:rtp135x", "Rattler Signature 7 Iron", "7I"], ["PW:ofp141x", "Obsidian Forge Heritage P Wedge", "PW"], ["PT:sap147x", "Saturn Heritage Putter", "PT"], ["DR:rtp153x", "Rattler Heritage Driver", "DR"], ["5I:ofp159x", "Obsidian Forge Heritage 5 Iron", "5I"], ["PT:sap165x", "Saturn Apex Putter", "PT"], ["3W:rtp171x", "Rattler Apex 3 Wood", "3W"], ["SW:ofp177x", "Obsidian Forge Apex S Wedge", "SW"], ["PT:sap183x", "Saturn Apex Putter", "PT"], ["PW:rtp189x", "Rattler Mythic P Wedge", "PW"], ["9I:ofp195x", "Obsidian Forge Mythic 9 Iron", "9I"], ["PT:sap201x", "Saturn Mythic Putter", "PT"], ["5I:rtp207x", "Rattler Eternal 5 Iron", "5I"], ["5I:ofp213x", "Obsidian Forge Eternal 5 Iron", "5I"], ["PT:sap219x", "Saturn Eternal Putter", "PT"], ["7I:rtp225x", "Rattler Eternal 7 Iron", "7I"], ["7I:ofp231x", "Obsidian Forge Celestial 7 Iron", "7I"], ["PT:sap237x", "Saturn Celestial Putter", "PT"], ["9I:rtp243x", "Rattler Celestial 9 Iron", "9I"], ["DR:ofp249x", "Obsidian Forge Celestial Driver", "DR"], ["PT:sap255x", "Saturn Cosmic Putter", "PT"], ["7I:rtp261x", "Rattler Cosmic 7 Iron", "7I"], ["PW:ofp267x", "Obsidian Forge Cosmic P Wedge", "PW"], ["PT:sap273x", "Saturn Infinity Putter", "PT"], ["7I:rtp279x", "Rattler Infinity 7 Iron", "7I"], ["PW:ofp285x", "Obsidian Forge Infinity P Wedge", "PW"], ["PT:sap291x", "Saturn Infinity Putter", "PT"], ["DR:rtp297x", "Rattler Legend Driver", "DR"], ["5I:ofp303x", "Obsidian Forge Legend 5 Iron", "5I"], ["PT:sap309x", "Saturn Legend Putter", "PT"], ["3W:rtp315x", "Rattler Legend 3 Wood", "3W"], ["SW:ofp321x", "Obsidian Forge Immortal S Wedge", "SW"], ["PT:sap327x", "Saturn Immortal Putter", "PT"], ["PW:rtp333x", "Rattler Immortal P Wedge", "PW"], ["9I:ofp339x", "Obsidian Forge Ascended 9 Iron", "9I"], ["PT:sap345x", "Saturn Ascended Putter", "PT"], ["5I:rtp351x", "Rattler Ascended 5 Iron", "5I"], ["5I:ofp357x", "Obsidian Forge Ascended 5 Iron", "5I"], ["PT:sap363x", "Saturn Divine Putter", "PT"], ["7I:rtp369x", "Rattler Divine 7 Iron", "7I"], ["7I:ofp375x", "Obsidian Forge Divine 7 Iron", "7I"], ["PT:sap381x", "Saturn Divine Putter", "PT"], ["9I:rtp387x", "Rattler Supreme 9 Iron", "9I"], ["DR:ofp393x", "Obsidian Forge Supreme Driver", "DR"], ["PT:sap399x", "Saturn Supreme Putter", "PT"], ["7I:rtp405x", "Rattler Supreme 7 Iron", "7I"], ["PW:ofp411x", "Obsidian Forge Supreme P Wedge", "PW"], ["PT:sap417x", "Saturn Supreme Putter", "PT"], ["7I:rtp423x", "Rattler Supreme 7 Iron", "7I"], ["PW:ofp429x", "Obsidian Forge Supreme P Wedge", "PW"], ["PT:sap435x", "Saturn Supreme Putter", "PT"], ["DR:rtp441x", "Rattler Supreme Driver", "DR"], ["5I:ofp447x", "Obsidian Forge Supreme 5 Iron", "5I"], ["DR:zenith", "Zenith Driver", "DR"], ["DR:infinity", "Infinity Driver", "DR"]], "apparel": [["ap:hat1", "Peter Millar Tour Cap \u00b7 Navy", "hat"], ["ap:hat2", "Peter Millar Featherweight Visor \u00b7 White", "hat"], ["ap:hat3", "Peter Millar Crown Bucket Hat \u00b7 Sage", "hat"], ["ap:polo1", "Peter Millar Crown Sport Polo \u00b7 Navy", "polo"], ["ap:polo2", "Peter Millar Crown Sport Polo \u00b7 Cardinal", "polo"], ["ap:polo3", "Peter Millar Perth Stripe Polo \u00b7 Fairway", "polo"], ["ap:polo4", "Peter Millar Tour-Fit Quarter-Zip \u00b7 Charcoal", "polo"], ["ap:pants1", "Peter Millar Performance Trouser \u00b7 Khaki", "pants"], ["ap:pants2", "Peter Millar Performance Trouser \u00b7 Navy", "pants"], ["ap:pants3", "Peter Millar Tour Short \u00b7 Stone", "pants"], ["ap:shoes1", "Peter Millar Cruiser Spikeless \u00b7 White", "shoes"], ["ap:shoes2", "Peter Millar Tour Saddle \u00b7 Tan", "shoes"], ["ap:glove1", "Peter Millar Cabretta Glove \u00b7 White", "glove"], ["ap:glove2", "Peter Millar Tour Glove \u00b7 Black", "glove"]], "courses": [["meadow", "Meadow Links"], ["mesa", "Desert Mesa"], ["cliffs", "Seaside Cliffs"], ["alpine", "Alpine Pines"], ["autumn", "Autumn Ridge"], ["augusta", "Magnolia National"], ["eastlake", "East Lake Classic"], ["pebble", "Pebble Cliffs Links"], ["sawgrass", "Sawgrass Stadium"], ["standrews", "Old Links Open"], ["sakura", "Sakura Gardens"], ["obsidian", "Obsidian Isle"], ["palm", "Palm Resort"], ["moor", "Highland Moor"], ["redwood", "Redwood Hollow"], ["fjord", "Aurora Fjords"]]};
+const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const A = { key: '', owner: '', data: null };
+let tT = 0; function toast(m, bad) { const t = $('toast'); t.textContent = m; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(tT); tT = setTimeout(() => t.className = '', 3200); }
+const ago = t => { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + 'm ago' : s < 86400 ? Math.floor(s / 3600) + 'h ago' : Math.floor(s / 86400) + 'd ago'; };
+const left = t => { if (!t) return 'no end date'; const m = (t - Date.now()) / 60000; return m <= 0 ? 'ended' : m < 60 ? Math.ceil(m) + ' min left' : m < 1440 ? Math.round(m / 60) + 'h left' : Math.round(m / 1440) + ' days left'; };
+async function api(act, body) {
+  const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: A.key, owner: A.owner, act, ...(body || {}) }) });
+  let j = {}; try { j = await r.json(); } catch (e) { }
+  if (!r.ok || j.error) throw new Error(j.error || ('Server error ' + r.status)); return j;
+}
+const busy = async (btn, fn) => { if (btn) btn.disabled = true; try { await fn(); } catch (e) { toast('⚠ ' + e.message, true); } finally { if (btn) btn.disabled = false; } };
+
+// ---- gift form (shared) ----
+function giftForm(host, pre) {
+  const grp = (rows) => { const o = {}; rows.forEach(([id, n, sl]) => (o[sl] = o[sl] || []).push([id, n])); return Object.entries(o).map(([sl, a]) => `<optgroup label="${esc(sl)}">${a.sort((x, y) => x[1].localeCompare(y[1])).map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('')}</optgroup>`).join(''); };
+  host.innerHTML = `<div class="grid g3" style="gap:10px"><div class="f" style="margin:0"><label>⛁ Tokens</label><input type="number" min="0" max="1000000" data-g="tokens" placeholder="0"></div>
+    <div class="f" style="margin:0"><label>⭐ Pass levels</label><input type="number" min="0" max="450" data-g="lv" placeholder="0"></div>
+    <div class="f" style="margin:0"><label>🎖 Pass XP</label><input type="number" min="0" max="1000000" data-g="xp" placeholder="0"></div></div>
+    <div class="grid g2" style="gap:10px;margin-top:10px"><div class="f" style="margin:0"><label>🏌️ Club or apparel</label><select data-g="item"><option value="">None</option><optgroup label="👕 Peter Millar apparel">${(CAT.apparel || []).map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('')}</optgroup>${grp(CAT.clubs || [])}</select></div>
+    <div class="f" style="margin:0"><label>🗺️ Course</label><select data-g="course"><option value="">None</option>${(CAT.courses || []).map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('')}</select></div></div>
+    <div class="row" style="margin-top:10px;align-items:center"><label class="chk" style="margin:0"><input type="checkbox" data-g="plus"> 👑 Fairway Pass Plus</label><div class="f"><input data-g="note" maxlength="80" placeholder="Note shown with the gift (optional)"></div></div>`;
+}
+function readGift(host) { const g = {}; host.querySelectorAll('[data-g]').forEach(e => { g[e.dataset.g] = e.type === 'checkbox' ? e.checked : e.type === 'number' ? (+e.value || 0) : e.value.trim(); }); return g; }
+function clearGift(host) { host.querySelectorAll('[data-g]').forEach(e => { if (e.type === 'checkbox') e.checked = false; else e.value = ''; }); }
+const giftTxt = g => { const n = id => { for (const k of ['apparel', 'clubs', 'courses']) { const f = (CAT[k] || []).find(x => x[0] === id); if (f) return f[1]; } return id; }; return [g.tokens && '⛁ ' + (+g.tokens).toLocaleString(), g.lv && g.lv + ' Pass levels', g.xp && g.xp + ' XP', g.plus && 'Pass Plus', g.item && n(g.item), g.course && n(g.course)].filter(Boolean).join(' · ') || 'nothing'; };
+const hasGift = g => g.tokens || g.lv || g.xp || g.plus || g.item || g.course;
+const pidOk = v => /^p[a-z0-9]{12,30}$/.test(v);
+
+// ---- render ----
+function render() {
+  const d = A.data; if (!d) return; const c = d.cfg, now = Date.now(), ann = c.ann && c.ann.text && (!c.ann.until || c.ann.until > now);
+  $('who').textContent = A.owner ? 'Owner · ' + A.owner : 'Owner';
+  const st = (v, l, cls) => `<div class="card stat"><span>${l}</span><b>${v}</b>${cls || ''}</div>`;
+  $('stats').innerHTML = st(d.stripe === 'live' ? 'Live' : d.stripe === 'test' ? 'Test mode' : 'Off', '💳 Payments', `<span class="pill ${d.stripe === 'live' ? 'ok' : 'warn'}">${d.stripe === 'live' ? 'taking real payments' : d.stripe === 'test' ? 'no real money yet' : 'add STRIPE_KEY'}</span>`)
+    + st(d.uidLock ? 'Locked' : 'Key only', '🔐 Owner lock', `<span class="pill ${d.uidLock ? 'ok' : 'warn'}">${d.uidLock ? 'OWNER_UID is set' : 'set OWNER_UID for safety'}</span>`)
+    + st(d.bans, '⛔ Banned devices', `<span class="pill ${d.kv ? 'ok' : 'bad'}">${d.kv ? 'storage connected' : 'BANS storage missing'}</span>`)
+    + st(d.pending, '📬 Inboxes with gifts', '<span class="pill ok">waiting to be collected</span>');
+  const now_ = [];
+  now_.push(['📣 Banner', ann ? esc(c.ann.text) + ` <small>(${left(c.ann.until)})</small>` : '<span class="empty">none</span>']);
+  now_.push(['⚡ Token multiplier', c.tokMult !== 1 ? '<b>x' + c.tokMult + '</b>' : 'normal (x1)']);
+  now_.push(['🏷 Pro Shop sale', c.sale ? '<b>' + c.sale + '% off</b>' : 'none']);
+  now_.push(['💬 Menu message', c.motd ? esc(c.motd) : 'default']);
+  now_.push(['🛠 Maintenance', c.maint && c.maint.on ? '<span class="pill bad">ON</span> ' + esc(c.maint.msg) : 'off']);
+  now_.push(['🚀 Last update pushed', c.verT ? new Date(c.verT).toLocaleString() : 'never']);
+  now_.push(['🎉 Gift for everyone', c.gift && (!c.gift.until || c.gift.until > now) ? esc(giftTxt(c.gift)) + ` <small>(${left(c.gift.until)})</small>` : 'none']);
+  $('nowList').innerHTML = now_.map(([a, b]) => `<div class="li"><div class="t"><small>${a}</small><div>${b}</div></div></div>`).join('');
+  const logH = l => l.length ? l.map(e => `<div class="li"><div class="t">${esc(e.w)}</div><time title="${new Date(e.t).toLocaleString()}">${ago(e.t)}</time></div>`).join('') : '<div class="empty">Nothing yet.</div>';
+  $('logShort').innerHTML = logH(d.audit.slice(0, 8)); $('logFull').innerHTML = logH(d.audit);
+  // live form values
+  $('tmR').value = c.tokMult; $('tmO').value = 'x' + c.tokMult; $('slR').value = c.sale; $('slO').value = c.sale + '%';
+  $('mdT').value = c.motd || ''; $('mtOn').checked = !!(c.maint && c.maint.on); $('mtT').value = (c.maint && c.maint.msg) || '';
+  if (ann && !$('anT').value) { $('anT').value = c.ann.text; setKind(c.ann.kind); }
+  $('puNow').textContent = c.verT ? 'Last pushed ' + ago(c.verT) + '.' : 'Not pushed yet.';
+  $('gaNow').textContent = c.gift && (!c.gift.until || c.gift.until > now) ? 'Live now: ' + giftTxt(c.gift) + ' (' + left(c.gift.until) + ')' : 'No gift for everyone right now.';
+  if (!d.kv) toast('⚠ Live controls need the BANS KV storage linked to the Worker', true);
+}
+async function load() { A.data = await api('overview'); render(); }
+
+// ---- login ----
+try { const s = JSON.parse(localStorage.getItem('spg:hq') || sessionStorage.getItem('spg:hq') || 'null'); if (s) { A.key = s.k; A.owner = s.o || ''; } } catch (e) { }
+try { if (!A.owner) { const g = JSON.parse(localStorage.getItem('sg3:save') || 'null'); if (g && g.uid) $('lu').value = g.uid; } } catch (e) { }
+async function enter() { await load(); $('login').style.display = 'none'; $('app').style.display = 'block'; }
+$('lform').onsubmit = e => { e.preventDefault(); A.key = $('lk').value; A.owner = $('lu').value.trim(); $('lerr').textContent = '';
+  busy($('lgo'), async () => { try { await enter(); const v = JSON.stringify({ k: A.key, o: A.owner }); if ($('lr').checked) localStorage.setItem('spg:hq', v); else sessionStorage.setItem('spg:hq', v); } catch (er) { $('lerr').textContent = er.message; throw er; } }); };
+$('lout').onclick = () => { localStorage.removeItem('spg:hq'); sessionStorage.removeItem('spg:hq'); location.reload(); };
+if (A.key) enter().catch(() => { localStorage.removeItem('spg:hq'); sessionStorage.removeItem('spg:hq'); A.key = ''; });
+
+// ---- nav ----
+document.querySelectorAll('.nav[data-v]').forEach(b => b.onclick = () => { document.querySelectorAll('.nav').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v)); if (b.dataset.v === 'bans') loadBans(); window.scrollTo(0, 0); });
+document.querySelectorAll('[data-refresh]').forEach(b => b.onclick = () => busy(b, async () => { await load(); toast('Up to date'); }));
+
+// ---- live controls ----
+const cfgset = (cfg, msg, btn) => busy(btn, async () => { const r = await api('cfgset', { cfg }); A.data.cfg = r.cfg; await load(); toast(msg); });
+let anKind = 'info'; function setKind(k) { anKind = k || 'info'; document.querySelectorAll('#anK button').forEach(b => b.classList.toggle('on', b.dataset.k === anKind)); prev(); }
+function prev() { const ic = anKind === 'event' ? '🎉' : anKind === 'warn' ? '⚠️' : '📣'; $('anP').className = 'preview ' + anKind; $('anP').textContent = ic + ' ' + ($('anT').value.trim() || 'Your message'); }
+document.querySelectorAll('#anK button').forEach(b => b.onclick = () => setKind(b.dataset.k)); $('anT').oninput = prev;
+$('anGo').onclick = () => { const t = $('anT').value.trim(); if (!t) return toast('Write a message first', true); cfgset({ ann: { text: t, kind: anKind, minutes: +$('anM').value } }, '📣 Banner posted', $('anGo')); };
+$('anX').onclick = () => { $('anT').value = ''; prev(); cfgset({ ann: { clear: true } }, 'Banner removed', $('anX')); };
+$('tmR').oninput = () => $('tmO').value = 'x' + $('tmR').value; $('slR').oninput = () => $('slO').value = $('slR').value + '%';
+$('evGo').onclick = () => cfgset({ tokMult: +$('tmR').value, sale: +$('slR').value }, '⚡ Events saved', $('evGo'));
+$('evX').onclick = () => cfgset({ tokMult: 1, sale: 0 }, 'Back to normal', $('evX'));
+$('puGo').onclick = async () => { if (!confirm('Tell everyone with the game open to refresh to the newest version?')) return; let ver = 0; try { const t = await (await fetch('/?hq=' + Date.now(), { cache: 'no-store' })).text(); ver = +((t.match(/const BUILD_T = \+'(\d+)'/) || [])[1] || 0); } catch (e) { } if (!ver) return toast('Could not read the live game version. Is the new index.html uploaded?', true); cfgset({ push: true, ver }, '🚀 Update pushed', $('puGo')); };
+$('mdGo').onclick = () => cfgset({ motd: $('mdT').value.trim() }, '💬 Menu message saved', $('mdGo'));
+$('mdX').onclick = () => { $('mdT').value = ''; cfgset({ motd: '' }, 'Default message restored', $('mdX')); };
+$('mtGo').onclick = () => { if ($('mtOn').checked && !confirm('Turn on maintenance? Every player except you will be blocked from playing.')) return; cfgset({ maint: { on: $('mtOn').checked, msg: $('mtT').value.trim() } }, $('mtOn').checked ? '🛠 Maintenance ON' : 'Maintenance off', $('mtGo')); };
+giftForm($('gfAll')); giftForm($('gfOne'));
+$('gaGo').onclick = () => { const g = readGift($('gfAll')); if (!hasGift(g)) return toast('Pick something to gift', true); if (!confirm('Send "' + giftTxt(g) + '" to every player?')) return; cfgset({ gift: { ...g, minutes: +$('gaM').value } }, '🎉 Gift sent to everyone', $('gaGo')); clearGift($('gfAll')); };
+$('gaX').onclick = () => cfgset({ gift: { clear: true } }, 'Gift for everyone stopped', $('gaX'));
+
+// ---- players ----
+function inboxRender(list, uid) {
+  $('inList').innerHTML = list.length ? list.map(g => `<div class="li"><div class="t"><b>${esc(giftTxt(g))}</b><small>${g.note ? esc(g.note) + ' · ' : ''}sent ${ago(g.t)}</small></div><button class="btn sm red" data-del="${esc(g.id)}">Remove</button></div>`).join('') : '<div class="empty">Nothing waiting. Either it was collected or nothing was sent.</div>';
+  $('inList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => busy(b, async () => { const r = await api('inboxdel', { uid, id: b.dataset.del }); inboxRender(r.gifts, uid); toast('Removed'); }));
+}
+const getPid = () => { const v = $('pu').value.trim(); if (!pidOk(v)) { toast('That doesn\'t look like a Player ID (starts with p)', true); return ''; } return v; };
+$('plGo').onclick = () => { const uid = getPid(); if (uid) busy($('plGo'), async () => inboxRender((await api('inboxlist', { uid })).gifts, uid)); };
+$('pgGo').onclick = () => { const uid = getPid(); if (!uid) return; const g = readGift($('gfOne')); if (!hasGift(g)) return toast('Pick something to gift', true);
+  busy($('pgGo'), async () => { const r = await api('inboxadd', { uid, gift: g }); inboxRender(r.gifts, uid); clearGift($('gfOne')); toast('🎁 Sent: it arrives next time they open the game'); load(); }); };
+$('pcGo').onclick = () => { const uid = getPid(); if (!uid) return; const g = readGift($('gfOne'));
+  if (!(g.tokens || g.lv || g.plus)) return toast('Gift links carry tokens, Pass levels and Pass Plus. Use "Send to inbox" for clubs, apparel, courses or XP.', true);
+  busy($('pcGo'), async () => { const r = await api('gift', { uid, tokens: g.tokens, lv: g.lv, plus: g.plus }); const link = location.origin + '/?gift=' + encodeURIComponent(r.code);
+    $('pcOut').innerHTML = `<div class="code" id="pcLink">${esc(link)}</div><div class="actions"><button class="btn sm" id="pcCopy">Copy link</button></div><p class="note">Only works for this Player ID, and only once.</p>`;
+    $('pcCopy').onclick = () => { navigator.clipboard.writeText(link).then(() => toast('Link copied'), () => toast('Copy it by hand', true)); }; load(); }); };
+
+// ---- bans ----
+async function loadBans() { try { const r = await api('banlist'); const l = r.bans.sort((a, b) => (b.t || 0) - (a.t || 0)); $('bCount').textContent = l.length + ' banned device' + (l.length === 1 ? '' : 's');
+  $('bList').innerHTML = l.length ? l.map(b => `<div class="li"><div class="t"><b>${esc(b.name || 'Unnamed')} <small style="font-weight:400">· ${esc(b.did)}</small></b><small>${b.why ? esc(b.why) + ' · ' : ''}${b.t ? ago(b.t) : ''}</small></div><button class="btn sm" data-ub="${esc(b.did)}">Unban</button></div>`).join('') : '<div class="empty">Nobody is banned.</div>';
+  $('bList').querySelectorAll('[data-ub]').forEach(b => b.onclick = () => busy(b, async () => { await api('unban', { did: b.dataset.ub }); toast('Unbanned'); loadBans(); load(); }));
+} catch (e) { $('bList').innerHTML = `<div class="empty">${esc(e.message)}</div>`; } }
+$('bnRef').onclick = loadBans;
+$('bGo').onclick = () => { const did = $('bd').value.trim().toLowerCase(); if (!/^[a-z0-9]{6,24}$/.test(did)) return toast('Device IDs are 6 to 24 letters/numbers', true);
+  busy($('bGo'), async () => { await api('ban', { did, name: $('bn').value.trim(), why: $('bw').value.trim() }); ['bd', 'bn', 'bw'].forEach(i => $(i).value = ''); toast('⛔ Banned'); loadBans(); load(); }); };
+</script>
+</body>
+</html>
