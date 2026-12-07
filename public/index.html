@@ -405,6 +405,64 @@ s{opacity:.55;margin-right:2px}
 
 .skinrow{display:flex;align-items:center;gap:8px;margin:0 0 12px;flex-wrap:wrap}.skinrow span{font-size:12px;color:var(--dim);font-weight:600;margin-right:4px}.skinsw{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}.skinsw.on{border-color:var(--acc);box-shadow:0 0 0 2px rgba(255,210,63,.35)}
 
+/* PLAYSPINGOLF visual refresh: calmer course-side colors and clearer controls */
+:root{--ink:#f4f5ef;--dim:#bac8c0;--acc:#ddbd79;--g:#9dcc8b;--panel:rgba(17,31,26,.84);--line:rgba(229,237,226,.17)}
+body{font-family:'Fredoka',system-ui,sans-serif}
+button,input{font:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid #e4c47d;outline-offset:3px}
+.sm{color:#c2cec6}
+html,body{max-width:100%;overflow-x:hidden}
+.card,#panel,.mcard,.ccard,#ocard,.pcard,.lcard,.scard{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.card{background:linear-gradient(145deg,rgba(23,39,32,.91),rgba(12,22,20,.88));border-color:rgba(235,241,230,.2);box-shadow:0 12px 36px rgba(0,0,0,.25)}
+#panel{background:linear-gradient(145deg,rgba(20,34,29,.94),rgba(10,18,18,.92));border-color:rgba(235,241,230,.22);box-shadow:0 16px 44px rgba(0,0,0,.36);gap:14px;padding:14px}
+.sec h4{color:#dfcca4;letter-spacing:.14em;font-weight:700}
+.club{background:rgba(255,255,255,.055);border-color:rgba(229,238,231,.15);transition:background .16s,border-color .16s,transform .16s}
+.club.sel{background:linear-gradient(145deg,#efdaa5,#d0b477);color:#19231e;border-color:#f2dfa9;box-shadow:0 4px 16px rgba(215,179,110,.24)}
+.club.sel small{color:#4a4a37}.club:hover:not(.sel){transform:translateY(-1px);border-color:rgba(230,192,120,.5)}
+.ib{background:rgba(255,255,255,.075);border-color:rgba(229,238,231,.18);transition:background .16s,border-color .16s,transform .16s}
+.ib:hover{background:rgba(255,255,255,.15);border-color:rgba(230,192,120,.42)}.ib.on{background:#78c99a;color:#102019;border-color:#9be0b7}
+#swing{background:linear-gradient(145deg,#efdaa5,#d0b477);color:#1a211b;box-shadow:0 4px 0 #92794e,0 8px 22px rgba(0,0,0,.24)}
+#pad{filter:drop-shadow(0 5px 12px rgba(0,0,0,.17))}
+#shotdata,#caddie,#coop{background:rgba(10,19,18,.9);border-color:rgba(230,240,231,.2);box-shadow:0 14px 38px rgba(0,0,0,.3)}
+#shotdata .sdh{color:var(--acc)}
+#menu.show{background:linear-gradient(110deg,rgba(5,13,12,.74),rgba(5,16,13,.44) 55%,rgba(4,10,10,.72))}
+.mwrap{position:relative;max-width:1180px;margin:18px auto 28px;padding:clamp(22px,4vw,44px);text-align:left;background:linear-gradient(145deg,rgba(13,23,21,.89),rgba(8,14,15,.8));border:1px solid rgba(232,239,230,.18);border-radius:28px;box-shadow:0 24px 80px rgba(0,0,0,.32);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.mwrap h1{font-size:clamp(42px,7vw,76px);font-weight:800;letter-spacing:.085em;text-shadow:0 4px 24px rgba(0,0,0,.32)}
+.mwrap h1 span{color:#e6c078}.tag{font-size:15px;color:#c7d2ca;margin:10px 0 22px}
+.mwrap h3{margin-top:24px;color:#d9c69f;letter-spacing:.18em}
+.mcard,.ccard{background:linear-gradient(145deg,rgba(23,35,31,.84),rgba(11,18,18,.8));border:1px solid rgba(228,238,230,.16);border-radius:18px;padding:14px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
+.mcard:hover,.ccard:hover{background:linear-gradient(145deg,rgba(39,57,47,.93),rgba(15,24,22,.9));border-color:rgba(230,192,120,.48)}
+.mcard.sel,.ccard.sel{border-color:#e6c078;box-shadow:0 0 0 2px rgba(230,192,120,.22),0 14px 34px rgba(0,0,0,.18)}
+.mcard .mi{font-size:24px}.mcard b,.ccard b{font-size:15px;letter-spacing:.01em}
+.mcard span,.ccard span{color:#bfcbc3}.ccard em{color:#efd18e}
+.opts{justify-content:flex-start;gap:10px 18px}.seg{background:rgba(255,255,255,.065);border-color:rgba(230,240,231,.14)}
+.seg button{color:#dbe3dd}.seg button.on{background:linear-gradient(145deg,#f0d18c,#c8a565);color:#1a211b}
+#startBtn{background:linear-gradient(145deg,#f0d18c,#c8a565);color:#1a211b;border-radius:14px;box-shadow:0 4px 0 #8e744b,0 12px 30px rgba(0,0,0,.25);font-size:18px;letter-spacing:.08em;padding:14px 28px}
+#startBtn:hover{filter:brightness(1.06);transform:translateY(-1px)}#startBtn:active{transform:translateY(2px);box-shadow:0 2px 0 #8e744b}
+.mtop{position:absolute;right:20px;top:20px;gap:7px}.mtop .shopbtn{border-radius:11px;padding:8px 11px;font-size:12px;box-shadow:0 3px 0 rgba(0,0,0,.24)}
+#mShop{background:linear-gradient(145deg,#f0d18c,#c8a565);color:#1a211b}#mShop b{color:#263027}
+.mtop .shopbtn:not(#mShop){background:rgba(255,255,255,.075);color:#edf2ed;border:1px solid rgba(229,237,226,.16);box-shadow:none}
+.mtop .shopbtn:not(#mShop):hover{background:rgba(157,204,139,.16);border-color:rgba(190,222,171,.45)}
+#toast{background:rgba(10,19,18,.94);border-color:rgba(230,240,231,.2);box-shadow:0 12px 34px rgba(0,0,0,.3)}
+@media(min-width:1100px){
+  #panel{display:grid;grid-template-columns:minmax(220px,1.1fr) minmax(150px,.72fr) minmax(230px,1fr) minmax(300px,1.25fr);gap:12px;align-items:center}
+  #clubSec,#shotSec,#spinSec,#swingSec{min-width:0}
+  #clubs{max-width:none}
+}
+@media(max-width:700px){
+  #menu.show{overflow-x:hidden}
+  .mwrap{width:calc(100% - 16px);min-width:0;max-width:100%;margin:8px auto 12px;padding:16px 12px 20px;border-radius:22px}
+  .mwrap h1{font-size:clamp(28px,9vw,42px);letter-spacing:.055em;white-space:nowrap}.tag{font-size:12px;margin:7px 0 14px}
+  .mtop{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%;max-width:none;margin:0 auto 16px}
+  .mtop .shopbtn{min-width:0;white-space:normal;font-size:10px;padding:6px 7px;border-radius:9px}
+  .mwrap h3{margin:17px 0 7px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .mcard,.ccard{padding:10px;border-radius:14px}.mcard .mi{font-size:21px}.mcard b,.ccard b{font-size:13px}.mcard span,.ccard span{font-size:11px}
+  .opts{justify-content:flex-start;gap:7px 10px;margin:12px 0}.orow{font-size:11px}.seg button{font-size:11px;padding:5px 8px}
+  #startBtn{width:min(100%,360px);font-size:16px;padding:13px 18px;margin-top:12px}
+  #panel{background:linear-gradient(145deg,rgba(13,22,21,.93),rgba(7,13,14,.9));border-radius:20px;border-color:rgba(230,240,231,.18);box-shadow:0 10px 36px rgba(0,0,0,.36)}
+  #panel .sec h4{color:#d9c69f}
+  #windCard{background:rgba(10,19,18,.84)}
+}
 </style>
 </head>
 <body>
@@ -7039,7 +7097,7 @@ function big(txt, color = '#fff') { const b = $('big'); b.textContent = txt; b.s
 let sdT = 0;
 function showShotData(b, total) {
   const ax = Math.sin(S.aim * RAD), ay = Math.cos(S.aim * RAD), dx = b.x - b.start.x, dy = b.y - b.start.y, off = dx * ay - dy * ax;
-  const rows = [['Ball speed', Math.round(b.v0 * 2.045) + ' mph'], ['Launch', b.launch.toFixed(1) + '°'], ['Spin', Math.round(b.spin0 / 10) * 10 + ' rpm'], ['Apex', Math.round(b.apex * 3) + ' ft'], ['Carry', Math.round(b.carry || 0) + ' yd'], ['Total', Math.round(total) + ' yd'], ['Offline', Math.abs(off) < 1 ? '0 yd' : Math.round(Math.abs(off)) + ' yd ' + (off > 0 ? 'R' : 'L')], ['Strike', b.strike]];
+  const rows = [['Ball speed', Math.round(b.v0 * 2.045) + ' mph'], ['Launch', b.launch.toFixed(1) + '°'], ['Spin', Math.round(b.spin0 / 10) * 10 + ' rpm'], ['Apex', Math.round(b.apex * 3) + ' ft'], ['Carry', Math.round(b.carry || 0) + ' yd'], ['Total', Math.round(total) + ' yd'], ['Offline', Math.abs(off) < 1 ? '0 yd' : Math.round(Math.abs(off)) + ' yd ' + (off > 0 ? 'R' : 'L')], ...(b.tempo ? [['Tempo', b.tempo]] : []), ...(Math.abs(b.timingFaceDeg || 0) >= .1 ? [['Timing face', `${Math.abs(b.timingFaceDeg).toFixed(1)}° ${b.timingFaceDeg < 0 ? 'closed' : 'open'}`]] : []), ['Strike', b.strike]];
   $('shotdata').innerHTML = `<div class="sdh">${b.club.name} · ${LIES[b.lk].name}</div>` + rows.map(r => `<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
   $('shotdata').classList.add('show'); clearTimeout(sdT); sdT = setTimeout(() => $('shotdata').classList.remove('show'), 9000);
 }
@@ -7215,20 +7273,23 @@ function advance() {
 }
 function cancelSwing() { if (S.state === 'power' || S.state === 'acc') { S.state = 'aim'; S.meter = { v: 0, pw: 0 }; padActive = false; padPts = []; } }
 
-function doSwing(pw, e, tq) {
+function doSwing(pw, e, tq, tempo = null, timingMiss = 0) {
   if (Date.now() < S.frozenUntil) { toast('🧊 You are frozen!', 1200); S.state = 'aim'; return; }
-  if (hk('perfect')) { e = 0; tq = 1; } if (hk('power')) { computeCaddie(true); if (S.sug && S.sug.pw) pw = S.sug.pw; }
+  if (hk('perfect')) { e = 0; tq = 1; timingMiss = 0; } if (hk('power')) { computeCaddie(true); if (S.sug && S.sug.pw) pw = S.sug.pw; }
   e *= DIFF.prec * S.pm.prec; tq = 1 - (1 - tq) * Math.min(1.4, DIFF.prec * S.pm.prec);
   const c = curClub(), lk = terrain(S.ball.x, S.ball.y), lie = lieMod(lk);
+  // Right-handed timing: an early release closes the face; a late release leaves it open.
+  const timingFace = clamp(timingMiss * .18 * DIFF.prec * S.pm.prec, -.18, .18);
+  e = clamp(e + timingFace, -1, 1);
   const b = makeBall(c, pw, S.aim, e, lie, { back: S.back, side: S.side }, S.ball, tq);
   b.start = { x: S.ball.x, y: S.ball.y }; b.t = 0; b.apex = 0; b.trail = [[b.x, b.y, 0]]; b.side = [[0, 0]]; b.n = 0; b.hit = new Set(); b.ox = b.x; b.oy = b.y; b.oz = b.z;
-  b.club = c; b.lk = lk; b.pw = pw; b.err = e; const usedShot = PH.shot;
+  b.club = c; b.lk = lk; b.pw = pw; b.err = e; b.tempo = tempo; b.timingFaceDeg = timingFace * (c.putter ? 5 : 9) * lie.err * (c.em || 1); const usedShot = PH.shot;
   const ee = Math.abs(e) * (c.em || 1), tqe = tq + (1 - tq) * (c.fg || 0);
   const clean = ee < (S.swingMode === 'tap' ? .03 : .07) && tqe > .85;
   b.strike = clean ? 'Pure' : (ee < .15 && tqe > .65) ? 'Solid' : (ee < .3 && tqe > .4) ? 'Okay' : 'Mishit';
   if (lk === 'rough' && !c.putter) b.strike += ' (rough)';
   S.strokes++; S.shots++; S.last = { x: S.ball.x, y: S.ball.y }; S.flying = b; S.state = 'flight'; S.acc = 0; S.lastTrail = null; padActive = false;
-  S.flash = { text: b.strike.split(' ')[0].toUpperCase(), t: 1.6, col: clean ? '#7ee081' : b.strike.startsWith('Mishit') ? '#ff8a6a' : '#ffd54a' };
+  S.flash = { text: [b.strike.split(' ')[0].toUpperCase(), tempo ? tempo.toUpperCase() : null].filter(Boolean).join(' · '), t: 1.6, col: clean ? '#7ee081' : b.strike.startsWith('Mishit') ? '#ff8a6a' : '#ffd54a' };
   if (c.putter && lk === 'green') S.stats.putts++;
   if (usedShot) { S.flash.text = usedShot.n.toUpperCase(); S.flash.col = '#9fd0ff'; S.shot = 'std'; renderShots(); }
   sfx.swing(); setTimeout(() => sfx.hit(pw), 90);
@@ -7475,7 +7536,9 @@ pad.addEventListener('pointermove', e => {
       const f = (prev.y - LANE.y0) / Math.max(.01, prev.y - p.y), x = prev.x + (p.x - prev.x) * clamp(f, 0, 1);
       const face = clamp((x - LANE.x) / 46, -1, 1), tb = Math.max(80, padPeakT - padT0), td = Math.max(30, p.t - padPeakT), ratio = td / tb;
       const tq = clamp(1 - Math.max(0, Math.abs(ratio - .33) - .12) / .5, .2, 1);
-      S.flash = null; padActive = false; doSwing(Math.min(1, padPeak), face, tq);
+      const tempo = ratio < .21 ? 'Quick' : ratio > .45 ? 'Slow' : 'On tempo';
+      const timingMiss = Math.sign(ratio - .33) * clamp((Math.abs(ratio - .33) - .12) / .4, 0, 1);
+      S.flash = null; padActive = false; doSwing(Math.min(1, padPeak), face, tq, tempo, timingMiss);
     }
   }
 });
