@@ -10,6 +10,11 @@
 <meta name="theme-color" content="#0b3d24">
 <meta name="mobile-web-app-capable" content="yes">
 <title>PLAYSPINGOLF</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#f3fff1;--dim:#b5d8b8;--acc:#ffd54a;--g:#7ee081;--panel:rgba(10,36,22,.84);--line:rgba(255,255,255,.14)}
@@ -198,8 +203,8 @@ table.lb{margin:10px auto;width:100%;max-width:360px}table.lb tr.you td{color:#f
 #coop table.lb,#coopLb table.lb{width:100%;margin:2px 0;font-size:12px;border-collapse:collapse}#coop th{font-weight:500;color:var(--dim);text-align:left;font-size:11px}#coop td,#coopLb td{padding:2px 3px}
 table.lb tr.off td{opacity:.45}.team{margin-top:6px;padding:5px 8px;border-radius:8px;background:rgba(255,213,74,.12);font-size:12px}.team b{color:#ffd54a}.team small{opacity:.7}
 @media(max-width:700px){#coop{top:auto;bottom:196px;width:170px;font-size:11px}}
-#pass,#lobby,#dev,#career,#rtg,#modp{position:fixed;inset:0;background:rgba(0,10,5,.72);backdrop-filter:blur(6px);z-index:30;display:none;align-items:center;justify-content:center;padding:14px}
-#pass.show,#lobby.show,#dev.show,#career.show,#rtg.show,#modp.show{display:flex}
+#pass,#lobby,#dev,#career,#rtg,#modp,#daily{position:fixed;inset:0;background:rgba(0,10,5,.72);backdrop-filter:blur(6px);z-index:30;display:none;align-items:center;justify-content:center;padding:14px}
+#pass.show,#lobby.show,#dev.show,#career.show,#rtg.show,#modp.show,#daily.show{display:flex}
 .pcard,.lcard{position:relative;background:linear-gradient(#17402a,#0e2c1d);border:1px solid var(--line);border-radius:18px;padding:20px 22px;color:var(--ink);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .pcard{width:min(940px,100%)}.lcard{width:min(520px,100%)}
 .x{position:absolute;right:12px;top:10px;border:0;background:rgba(255,255,255,.1);color:var(--ink);width:30px;height:30px;border-radius:9px;cursor:pointer;font-size:15px}
@@ -248,7 +253,7 @@ body.shopon #toast{display:block!important;z-index:80;top:16px}
 #dev .sm.ok{color:#9fe8a8}#dev .bigb{margin:6px 0}
 
 /* ---- career, brands, hacks ---- */
-#career,#rtg{z-index:35}.sch{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-style:normal;font-size:8.5px;font-weight:800;color:#fff;letter-spacing:-.3px;vertical-align:middle;border:2px solid rgba(255,255,255,.35)}.ccwrap{width:min(980px,100%)}
+#career,#rtg,#daily{z-index:35}.sch{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-style:normal;font-size:8.5px;font-weight:800;color:#fff;letter-spacing:-.3px;vertical-align:middle;border:2px solid rgba(255,255,255,.35)}.ccwrap{width:min(980px,100%)}
 .carhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:2px 44px 10px 0}
 .chd{display:flex;gap:12px;align-items:center}.chf{font-size:34px;line-height:1}.chd b{font-size:19px;display:block}.chd small,.chm small{display:block;color:var(--dim);font-size:12.5px}
 .chm{text-align:right}.chm b{font-size:21px;color:var(--acc)}
@@ -463,6 +468,44 @@ html,body{max-width:100%;overflow-x:hidden}
   #panel .sec h4{color:#d9c69f}
   #windCard{background:rgba(10,19,18,.84)}
 }
+#banwall{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(circle at 50% 30%,rgba(60,10,14,.94),rgba(8,4,6,.98));pointer-events:auto}
+#banwall .bwcard{max-width:440px;text-align:center;background:rgba(20,10,12,.9);border:1px solid rgba(255,120,120,.35);border-radius:22px;padding:26px 24px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#banwall .bwic{font-size:54px}#banwall h2{margin:6px 0 10px;color:#ffb4a8}#banwall p{margin:6px 0;color:#f1e6e4}#banwall .mono{font-family:ui-monospace,Consolas,monospace;background:rgba(255,255,255,.08);border-radius:10px;padding:8px;user-select:all;-webkit-user-select:all}
+
+/* ---- logo, daily challenge, leaderboard, Christmas ---- */
+.mwrap h1{display:flex;align-items:center;flex-wrap:nowrap}.mlogo{width:1.05em;height:1.05em;flex:none;margin-right:.3em;border-radius:24%;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.mwrap .mtop{position:static;display:flex!important;flex-direction:row;flex-wrap:wrap;gap:8px;margin:4px 0 6px;max-width:none;width:auto}
+.mwrap .mtop #mPass b{color:#ffd54a}
+.mwrap .mtop .shopbtn{flex:0 1 auto;width:auto;max-width:none;font-size:13px;padding:9px 14px;white-space:nowrap}
+@media(max-width:700px){.mwrap .mtop .shopbtn{flex:1 1 calc(50% - 8px);white-space:normal;font-size:12px;padding:8px 8px}}
+.mtop .dailybtn{background:linear-gradient(145deg,#2f8f5b,#1d6a40);color:#fff;border:1px solid rgba(160,230,180,.45)}
+.mtop .dailybtn:hover{filter:brightness(1.08)}
+.mtop .giftbtn{background:linear-gradient(145deg,#d8343c,#a8161e);color:#fff;border:1px solid rgba(255,200,200,.5);box-shadow:0 3px 0 #6e0d12}
+.mtop .giftbtn.opened{background:rgba(255,255,255,.08);color:#e8d8d8;box-shadow:none;border-color:rgba(255,255,255,.18)}
+.dcard{max-width:560px}
+.dhero{display:flex;gap:14px;align-items:flex-start;text-align:left;margin:4px 0 12px}.dhero .dic{font-size:44px;line-height:1;background:rgba(255,255,255,.07);border-radius:18px;padding:10px 12px}
+.dhero small{color:var(--dim);font-size:12px}.dhero h2{margin:2px 0 4px;font-size:26px;color:var(--acc)}.dhero p{margin:2px 0}
+.drow2{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}.dstat{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:8px;text-align:center}
+.dstat b{display:block;font-size:22px}.dstat span{font-size:11px;color:var(--dim)}
+.dcard .bigb{width:100%}.dcard .bigb[disabled]{opacity:.5;cursor:default}
+.unbox{display:flex;flex-direction:column;gap:6px;text-align:left;margin:12px 0;padding:12px;border-radius:14px;background:rgba(255,213,74,.08);border:1px solid rgba(255,213,74,.35)}
+.unrow{display:flex;gap:8px}.unrow input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);-webkit-user-select:text;user-select:text}
+.dtabs{margin:12px 0 6px}.dlb td:first-child{width:44px;text-align:center}.dlb td:last-child{text-align:right;font-weight:600}.dlb tr.you td{background:rgba(255,213,74,.14)}
+.dlb{max-height:none}.dcard a{color:var(--acc)}
+.dres{display:flex;flex-direction:column;gap:4px;margin:10px 0;padding:10px 12px;border-radius:14px;background:rgba(126,224,129,.1);border:1px solid rgba(126,224,129,.35)}.dres b{font-size:18px}
+#snowfx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+#snowfx i{position:absolute;top:-24px;color:#fff;font-style:normal;text-shadow:0 0 6px rgba(255,255,255,.6);animation:snowfall linear infinite}
+@keyframes snowfall{0%{transform:translate3d(0,-20px,0)}50%{transform:translate3d(18px,50vh,0)}100%{transform:translate3d(-10px,105vh,0)}}
+#menu .mwrap{z-index:1}
+body.xmas .mwrap::before{content:"";position:absolute;left:24px;right:24px;top:-7px;height:16px;pointer-events:none;
+  background:radial-gradient(circle at 10px 8px,#ff5a5f 0 4px,transparent 5px) 0 0/80px 16px repeat-x,radial-gradient(circle at 30px 8px,#7ee081 0 4px,transparent 5px) 0 0/80px 16px repeat-x,radial-gradient(circle at 50px 8px,#ffd54a 0 4px,transparent 5px) 0 0/80px 16px repeat-x,radial-gradient(circle at 70px 8px,#6cc6ff 0 4px,transparent 5px) 0 0/80px 16px repeat-x;
+  filter:drop-shadow(0 0 5px rgba(255,230,150,.75));animation:twinkle 2.4s ease-in-out infinite}
+body.xmas .mwrap::after{content:"";position:absolute;left:20px;right:20px;top:1px;height:2px;background:rgba(20,40,28,.9);border-radius:2px;pointer-events:none}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.55}}
+body.xmas .mwrap h1 span{color:#ff6b6b}
+.ccard.xmas{border-color:rgba(255,110,110,.55)}
+@media (prefers-reduced-motion:reduce){#snowfx{display:none}body.xmas .mwrap::before{animation:none}}
+@media(max-width:700px){.dhero h2{font-size:21px}.dhero .dic{font-size:34px}.dstat b{font-size:18px}.mtop .giftbtn,.mtop .dailybtn{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -501,12 +544,15 @@ html,body{max-width:100%;overflow-x:hidden}
   <details class="pdiff"><summary>Difficulty <span class="dmult"></span></summary><div class="diffbox"></div></details>
   <div class="pbtns"><button class="ib on big" id="pResume">Resume</button><button class="ib big" id="pShop">⛁ Pro Shop</button><button class="ib big" id="pPass">🎖 Pass</button><button class="ib big" id="pRestart">Restart</button><button class="ib big" id="pQuit">Main menu</button></div></div></div>
 <div id="menu"><div class="mwrap">
+
+  <h1><img class="mlogo" src="/favicon.svg" alt="">PLAYSPIN<span>GOLF</span></h1><div class="tag">Pick a mode and a course, then tee it up.</div>
   <div class="mtop"><button id="mShop" class="shopbtn">⛁ <b id="mTok">0</b> tokens · Pro Shop</button>
   <button id="mPass" class="shopbtn">🎖 Fairway Pass · Lv <b id="mPassN">0</b></button>
   <button id="mCareer" class="shopbtn"><span id="mCareerT">🏆 Career mode</span></button>
   <button id="mRtg" class="shopbtn"><span id="mRtgT">🏈 Road to Glory</span></button>
+  <button id="mDaily" class="shopbtn dailybtn"><span id="mDailyT">📅 Daily Challenge</span></button>
+  <button id="mGift" class="shopbtn giftbtn" style="display:none">🎁 Open today's present</button>
   <button id="mCoop" class="shopbtn">👥 Play with friends</button></div>
-  <h1>PLAYSPIN<span>GOLF</span></h1><div class="tag">Pick a mode and a course, then tee it up.</div>
   <h3>Game mode</h3><div id="modeCards" class="cards"></div>
   <h3>Course</h3><div id="courseCards" class="cards"></div>
   <div class="opts">
@@ -543,6 +589,7 @@ html,body{max-width:100%;overflow-x:hidden}
 <div id="career"><div class="pcard ccwrap"><button id="carClose" class="x">✕</button><div id="carHead" class="carhead"></div>
   <div id="carTabs" class="cartabs"><button data-t="home">🏠 Home</button><button data-t="sched">📅 Schedule</button><button data-t="stand">📊 Standings</button><button data-t="gear">🏌️ Gear</button><button data-t="skills">🎓 Skills</button><button data-t="spons">🤝 Sponsors</button></div>
   <div id="carBody"></div></div></div>
+<div id="daily"><div class="pcard ccwrap dcard"><button id="dailyClose" class="x">✕</button><div id="dailyBody"></div></div></div>
 <div id="rtg"><div class="pcard ccwrap"><button id="rtgClose" class="x">✕</button><div id="rtgHead" class="carhead"></div>
   <div id="rtgTabs" class="cartabs"></div>
   <div id="rtgBody"></div></div></div>
@@ -5617,7 +5664,12 @@ const COURSES = [
     th: mkTh({ rough: '#2c5a34', cut: '#3e8a48', fair: '#4a9a50', tee: '#58a85a', sky: ['#4a7a8a', '#9cc0c4', '#e0ece8'], haze: [208, 226, 224], hills: ['#7a9a8a', '#5e8272', '#466a5a'], hillAmp: [.06, .035, .02], cloudA: .7, fogD: 480, tree: { kind: 'pine', cols: [['#2f6a3a', '#123a22'], ['#285e34', '#0f3220'], ['#366f40', '#16422a']], r: [2.8, 4], h: [26, 40], lo: .08, tw: 1.4, map: '#1e5230' } }) },
   { id: 'fjord', name: 'Aurora Fjords', blurb: 'Ice-blue water between snowy cliffs. Pass Plus reward.', diff: 3, plus: true, seed: 8642, pars: [4, 3, 5, 4, 4, 3, 5, 4, 4],
     gen: { len: 1, fw: .9, bk: 1, fbk: 0, water: 1, pond3: 1, trees: 90, tmin: 8, tspread: 60, wind: 1 },
-    th: mkTh({ rough: '#6a8a7a', cut: '#7ab894', fair: '#6cc08a', tee: '#7cd09a', gcol: ['#a8f0c8', '#84e0b0'], sand: ['#dfe6ec', '#f6fafc', '#eaf0f4'], water: ['#9ee0f8', '#3a9ad8', '#1a5aa8'], sky: ['#1a3a78', '#5a8ac8', '#dce8f6'], haze: [200, 222, 240], hills: ['#e4eef8', '#a8c0d8', '#7898b8'], hillAmp: [.1, .06, .03], cloudA: .5, fogD: 620, tree: { kind: 'pine', cols: [['#4a8a6a', '#1e5240'], ['#3f7e62', '#184838'], ['#56966e', '#245a46']], r: [2.2, 3.2], h: [14, 22], lo: .12, tw: 1.8, map: '#2a6a50' } }) }
+    th: mkTh({ rough: '#6a8a7a', cut: '#7ab894', fair: '#6cc08a', tee: '#7cd09a', gcol: ['#a8f0c8', '#84e0b0'], sand: ['#dfe6ec', '#f6fafc', '#eaf0f4'], water: ['#9ee0f8', '#3a9ad8', '#1a5aa8'], sky: ['#1a3a78', '#5a8ac8', '#dce8f6'], haze: [200, 222, 240], hills: ['#e4eef8', '#a8c0d8', '#7898b8'], hillAmp: [.1, .06, .03], cloudA: .5, fogD: 620, tree: { kind: 'pine', cols: [['#4a8a6a', '#1e5240'], ['#3f7e62', '#184838'], ['#56966e', '#245a46']], r: [2.2, 3.2], h: [14, 22], lo: .12, tw: 1.8, map: '#2a6a50' } }) },
+  { id: 'northpole', name: 'North Pole Pines', blurb: 'A snowed-in Christmas course: frozen ponds, snowy pines and twinkling lights. Holiday course, free for everyone.', diff: 2, seed: 1225, xmas: true, pars: [4, 3, 5, 4, 3, 4, 5, 3, 4],
+    gen: { len: .92, fw: .95, bk: 0, fbk: 0, water: .4, pond3: .6, trees: 140, tmin: 7, tspread: 55, wind: .7 },
+    th: mkTh({ rough: '#cfdbe2', spD: 'rgba(120,140,160,.22)', spL: 'rgba(255,255,255,.3)', pD: 'rgba(110,130,150,.1)', pL: 'rgba(255,255,255,.12)', cut: '#3f8f5a', fair: '#4f9e63', tee: '#5aa86c', gcol: ['#8fd896', '#6cc27c'], collar: '#5fae6f', water: ['#e8f6fc', '#b8e0f0', '#7cbcd8'],
+      sky: ['#4a6fa5', '#a9c4e0', '#eef3f8'], haze: [228, 236, 244], hills: ['#f2f6fa', '#d6e2ec', '#aebfcf'], hillAmp: [.1, .06, .03], cloudA: .7, fogD: 460,
+      tree: { kind: 'pine', cols: [['#2d7a4f', '#0f3a24'], ['#2a6f49', '#0d3321'], ['#33845a', '#123d28']], r: [2.2, 3.2], h: [14, 22], lo: .12, tw: 2.0, map: '#1c5a3a' } }) }
 ];
 
 // mountain panoramas per course: three layers far -> near. amp = fraction of strip height, snow = snow line (fraction of layer max, >1 none)
@@ -5637,9 +5689,10 @@ const MT = {
   moor: { rock: ['#a09aa8', '#827c92', '#665f78'], forest: '#5a4a62', amp: [.55, .36, .2], rough: [.5, .48, .46], pow: [1.1, 1, .9], snow: [9, 9, 9], tl: .25, sc: [1, 1, 1], kind: 'peak' },
   redwood: { rock: ['#7a9a8a', '#5e8272', '#466a5a'], forest: '#1e5230', amp: [.4, .26, .14], rough: [.5, .48, .46], pow: [1.1, 1, .9], snow: [9, 9, 9], tl: .9, sc: [1, 1, 1], kind: 'peak' },
   fjord: { rock: ['#b8c8d8', '#8aa0ba', '#6a84a0'], forest: '#2a6a50', amp: [1, .74, .46], rough: [.52, .5, .48], pow: [1.3, 1.2, 1.1], snow: [.4, .45, .55], tl: .4, sc: [1, 1, 1], kind: 'peak' },
+  northpole: { rock: ['#c8d4e2', '#9fb2c8', '#7d93ab'], forest: '#1f5a3a', amp: [.9, .62, .38], rough: [.52, .5, .48], pow: [1.25, 1.15, 1.05], snow: [.25, .3, .4], tl: .45, sc: [1, 1, 1], kind: 'peak' },
   autumn: { rock: ['#9aa0a8', '#9a7a58', '#8a5f3a'], forest: '#b0682c', amp: [.72, .5, .3], rough: [.56, .5, .46], pow: [1.2, 1, .9], snow: [.9, 9, 9], tl: .75, sc: [1, 1, 1], kind: 'peak' },
 };
-const LAKE = { meadow: .55, mesa: .15, cliffs: 0, alpine: .8, autumn: .65, augusta: 0, eastlake: 0, pebble: 0, sawgrass: 0, standrews: 0, sakura: .5, obsidian: .6, palm: 1, moor: .15, redwood: .4, fjord: 1 };
+const LAKE = { northpole: .7, meadow: .55, mesa: .15, cliffs: 0, alpine: .8, autumn: .65, augusta: 0, eastlake: 0, pebble: 0, sawgrass: 0, standrews: 0, sakura: .5, obsidian: .6, palm: 1, moor: .15, redwood: .4, fjord: 1 };
 
 // ---------------- course geometry ----------------
 COURSES.forEach(c => { c.th.id = c.id; c.th.mt = MT[c.id]; c.th.lake = LAKE[c.id]; });
@@ -5979,6 +6032,9 @@ const APPAREL = [
   { id: 'ap:shoes1', slot: 'shoes', n: 'Peter Millar Cruiser Spikeless · White', c: '#f4f1ea', c2: '#1d3557', cost: 280, b: { pow: 1 } },
   { id: 'ap:shoes2', slot: 'shoes', n: 'Peter Millar Tour Saddle · Tan', c: '#b98a55', c2: '#f4f1ea', cost: 420, b: { acc: 1, touch: 1 } },
   { id: 'ap:glove1', slot: 'glove', n: 'Peter Millar Cabretta Glove · White', c: '#fbfaf6', c2: '#d0cbbd', cost: 150, b: { spin: 1 } },
+  { id: 'ap:xhat', slot: 'hat', n: 'Holiday Pom Beanie · Red & White', c: '#c62828', c2: '#ffffff', cost: 150, b: { rec: 1 }, xmas: 1 },
+  { id: 'ap:xpolo', slot: 'polo', n: 'Holiday Sweater Quarter-Zip · Evergreen', c: '#1f6b3a', c2: '#c62828', cost: 300, b: { pow: 1, touch: 1 }, pat: 'stripe', xmas: 1 },
+  { id: 'ap:xglove', slot: 'glove', n: 'Candy Cane Glove', c: '#ffffff', c2: '#d32f2f', cost: 180, b: { spin: 1 }, xmas: 1 },
   { id: 'ap:glove2', slot: 'glove', n: 'Peter Millar Tour Glove · Black', c: '#1c1c1f', c2: '#3a3a40', cost: 260, b: { shp: 1 } },
 ];
 const SKIN_TONES = [['Fair', '#e6b99c', [1, 1, 1]], ['Light', '#d6a184', [.94, .86, .8]], ['Medium', '#b98262', [.8, .66, .55]], ['Tan', '#946246', [.66, .5, .4]], ['Deep', '#62412e', [.46, .33, .26]]];
@@ -6093,7 +6149,7 @@ const WX = {
   snow: { id: 'snow', n: 'Snow', ic: '❄️', cover: .85, dark: .08, rain: 0, snow: 1, fog: .75, wet: 0, wind: .9, bonus: 1.3 },
 };
 const WX_IDS = ['clear', 'cloudy', 'rain', 'storm', 'fog', 'snow'];
-const WX_W = { meadow: [.4, .25, .22, .05, .08, 0], mesa: [.86, .11, .02, .01, 0, 0], cliffs: [.25, .2, .2, .15, .2, 0], alpine: [.3, .2, .05, 0, .1, .35], autumn: [.3, .25, .3, .05, .1, 0] };
+const WX_W = { northpole: [.45, .3, 0, 0, .05, .2], meadow: [.4, .25, .22, .05, .08, 0], mesa: [.86, .11, .02, .01, 0, 0], cliffs: [.25, .2, .2, .15, .2, 0], alpine: [.3, .2, .05, 0, .1, .35], autumn: [.3, .25, .3, .05, .1, 0] };
 const TIMES = {
   day: { id: 'day', n: 'Day', ic: '🌤', sunEl: .74, sunCol: [255, 248, 225], tint: [1, 1, 1], glow: 0, night: 0, fogM: 1 },
   sunrise: { id: 'sunrise', n: 'Sunrise', ic: '🌅', sunEl: .12, sunCol: [255, 205, 150], tint: [1.05, .94, .84], sky: ['#3a5c8c', '#e8a878', '#ffe0b0'], haze: [240, 212, 188], glow: .7, night: 0, fogM: .85 },
@@ -6375,7 +6431,7 @@ function buildMountains(th, L) {
     const cv = document.createElement('canvas'); cv.width = MW; cv.height = 46; const g = cv.getContext('2d'), R = rng(77 + th.id.length), tc = mix3(rgbOf(th.tree.cols[0][1]), L.haze, .38 + L.cover * .12 + Math.max(0, 1 - L.fogD / th.fogD) * .4);
     for (let x = 0; x < MW; x += 3) { const hh = 12 + R() * 14 + Math.sin(x * .011) * 5 + (R() < .12 ? 8 : 0); g.fillStyle = rgbs(mix3(tc, [0, 0, 0], .1 + R() * .18).map((v, i) => v * Math.min(1, L.tint[i]))); g.beginPath(); g.ellipse(x, 46 - hh * .55, 4.5 + R() * 3, hh * .62, 0, 0, 7); g.fill(); }
     g.fillStyle = rgbs(tc.map((v, i) => v * Math.min(1, L.tint[i]) * .88)); g.fillRect(0, 36, MW, 10);
-    if (L.snowG || th.id === 'alpine') { g.globalCompositeOperation = 'source-atop'; const sg = g.createLinearGradient(0, 0, 0, 30); sg.addColorStop(0, L.wx.snow ? 'rgba(245,250,255,.75)' : 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fillRect(0, 0, MW, 46); }
+    if (L.snowG || th.id === 'alpine' || th.id === 'northpole') { g.globalCompositeOperation = 'source-atop'; const sg = g.createLinearGradient(0, 0, 0, 30); sg.addColorStop(0, L.wx.snow ? 'rgba(245,250,255,.75)' : 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fillRect(0, 0, MW, 46); }
     tlc = cv;
   }
   for (let li = 0; li < 3; li++) {
@@ -7182,7 +7238,7 @@ function buildMenu() {
   MODES.forEach(m => { const d = document.createElement('div'); d.className = 'mcard'; d.dataset.id = m.id; d.innerHTML = `<div class="mi">${m.icon}</div><b>${m.name}</b><span>${m.blurb}</span>`; d.onclick = () => { S.mode = m.id; if (m.id === 'tour' && !COURSES[S.course].tour) { S.course = COURSES.findIndex(c => c.tour); clearTimeout(menuTimer); menuTimer = setTimeout(setMenuHole, 120); } saveSet(); syncCards(); updateMenuInfo(); sfx.tick(); }; mc.appendChild(d); });
   const cc = $('courseCards'); cc.innerHTML = '';
   COURSES.forEach((c, i) => {
-    const d = document.createElement('div'); d.className = 'ccard' + (c.tour ? ' tour' : '') + (c.pass || c.plus ? ' pass' : '') + (courseLocked(c) ? ' locked' : ''); d.dataset.i = i; const th = c.th;
+    const d = document.createElement('div'); d.className = 'ccard' + (c.tour ? ' tour' : '') + (c.xmas ? ' xmas' : '') + (c.pass || c.plus ? ' pass' : '') + (courseLocked(c) ? ' locked' : ''); d.dataset.i = i; const th = c.th;
     d.innerHTML = `<div class="cbanner" style="background:linear-gradient(${th.sky[0]},${th.sky[2]} 55%,${th.hills[1]} 55%,${th.hills[2]} 62%,${th.rough} 62%,${th.fair} 80%,${th.gcol[1]})"></div><b>${c.tour ? '🏆 ' : c.pass ? '🎖 ' : c.plus ? '👑 ' : ''}${c.name}</b>${courseLocked(c) ? `<div class="lockv">${lockTxt(c)}</div>` : ''}<span>${c.blurb}</span><em>${'●'.repeat(Math.min(4, c.diff))}${'○'.repeat(Math.max(0, 3 - c.diff))} difficulty</em>`;
     d.onclick = () => { if (courseLocked(c)) { toast(c.price ? `🔒 ${c.name} is in the Pro Shop → Courses` : c.plus ? `🔒 ${c.name} is a Pass Plus reward` : `🔒 Reach Fairway Pass level ${c.pass} to unlock ${c.name}`); sfx.tick(); return; } S.course = i; if (S.mode === 'tour' && !c.tour) S.mode = 'stroke'; saveSet(); syncCards(); updateMenuInfo(); sfx.tick(); clearTimeout(menuTimer); menuTimer = setTimeout(setMenuHole, 160); }; cc.appendChild(d);
   });
@@ -7199,11 +7255,11 @@ function setMenuHole() {
 function openMenu() {
   carDiffRestore();
   if (S.career) { S.career = null; refreshBuild(); }
-  S.rtg = null;
+  S.rtg = null; if (S.daily) { const pv = S.daily.prev; S.daily = null; if (pv) { S.mode = pv.mode; S.course = pv.course; S.nHoles = pv.nHoles; } }
   S.menu = true; S.state = 'menu'; S.paused = false; document.body.classList.add('menu'); $('overlay').classList.remove('show'); $('pause').classList.remove('show'); $('menu').classList.add('show');
   $('shotdata').classList.remove('show'); setMenuHole(); snapV = true; syncSegs(); updateMenuInfo();
 }
-$('startBtn').onclick = () => { ac(); S.rtg = null; carDiffRestore(); S.career = null; refreshBuild(); startRound(); };
+$('startBtn').onclick = () => { ac(); S.rtg = null; S.daily = null; carDiffRestore(); S.career = null; refreshBuild(); startRound(); };
 function menuCam() {
   const a = S.time * .07, cx = 0, cy = 40, r = 60;
   V.x = cx + Math.sin(a) * r; V.y = cy - Math.cos(a) * r * .9; V.z = 15 + Math.sin(S.time * .2) * 2; V.yaw = Math.atan2(cx - V.x, cy - V.y); V.pitch = .26;
@@ -7228,7 +7284,7 @@ function planWeather(n) {
   return out;
 }
 function startRound() {
-  if (!S.career && !S.rtg && courseLocked(COURSES[S.course])) S.course = 0;
+  if (!S.career && !S.rtg && !S.daily && courseLocked(COURSES[S.course])) S.course = 0;
   const c = COURSES[S.course], seed = c.seed + Math.floor(Math.random() * 9000); let holes;
   if (isRnd(S.mode)) holes = courseHoles(c, S.mode === 'tour' ? (S.rtg ? S.rtg.len : S.career && SAVE.car ? SAVE.car.len : 18) : S.nHoles);
   else if (S.mode === 'ctp') holes = [70, 100, 130, 160, 190].map((l, i) => makeHole(c, { seed: seed + i * 37, par: 3, len: l, dog: (Math.random() - .5) * 14 }));
@@ -7255,7 +7311,7 @@ function startHole(i) {
 }
 function newWind(first) {
   const wm = COURSES[S.course].gen.wind * (1 + ((WX[S.wx] || WX.clear).wind - 1) * DIFF.sev) * DIFF.wind;
-  if (first) { const calm = Math.random() < .2; S.windBase = { spd: (calm ? 1 + Math.random() * 3 : 3 + Math.random() * 13) * wm, ang: Math.random() * 360 }; }
+  if (first) { const rr = S.daily ? mulb(S.daily.n * 131 + S.hi * 17 + 7) : Math.random, calm = rr() < .2; S.windBase = { spd: (calm ? 1 + rr() * 3 : 3 + rr() * 13) * wm, ang: rr() * 360 }; }
   let spd = Math.max(0, S.windBase.spd * (0.85 + Math.random() * .3) + (Math.random() - .5) * 2); const ang = (S.windBase.ang + (Math.random() - .5) * 30) * RAD;
   S.mph = spd; if (S.coop && CO.mods) S.mph = spd *= CO.mods.wind * S.pm.wind; S.wind = { x: Math.sin(ang) * spd * MPH * 1.2, y: Math.cos(ang) * spd * MPH * 1.2 }; if (hk('nowind')) { S.mph = 0; S.wind = { x: 0, y: 0 }; }
 }
@@ -7410,7 +7466,7 @@ function finalCard() {
     html = `<h2>${best} yd</h2><p>Longest fairway drive${rec ? ' 🏅 New record!' : ''}</p><table><tr><th>Drive</th><th>Result</th></tr>${hs.map((h, i) => `<tr><td>${i + 1}</td><td class="${S.points[i] ? 'under' : 'over'}">${S.points[i] ? S.points[i] + ' yd' : 'missed'}</td></tr>`).join('')}</table>`;
   }
   $('ocard').innerHTML = html + earnBlock() + `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button id="again" class="ib on" style="font-size:17px;padding:10px 20px">Play again</button><button id="toshop" class="ib" style="font-size:17px;padding:10px 20px">⛁ Pro Shop</button><button id="tomenu" class="ib" style="font-size:17px;padding:10px 20px">Main menu</button></div>`;
-  $('overlay').classList.add('show'); $('again').onclick = () => { $('overlay').classList.remove('show'); if (S.coop) { $('coop').classList.remove('show'); S.coop = false; openMenu(); $('lobby').classList.add('show'); showCoView(); } else startRound(); }; if (S.coop) { $('again').textContent = 'Back to lobby'; renderCoop(); } if (S.rtg) { $('again').textContent = '🏈 Back to Road to Glory'; $('again').onclick = () => { $('overlay').classList.remove('show'); openMenu(); rtgOpen('home'); }; } if (S.career) { $('again').textContent = '🏆 Back to Career'; $('again').onclick = () => { $('overlay').classList.remove('show'); openMenu(); carOpen('home'); }; } $('tomenu').onclick = () => { if (S.coop) coLeave(); openMenu(); }; $('toshop').onclick = () => openShop();
+  $('overlay').classList.add('show'); if (S.daily) dailyFinish(); $('again').onclick = () => { $('overlay').classList.remove('show'); if (S.coop) { $('coop').classList.remove('show'); S.coop = false; openMenu(); $('lobby').classList.add('show'); showCoView(); } else startRound(); }; if (S.coop) { $('again').textContent = 'Back to lobby'; renderCoop(); } if (S.rtg) { $('again').textContent = '🏈 Back to Road to Glory'; $('again').onclick = () => { $('overlay').classList.remove('show'); openMenu(); rtgOpen('home'); }; } if (S.career) { $('again').textContent = '🏆 Back to Career'; $('again').onclick = () => { $('overlay').classList.remove('show'); openMenu(); carOpen('home'); }; } $('tomenu').onclick = () => { if (S.coop) coLeave(); openMenu(); }; $('toshop').onclick = () => openShop();
 }
 
 // ---------------- tokens & weather physics ----------------
@@ -7982,7 +8038,7 @@ async function coHost() {
 async function coJoin() {
   const code = $('coCode').value.trim().toUpperCase(); if (code.length < 4) { $('coMsg').textContent = 'Enter the 5-letter code.'; return; }
   $('coMsg').textContent = 'Connecting…';
-  try { await Net.joinGame(code); CO.on = true; CO.host = false; CO.started = false; CO.players = []; (async () => { const adm = isOwnerDev() ? await admToken() : ''; Net.toHost({ t: 'hello', name: myName(), did: myDid(), adm }); })(); $('coMsg').textContent = ''; showCoView(); }
+  try { await Net.joinGame(code); CO.on = true; CO.host = false; CO.started = false; CO.players = []; (async () => { const adm = isOwnerDev() ? await admToken() : ''; Net.toHost({ t: 'hello', name: myName(), did: myDid(), uid: SAVE.uid, adm }); })(); $('coMsg').textContent = ''; showCoView(); }
   catch (e) { $('coMsg').textContent = e.message || 'Could not join.'; coLeave(true); }
 }
 function coLeave(quiet) {
@@ -8104,7 +8160,7 @@ async function hostHello(from, m) {
   if (CO.locked && !admin) { Net.to(from, { t: 'kicked', locked: true }); CO.blocked.add(from); setTimeout(() => { try { Net.conns[from] && Net.conns[from].close(); } catch (e) { } }, 500); return; }
   if (!admin) {
     let banned = BANS.some(b => b.did && b.did === m.did);
-    if (!banned && m.did) { try { const r = await fetch('/api/isbanned?did=' + encodeURIComponent(m.did)); banned = !!(await r.json()).banned; } catch (e) { } }
+    if (!banned && m.did) { try { const r = await fetch('/api/isbanned?did=' + encodeURIComponent(m.did) + (m.uid ? '&uid=' + encodeURIComponent(String(m.uid)) : ''), { cache: 'no-store' }); banned = !!(await r.json()).banned; } catch (e) { } }
     if (banned) { Net.to(from, { t: 'kicked', banned: true }); CO.blocked.add(from); setTimeout(() => { try { Net.conns[from] && Net.conns[from].close(); } catch (e) { } }, 500); return; }
   }
   CO.players.push({ id: from, name: cleanName(m.name), did: typeof m.did === 'string' ? m.did.slice(0, 24) : '', admin, sc: [], off: false });
@@ -8178,9 +8234,9 @@ function renderMod(soft) {
     body = MOD.log.length ? MOD.log.map(l => `<div class="mrow"><div class="mi"><b>${escH(l.txt)}</b><small>${new Date(l.t).toLocaleTimeString()}</small></div></div>`).join('') : '<p class="sm">Nothing yet. Your actions are listed here.</p>';
   } else {
     const list = (MOD.gbans || BANS.map(b => ({ did: b.did, name: b.name, t: b.t })));
-    body = `<p class="sm">${MOD.kv === false ? 'Showing bans stored on this device. Add the BANS KV storage (see setup notes) to make bans work across every room.' : 'Global bans apply in every room.'}</p>` + (list.map(b => `<div class="mrow"><div class="mi"><b>${escH(b.name || 'Player')}</b><small>${escH(b.did)} · ${b.t ? new Date(b.t).toLocaleDateString() : ''}</small></div><span class="mact"><button class="ib" data-m="unban" data-id="${escH(b.did)}">Unban</button></span></div>`).join('') || '<p class="sm">No bans.</p>');
+    body = `<p class="sm">${MOD.kv === false ? 'Showing bans stored on this device. Add the BANS KV storage (see setup notes) to make bans work across every room.' : 'Bans apply everywhere: a banned player is locked out of the whole game within about a minute, and this list refreshes on its own.'}</p>` + (list.map(b => `<div class="mrow"><div class="mi"><b>${escH(b.name || 'Player')}</b><small>${escH(b.did)} · ${b.t ? new Date(b.t).toLocaleDateString() : ''}</small></div><span class="mact"><button class="ib" data-m="unban" data-id="${escH(b.did)}">Unban</button></span></div>`).join('') || '<p class="sm">No bans.</p>');
   }
-  el.innerHTML = tabs + body + '<p class="sm">Players are told when you watch them. A ban follows a browser, so someone who clears their site data can return.</p>'; el.dataset.built = '1';
+  el.innerHTML = tabs + body + '<p class="sm">Players are told when you watch them. A ban covers both the device and the Player ID used on it.</p>'; el.dataset.built = '1';
   el.onclick = async e => {
     const tb = e.target.closest('[data-tab]'); if (tb) { MOD.tab = tb.dataset.tab; if (MOD.tab === 'bans') loadBans(); return renderMod(); }
     const bt = e.target.closest('[data-m]'); if (bt) return modAct(bt, e);
@@ -8221,6 +8277,7 @@ function softMod() { // update pictures and info without rebuilding the panel
   const di = $('detImg'); if (di && MOD.sel && MOD.img[MOD.sel]) { di.style.visibility = 'visible'; if (di.src !== MOD.img[MOD.sel]) di.src = MOD.img[MOD.sel]; }
   renderWatch();
 }
+setInterval(() => { if (MOD.tab === 'bans' && $('modp') && $('modp').classList.contains('show') && isOwnerDev()) loadBans(); }, 30000);
 async function loadBans() { try { const r = await Dev.call({ act: 'banlist' }); MOD.gbans = r.bans; MOD.kv = true; } catch (e) { MOD.gbans = null; MOD.kv = false; } renderMod(); }
 function renderWatch() {
   const cv = $('watchCv'), info = $('watchInfo'); if (!cv || !MOD.sel) return; const m = MOD.live[MOD.sel], g = cv.getContext('2d'), w = cv.width, h = cv.height; g.clearRect(0, 0, w, h); g.fillStyle = '#2f6b3a'; g.fillRect(0, 0, w, h);
@@ -8287,6 +8344,27 @@ function renderCaddie() {
 var HK = { unlocked: false, on: { aim: false, auto: false, perfect: false, power: false, nowind: false, magnet: false, steer: false }, dist: 1, mult: 1 };
 try { const hv = JSON.parse(sessionStorage.getItem('spg:hk') || 'null'); if (hv) { Object.assign(HK.on, hv.on || {}); HK.dist = hv.dist || 1; HK.mult = hv.mult || 1; } } catch (e) { }
 HK.unlocked = !!Dev.key;
+// ---- BAN CHECK: the game asks the server on start, every minute and when you come back to the tab ----
+const BANW = { on: store.get('sg2:banned', false), why: '' };
+function banWall(on, why) {
+  let el = $('banwall');
+  if (!on) { if (el) el.remove(); if (BANW.on) { BANW.on = false; store.set('sg2:banned', false); toast('✅ Your ban was lifted. Welcome back.', 5000); } return; }
+  BANW.on = true; BANW.why = why || ''; store.set('sg2:banned', true);
+  try { if (typeof CO !== 'undefined' && CO.on) coLeave(true); } catch (e) { }
+  try { S.paused = true; } catch (e) { }
+  if (!el) { el = document.createElement('div'); el.id = 'banwall'; document.body.appendChild(el); }
+  el.innerHTML = `<div class="bwcard"><div class="bwic">⛔</div><h2>You're banned from PLAYSPINGOLF</h2>${why ? `<p>Reason: ${escH(why)}</p>` : ''}<p class="sm">If you think this is a mistake, contact the owner and give them your Player ID:</p><p class="mono">${SAVE.uid}</p></div>`;
+}
+async function banCheck() {
+  if (isOwnerDev()) return banWall(false); // the owner is never locked out
+  try {
+    const r = await fetch('/api/isbanned?did=' + encodeURIComponent(myDid()) + '&uid=' + encodeURIComponent(SAVE.uid), { cache: 'no-store' });
+    if (!r.ok) return; const j = await r.json(); banWall(!!j.banned, j.why);
+  } catch (e) { if (BANW.on) banWall(true, BANW.why); } // offline: a known ban stays in place
+}
+if (BANW.on && !isOwnerDev()) banWall(true);
+setTimeout(banCheck, 400); setInterval(() => { if (!document.hidden) banCheck(); }, 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) banCheck(); });
 function hk(k) { return !!(HK && HK.unlocked && !S.coop && HK.on[k]); }
 function HACK_DIST() { return ((HK && HK.unlocked && !S.coop) ? HK.dist : 1) * (S.coop && typeof CO !== 'undefined' && CO.mods ? CO.mods.dist * S.pm.dist : 1); }
 function hkMult() { return (HK && HK.unlocked && !S.coop) ? HK.mult : 1; }
@@ -8364,7 +8442,7 @@ const CAR_DL = [{ n: 'Relaxed', pay: .7, shift: .12 }, { n: 'Normal', pay: 1, sh
 const carCreep = () => { const C = SAVE.car; return C ? -Math.min(.14, (C.season - 1) * .012 + C.tour * .02) : 0; };
 const carShift = () => CAR_DL[carDl()].shift + carCreep();
 const carDl = () => (SAVE.car && SAVE.car.dl != null) ? clamp(SAVE.car.dl, 0, 5) : 1;
-function carDiffRestore() { if ((S.career || S.rtg) && DIFFBK && !S.coop) { Object.assign(DIFF, DIFFBK); DIFFBK = null; syncDiff(); } }
+function carDiffRestore() { if ((S.career || S.rtg || S.daily) && DIFFBK && !S.coop) { Object.assign(DIFF, DIFFBK); DIFFBK = null; syncDiff(); } }
 function carNew(name, nat, arch) {
   const C = { name: name || 'Rookie', nat, arch, tour: 0, season: 1, ev: 0, money: 0, earned: 0, pts: 0, lvl: 1, xp: 0, sp: 3, attr: Object.assign({ pow: 0, spin: 0, acc: 0, touch: 0, rec: 0, shp: 0 }, CAR_ARCH[arch].a), wins: 0, starts: 0, top10: 0, best: null, hist: [], std: {}, len: 9, dl: 1, evRes: [], rival: null, h2h: [0, 0], sponsor: null, offers: null, sdone: false, log: [] };
   carSeason(C); return C;
@@ -8561,12 +8639,26 @@ const RTG_HS = RTG_HS7.concat([].concat(...Object.entries(RTG_REGS).map(([r, l])
 const RTG_REGN = [1, 2, 3, 4, 5, 6, 7, 8];
 const rtgReg = R => rtgSch(R.hs).reg;
 const rtgRegion = r => RTG_HS.filter(s => s.reg === r);
-const RTG_CONFS = ['SEC', 'Big Ten', 'Big 12', 'ACC'];
+const RTG_CONFS = ['SEC', 'Big Ten', 'Big 12', 'ACC']; // Power 4; other conferences are added below
 const RTG_COLLEGES = ('Alabama|SEC|76|ALA;Arkansas|SEC|77|ARK;Auburn|SEC|80|AUB;Florida|SEC|79|FLA;Georgia|SEC|78|UGA;Kentucky|SEC|68|UK;LSU|SEC|78|LSU;Mississippi State|SEC|70|MSST;Missouri|SEC|68|MIZ;Oklahoma|SEC|73|OU;Ole Miss|SEC|74|MISS;South Carolina|SEC|70|SC;Tennessee|SEC|74|TENN;Texas|SEC|82|TEX;Texas A&M|SEC|73|TAMU;Vanderbilt|SEC|81|VAN;'
   + 'Illinois|Big Ten|78|ILL;Indiana|Big Ten|66|IND;Iowa|Big Ten|64|IOWA;Maryland|Big Ten|62|MD;Michigan|Big Ten|70|MICH;Michigan State|Big Ten|66|MSU;Minnesota|Big Ten|62|MINN;Nebraska|Big Ten|62|NEB;Northwestern|Big Ten|72|NW;Ohio State|Big Ten|70|OSU;Oregon|Big Ten|78|ORE;Penn State|Big Ten|63|PSU;Purdue|Big Ten|70|PUR;Rutgers|Big Ten|58|RUT;UCLA|Big Ten|74|UCLA;USC|Big Ten|74|USC;Washington|Big Ten|68|WASH;Wisconsin|Big Ten|62|WIS;'
   + 'Arizona|Big 12|72|ARIZ;Arizona State|Big 12|81|ASU;Baylor|Big 12|74|BAY;BYU|Big 12|70|BYU;Cincinnati|Big 12|58|CIN;Colorado|Big 12|62|COL;Houston|Big 12|72|HOU;Iowa State|Big 12|60|ISU;Kansas|Big 12|62|KU;Kansas State|Big 12|62|KSU;Oklahoma State|Big 12|84|OKST;TCU|Big 12|75|TCU;Texas Tech|Big 12|80|TTU;UCF|Big 12|66|UCF;Utah|Big 12|60|UTAH;West Virginia|Big 12|60|WVU;'
   + 'Boston College|ACC|62|BC;California|ACC|68|CAL;Clemson|ACC|76|CLEM;Duke|ACC|74|DUKE;Florida State|ACC|80|FSU;Georgia Tech|ACC|82|GT;Louisville|ACC|68|LOU;Miami|ACC|70|MIA;NC State|ACC|70|NCST;North Carolina|ACC|76|UNC;Notre Dame|ACC|70|ND;Pitt|ACC|60|PITT;SMU|ACC|64|SMU;Stanford|ACC|80|STAN;Syracuse|ACC|56|SYR;Virginia|ACC|75|UVA;Virginia Tech|ACC|66|VT;Wake Forest|ACC|78|WAKE')
-  .split(';').map(s => { const [n, conf, g, code] = s.split('|'); return { id: 'c_' + code, n, conf, g: +g, code }; });
+  .split(';').map(s => { const [n, conf, g, code] = s.split('|'); return { id: 'c_' + code, n, conf, g: +g, code, tier: 'Power 4', div: 'D1' }; });
+// More programs (2026-27 conference line-ups). Strength numbers are in-game estimates, not rankings.
+const RTG_MORE = [
+  ['Mid-major', 'D1', 'UAC', 'West Georgia|58|UWG;Abilene Christian|56|ACU;Austin Peay|55|APSU;Central Arkansas|61|UCA;Eastern Kentucky|60|EKU;Little Rock|58|UALR;North Alabama|57|UNA;Tarleton State|55|TAR;UT Arlington|57|UTA'],
+  ['Mid-major', 'D1', 'ASUN', 'FGCU|63|FGCU;Stetson|61|STET;Lipscomb|59|LIP;North Florida|60|UNF;Jacksonville|56|JU;Bellarmine|52|BELL;Queens|52|QU'],
+  ['Mid-major', 'D1', 'Sun Belt', 'App State|58|APP;Arkansas State|66|ARST;Coastal Carolina|64|CCU;Georgia Southern|65|GASO;Georgia State|60|GSU;James Madison|58|JMU;Louisiana|61|ULL;Marshall|56|MRSH;Old Dominion|57|ODU;South Alabama|62|USA;Southern Miss|63|USM;Texas State|59|TXST;Troy|59|TROY;ULM|58|ULM'],
+  ['Mid-major', 'D1', 'SoCon', 'Chattanooga|63|UTC;ETSU|62|ETSU;Furman|62|FUR;Mercer|60|MER;Samford|56|SAM;UNC Greensboro|59|UNCG;Western Carolina|55|WCU;Wofford|55|WOF;Tennessee Tech|54|TTU2'],
+  ['Division II', 'D2', 'Peach Belt', 'North Georgia|56|UNG;Georgia Southwestern|56|GSW;Columbus State|55|CSU;USC Aiken|54|USCA;Lander|52|LAN;USC Beaufort|51|USCB;Georgia College|50|GCSU;Flagler|48|FLAG'],
+  ['Division II', 'D2', 'Gulf South', 'West Florida|55|UWF;Lee|54|LEE;Valdosta State|52|VSU;West Alabama|50|UWA;Delta State|51|DSU;Montevallo|49|MONT;Union|48|UU;Mississippi College|47|MC'],
+];
+RTG_MORE.forEach(([tier, div, conf, l]) => l.split(';').forEach(x => { const [n, g, code] = x.split('|'); RTG_COLLEGES.push({ id: 'c_' + code, n, conf, g: +g, code: code.replace(/\d/g, ''), tier, div }); }));
+const RTG_TIERS = ['Power 4', 'Mid-major', 'Division II'];
+const RTG_ALLCONF = [...new Set(RTG_COLLEGES.map(s => s.conf))];
+const rtgMatch = (s, f) => f === 'All' || s.tier === f || s.conf === f;
+const rtgSameDiv = (a, b) => (a.div || 'D1') === (b.div || 'D1');
 const RTG_ALL = RTG_HS.concat(RTG_COLLEGES);
 const rtgSch = id => RTG_ALL.find(s => s.id === id);
 const RFN = 'Jake Cole Mason Tyler Brady Chase Hunter Logan Wyatt Colton Dylan Garrett Reid Trey Cooper Brett Austin Carson Landon Grant Ty Jordan Parker Bryce Sawyer Eli Miles Owen Gavin Seth Blake Jace Rhett Nolan Drew Ben Cal Zane Luke Ross'.split(' ');
@@ -8605,8 +8697,8 @@ function rtgSeason(R) {
     rtgRegion(rtgReg(R)).filter(s => s.id !== R.hs).forEach((o, i) => R.sched.push({ k: 'match', opp: o.id, len: 9, course: RTG_HSC[(i + abs) % RTG_HSC.length], name: `Region match vs ${o.n}` }));
     R.sched.push({ k: 'region', len: 18, course: RTG_HSC[(abs + 2) % RTG_HSC.length], name: `Region ${rtgReg(R)}-5A Championship`, sch: rtgRegion(rtgReg(R)).map(s => s.id) });
   } else {
-    const me = rtgSch(R.school), pool = RTG_COLLEGES.filter(s => s.id !== me.id), pick = (n, seed) => pool.map(s => [s, rnd01(seed + s.id + abs)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]);
-    const mk = (k, nm, seed, n, c) => { const f = pick(n, seed), host = f[0]; return { k, len: 18, course: c, name: nm.replace('#', host.n), sch: [me.id].concat(f.map(s => s.id)) }; };
+    const me = rtgSch(R.school), pool = RTG_COLLEGES.filter(s => s.id !== me.id && rtgSameDiv(s, me)), pick = (n, seed) => pool.map(s => [s, rnd01(seed + s.id + abs)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]);
+    const mk = (k, nm, seed, n, c) => { const f = pick(Math.min(n, pool.length), seed), host = f[0]; return { k, len: 18, course: c, name: nm.replace('#', host.n), sch: [me.id].concat(f.map(s => s.id)) }; };
     R.sched.push(mk('inv', '# Fall Invitational', 'fa', 11, RTG_COLC[abs % 8]), mk('inv', '# Fall Classic', 'fb', 13, RTG_COLC[(abs + 3) % 8]), mk('inv', '# Spring Invitational', 'sa', 11, RTG_COLC[(abs + 5) % 8]), mk('inv', '# Spring Classic', 'sb', 13, RTG_COLC[(abs + 1) % 8]));
     R.sched.push({ k: 'conf', len: 18, course: RTG_BIGC[abs % 6], name: `${me.conf} Championship`, sch: RTG_COLLEGES.filter(s => s.conf === me.conf).map(s => s.id) });
   }
@@ -8669,18 +8761,18 @@ function rtgFinish(rows, you, bir, sim) {
   }
   if (hs && ev.k === 'state') { if (p === 1 && !you.tie) { R.awards.push({ y: rtgAbs(R), t: 'State Medalist' }); out.push('<span>🏅 STATE MEDALIST!</span>'); } else if (p <= 10) { R.awards.push({ y: rtgAbs(R), t: 'State Top 10' }); } }
   if (!hs && ev.k === 'conf') {
-    const confRank = my ? my.pos : 99, teamQ = confRank <= 12 || rtgSch(mine).g >= 70, indQ = p <= 10;
+    const msch = rtgSch(mine), p4 = msch.tier === 'Power 4', confRank = my ? my.pos : 99, teamQ = p4 ? (confRank <= 12 || msch.g >= 70) : ((my && my.pos === 1 && !my.tie) || (msch.g >= 64 && confRank <= 2)), indQ = p <= (p4 ? 10 : 3), d2 = msch.div === 'D2';
     if (my && my.pos === 1 && !my.tie) { R.awards.push({ y: rtgAbs(R), t: `${rtgSch(mine).conf} Team Champion` }); out.push('<span>🏆 Conference champions!</span>'); }
     if (p === 1 && !you.tie) { R.awards.push({ y: rtgAbs(R), t: `${rtgSch(mine).conf} Individual Champion` }); out.push('<span>🏅 Individual conference champion!</span>'); } else if (p <= 5) R.awards.push({ y: rtgAbs(R), t: `All-${rtgSch(mine).conf}` });
     if (teamQ || indQ) {
-      const me = rtgSch(mine), pool = RTG_COLLEGES.filter(s => s.id !== me.id).map(s => [s, rnd01('rg' + s.id + R.yr + R.name) * 12 - s.g * .2]).sort((a, b) => a[1] - b[1]).slice(0, 13).map(x => x[0].id);
-      R.sched.push({ k: 'reg', len: 18, course: RTG_BIGC[(R.yr + 2) % 6], name: 'NCAA Regional', sch: [me.id].concat(pool), asTeam: teamQ }); R.q = 'reg'; out.push(`<span>📨 ${teamQ ? 'Your team earned an NCAA Regional bid' : 'You qualified for the NCAA Regional as an individual'}</span>`);
+      const me = rtgSch(mine), pool = RTG_COLLEGES.filter(s => s.id !== me.id && rtgSameDiv(s, me)).map(s => [s, rnd01('rg' + s.id + R.yr + R.name) * 12 - s.g * .2]).sort((a, b) => a[1] - b[1]).slice(0, 13).map(x => x[0].id);
+      R.sched.push({ k: 'reg', len: 18, course: RTG_BIGC[(R.yr + 2) % 6], name: d2 ? 'NCAA Division II Regional' : 'NCAA Regional', sch: [me.id].concat(pool), asTeam: teamQ }); R.q = 'reg'; out.push(`<span>📨 ${teamQ ? 'Your team earned an NCAA Regional bid' : 'You qualified for the NCAA Regional as an individual'}</span>`);
     } else out.push('<span>Season over. No NCAA bid.</span>');
   }
   if (!hs && ev.k === 'reg') {
     const advT = !!(my && my.pos <= 5 && ev.asTeam), ind = !advT && p <= 3;
-    if (advT || ind) { const me = rtgSch(mine), top = RTG_COLLEGES.filter(s => s.id !== me.id).map(s => [s, rnd01('nc' + s.id + R.yr + R.name) * 8 - s.g * .25]).sort((a, b) => a[1] - b[1]).slice(0, 29).map(x => x[0].id);
-      R.sched.push({ k: 'ncaa', len: 18, course: RTG_BIGC[(R.yr + 4) % 6], name: 'NCAA Championship', sch: top.concat(advT ? [me.id] : []), solo: !advT }); R.q = 'ncaa'; out.push(`<span>🏆 <b>${advT ? 'Your team advanced to the NCAA Championship!' : 'You advanced to the NCAA Championship as an individual!'}</b></span>`); }
+    if (advT || ind) { const me = rtgSch(mine), top = RTG_COLLEGES.filter(s => s.id !== me.id && rtgSameDiv(s, me)).map(s => [s, rnd01('nc' + s.id + R.yr + R.name) * 8 - s.g * .25]).sort((a, b) => a[1] - b[1]).slice(0, 29).map(x => x[0].id);
+      R.sched.push({ k: 'ncaa', len: 18, course: RTG_BIGC[(R.yr + 4) % 6], name: me.div === 'D2' ? 'NCAA Division II Championship' : 'NCAA Championship', sch: top.concat(advT ? [me.id] : []), solo: !advT }); R.q = 'ncaa'; out.push(`<span>🏆 <b>${advT ? 'Your team advanced to the NCAA Championship!' : 'You advanced to the NCAA Championship as an individual!'}</b></span>`); }
     else out.push('<span>Season over. Your regional ended short of nationals.</span>');
   }
   if (!hs && ev.k === 'ncaa') {
@@ -8704,22 +8796,38 @@ function rtgOffers(R) {
   if (out.length < 6) RTG_COLLEGES.slice().sort((a, b) => a.g - b.g).slice(0, 6).forEach(s => { if (!out.some(o => o.id === s.id)) out.push({ id: s.id, lvl: 'Preferred walk-on' }); });
   R.offers = out.sort((a, b) => rtgSch(b.id).g - rtgSch(a.id).g);
 }
-function rtgEndYear() {
+function rtgEndYear(early) {
   const R = SAVE.rtg, hs = rtgIsHS(R), lines = [], rank = rtgTeamRank(R);
   lines.push(`${hs ? 'High school' : 'College'} ${RTG_YR[R.yr - 1]} season complete · ${R.wins} wins in total · rating ${rtgRating(R)}`);
   const yearAw = R.awards.filter(a => a.y === rtgAbs(R)).map(a => a.t); if (yearAw.length) lines.push('Honors: ' + yearAw.join(', '));
   R.hist.push({ stage: R.stage, yr: R.yr, rating: rtgRating(R), aw: yearAw });
   if (hs) {
-    if (R.yr === 4) {
+    if (R.yr === 4 || early) {
+      if (early) { R.early = (R.early || []).concat([{ y: rtgAbs(R), t: 'hs' }]); R.awards.push({ y: rtgAbs(R), t: 'Graduated high school early' }); lines.push(`⚡ You graduated early, after your ${RTG_YR[R.yr - 1].toLowerCase()} year.`); }
       if (!R.commit) { rtgOffers(R); R.commit = R.offers[0].id; lines.push(`Signing Day: you committed to ${schName(R.commit)}.`); }
       R.stage = 'col'; R.school = R.commit; R.yr = 1; lines.push(`🎓 Welcome to ${schName(R.school)}! Your college career begins.`);
     } else { R.yr++; rtgOffers(R); if (R.yr >= 2) lines.push(`📬 ${R.offers.length} schools are recruiting you (${rtgStars(rtgRating(R))}★).`); }
   } else {
-    if (R.yr === 4) { R.stage = 'done'; R.done = true; lines.push('🎓 You have graduated. Time to decide: turn pro!'); } else R.yr++;
+    if (R.yr === 4 || early) { if (early) { R.early = (R.early || []).concat([{ y: rtgAbs(R), t: 'col' }]); R.awards.push({ y: rtgAbs(R), t: 'Left college early for the pros' }); } R.stage = 'done'; R.done = true; lines.push(early ? '⚡ You are leaving college early. Time to turn pro!' : '🎓 You have graduated. Time to decide: turn pro!'); } else R.yr++;
   }
   R.form = 55; if (R.stage !== 'done') rtgSeason(R); saveGame(); toast(lines.slice(0, 2).join(' · '), 7000); return lines;
 }
 function rtgTeamRank(R) { return 0; }
+// ---- transfers ----
+// High school: move to any GHSA school before the season starts or once it ends. College: the transfer portal opens after each season.
+const rtgCanXfer = R => !R.done && R.yr < 4 && (R.sdone || (R.ev === 0 && !R.evRes.length));
+function rtgTransfer(id) {
+  const R = SAVE.rtg, hs = rtgIsHS(R), to = rtgSch(id), from = rtgMine(R); if (!to || id === from || !rtgCanXfer(R)) return '';
+  if (hs) R.hs = id; else { R.school = id; R.commit = id; }
+  R.xfers = (R.xfers || []).concat([{ y: rtgAbs(R), from, to: id }]);
+  R.form = Math.max(10, R.form - 6); // new team, new coach: a small dip in form
+  if (!R.sdone) rtgSeason(R); // before the first event: this season's schedule switches to the new school now
+  saveGame(); return `🔁 Transferred from ${schName(from)} to ${schName(id)}${R.sdone ? '. You start there next season.' : '. Your new schedule is ready.'}`;
+}
+function rtgPortal(R) { // college offers for a transfer, based on your college results
+  const r = rtgRating(R) + R.wins * .8 + R.awards.length * 1.2, me = rtgSch(R.school);
+  return RTG_COLLEGES.filter(s => s.id !== me.id && r >= s.g - 6 + rnd01('pt' + R.name + s.id + R.yr) * 8).sort((a, b) => b.g - a.g).map(s => s.id);
+}
 function rtgPro() {
   const R = SAVE.rtg, aa = R.awards.filter(a => /All-American|Champion/.test(a.t)).length, bonus = 15000 + aa * 12000 + R.wins * 2500, tour = aa >= 2 ? 1 : 0;
   if (SAVE.car) { SAVE.car.money += bonus; SAVE.car.earned += bonus; SAVE.car.sp += 3; SAVE.car.xp += 300; }
@@ -8736,17 +8844,17 @@ const chip = (id, sz) => { const s = rtgSch(id), h = hue(id); return `<i class="
 function rtgRender() {
   const R = SAVE.rtg, B = $('rtgBody'); if (!R) { B.innerHTML = rtgCreateHTML(); rtgWireCreate(); $('rtgTabs').style.display = 'none'; $('rtgHead').innerHTML = ''; return; }
   const hs = rtgIsHS(R); $('rtgTabs').style.display = '';
-  const tabs = R.done ? [['home', '🏠 Home'], ['legacy', '🏆 Legacy']] : [['home', '🏠 Home'], ['sched', '📅 Schedule'], ['stand', '📊 Standings'], ['roster', '👥 Roster']].concat(hs ? [['recruit', '📬 Recruiting']] : []).concat([['skills', '🎓 Skills'], ['legacy', '🏆 Legacy']]);
+  const tabs = R.done ? [['home', '🏠 Home'], ['legacy', '🏆 Legacy']] : [['home', '🏠 Home'], ['sched', '📅 Schedule'], ['stand', '📊 Standings'], ['roster', '👥 Roster']].concat(hs ? [['recruit', '📬 Recruiting']] : []).concat([['xfer', '🔁 Transfer'], ['skills', '🎓 Skills'], ['legacy', '🏆 Legacy']]);
   if (!tabs.some(t => t[0] === rtTab)) rtTab = 'home';
   $('rtgTabs').innerHTML = tabs.map(t => `<button data-t="${t[0]}" class="${t[0] === rtTab ? 'on' : ''}">${t[1]}</button>`).join('');
   const sid = rtgMine(R), sch = rtgSch(sid);
   $('rtgHead').innerHTML = `<div class="chd">${sid ? chip(sid, 44) : ''}<div><b>${escH(R.name)}</b><small>${hs ? 'High school' : 'College'} · ${R.done ? 'Graduate' : RTG_YR[R.yr - 1]} · ${sch ? sch.n : ''} · Rating ${rtgRating(R)}</small></div></div><div class="chm"><b>${starsTxt(rtgStars(rtgRating(R)))}</b><small>Level ${R.lvl} · Form ${R.form}</small></div>`;
-  B.innerHTML = (rtNote || '') + ({ home: rtgHome, sched: rtgSched, stand: rtgStand, roster: rtgRosterTab, recruit: rtgRecruit, skills: rtgSkills, legacy: rtgLegacy }[rtTab] || rtgHome)();
+  B.innerHTML = (rtNote || '') + ({ home: rtgHome, sched: rtgSched, stand: rtgStand, roster: rtgRosterTab, recruit: rtgRecruit, xfer: rtgXferTab, skills: rtgSkills, legacy: rtgLegacy }[rtTab] || rtgHome)();
   rtgWire(); rtgMenuLabel();
 }
 const rtgHsBtns = r => rtgRegion(r).map((s, i) => `<button class="ib${i === 0 ? ' on' : ''}" data-hs="${s.id}">${(s.n + ' ' + s.m).trim()}</button>`).join('');
 function rtgCreateHTML() {
-  return `<div class="cacreate"><h3>🏈 Road to Glory</h3><p class="sm">Start as a freshman at a GHSA Class 5A school (Region 7 is Villa Rica's region, pick any of the 8 regions), earn scholarship offers, play for a Power 4 college, and turn pro.</p>
+  return `<div class="cacreate"><h3>🏈 Road to Glory</h3><p class="sm">Start as a freshman at a GHSA Class 5A school (Region 7 is Villa Rica's region, pick any of the 8 regions), earn scholarship offers from Power 4, mid-major and Division II programs (West Georgia, Georgia Southern, Mercer, North Georgia and more), and turn pro. You can transfer schools and graduate early.</p>
   <label class="fl">Name <input id="rcName" maxlength="14" placeholder="Your name" value="${escH((SET.name || '').slice(0, 14))}"></label>
   <div class="fl">Your region</div><div class="ccnat" id="rcReg">${RTG_REGN.map(r => `<button class="ib${r === 7 ? ' on' : ''}" data-reg="${r}">Region ${r}</button>`).join('')}</div>
   <div class="fl">Your high school</div><div class="ccnat" id="rcHs">${rtgHsBtns(7)}</div>
@@ -8763,12 +8871,12 @@ function rtgWireCreate() {
 function rtgHome() {
   const R = SAVE.rtg, hs = rtgIsHS(R), ev = R.sched[R.ev], sid = rtgMine(R), sch = rtgSch(sid), r = rtgRating(R), avg = R.starts ? R.sumRel / R.starts : 0;
   if (R.done) { const aa = R.awards.filter(a => /All-American|Champion/.test(a.t)).length; return `<div class="ccard big"><h4>🎓 Graduated from ${sch.n}</h4><p>You finished your college career with ${R.wins} wins and ${R.awards.length} honors.</p>${R.pro ? '<p>You already turned pro. Open Career mode to play your pro tour.</p>' : `<p>Turn pro and your skills, level and awards carry into Career mode${aa >= 2 ? ', and you start on the Challenger Tour' : ''}.</p><button class="bigb" data-ra="pro">⛳ Turn pro</button>`}</div>`; }
-  let h = `<div class="cgrid"><div class="ccard"><h4>${chip(sid, 30)} ${sch.n}${hs ? ' ' + sch.m : ' · ' + sch.conf}</h4><p class="sm">${hs ? 'GHSA Region ' + sch.reg + ' · Class 5A' : 'Power 4 · men\'s golf'}</p><div class="cbar"><i style="width:${R.evRes.length / R.sched.length * 100}%"></i><span>Event ${Math.min(R.ev + 1, R.sched.length)} of ${R.sched.length}</span></div><div class="cstats"><div><b>${R.wins}</b><span>Wins</span></div><div><b>${R.top5}</b><span>Top 5s</span></div><div><b>${R.starts ? relTxt(Math.round(avg * 10) / 10) : '–'}</b><span>Avg score</span></div><div><b>${hs ? R.rec[0] + '-' + R.rec[1] : R.awards.length}</b><span>${hs ? 'Match record' : 'Honors'}</span></div></div></div>
+  let h = `<div class="cgrid"><div class="ccard"><h4>${chip(sid, 30)} ${sch.n}${hs ? ' ' + sch.m : ' · ' + sch.conf}</h4><p class="sm">${hs ? 'GHSA Region ' + sch.reg + ' · Class 5A' : sch.tier + ' · ' + sch.conf + ' · NCAA ' + (sch.div === 'D2' ? 'Division II' : 'Division I')}</p><div class="cbar"><i style="width:${R.evRes.length / R.sched.length * 100}%"></i><span>Event ${Math.min(R.ev + 1, R.sched.length)} of ${R.sched.length}</span></div><div class="cstats"><div><b>${R.wins}</b><span>Wins</span></div><div><b>${R.top5}</b><span>Top 5s</span></div><div><b>${R.starts ? relTxt(Math.round(avg * 10) / 10) : '–'}</b><span>Avg score</span></div><div><b>${hs ? R.rec[0] + '-' + R.rec[1] : R.awards.length}</b><span>${hs ? 'Match record' : 'Honors'}</span></div></div></div>
   <div class="ccard"><h4>⭐ Level ${R.lvl}</h4><div class="cbar"><i style="width:${R.xp / rtgNeed(R.lvl) * 100}%"></i><span>${R.xp} / ${rtgNeed(R.lvl)} XP</span></div><p>${R.sp ? `<b>${R.sp}</b> skill point${R.sp > 1 ? 's' : ''} to spend in Skills.` : 'Earn XP to level up.'}</p><p class="sm">Form ${R.form}/100 · ${R.form >= 65 ? 'hot streak' : R.form < 35 ? 'in a slump' : 'steady'}</p></div></div>`;
-  if (R.sdone) h += `<div class="ccard big"><h4>🏁 ${RTG_YR[R.yr - 1]} season complete</h4><p>${R.q === 'state' ? 'You played in the state championship.' : R.q === 'ncaa' ? 'You reached nationals.' : 'Time to move on.'}</p><button class="bigb" data-ra="endyear">${!hs && R.yr === 4 ? 'Graduate' : hs && R.yr === 4 ? 'Signing Day' : 'Start next year'}</button></div>`;
+  if (R.sdone) h += `<div class="ccard big"><h4>🏁 ${RTG_YR[R.yr - 1]} season complete</h4><p>${R.q === 'state' ? 'You played in the state championship.' : R.q === 'ncaa' ? 'You reached nationals.' : 'Time to move on.'}</p><div class="cbtns"><button class="bigb" data-ra="endyear">${!hs && R.yr === 4 ? 'Graduate' : hs && R.yr === 4 ? 'Signing Day' : 'Start next year'}</button>${R.yr >= 2 && R.yr < 4 ? `<button class="ib" data-ra="early">${hs ? '⚡ Graduate early and go to college' : '⚡ Leave early and turn pro'}</button>` : ''}${R.yr < 4 ? `<button class="ib" data-ra="tab" data-id="xfer">🔁 ${hs ? 'Transfer schools' : 'Enter the transfer portal'}</button>` : ''}</div>${R.yr >= 2 && R.yr < 4 ? `<p class="sm">${hs ? `Graduating early skips the rest of high school. You sign with ${R.commit ? schName(R.commit) : 'your best offer'} and start college next season.` : 'Leaving early ends your college career now. Your skills and honors still carry into Career mode.'}</p>` : ''}</div>`;
   else if (ev) { const c = COURSES.find(x => x.id === ev.course), n = (ev.sch ? ev.sch.length : 2) * 5;
     h += `<div class="ccard big ev"><div class="evt"><h4>${{ state: '🏆 ', ncaa: '🏆 ', region: '🎯 ', conf: '🎯 ', reg: '🎯 ' }[ev.k] || ''}${ev.name}</h4><span class="evp">${ev.len} holes</span></div><p>${c.name} · par ${rtgHoles(ev).reduce((a, b) => a + b.par, 0)} · ${ev.k === 'match' ? `${sch.n} vs ${schName(ev.opp)}` : ev.k === 'state' ? '12 teams' : (ev.sch ? ev.sch.length : '') + ' teams'}</p><p class="sm">${ev.k === 'match' ? 'Team score = best 4 of 5 golfers. Win the match for your team.' : ev.k === 'region' ? 'Finish top 4 as an individual, or help your team finish top 2, to reach the state championship.' : ev.k === 'state' ? 'The state championship. Medal and national attention on the line.' : ev.k === 'conf' ? 'Win for your team and finish top 10 to earn an NCAA Regional bid.' : ev.k === 'reg' ? 'Team top 5 advance to nationals. The best individuals also move on.' : ev.k === 'ncaa' ? 'The national championship. Win it all.' : 'Play well to build your reputation.'}</p>
-    <div class="cbtns"><button class="bigb" data-ra="play">▶ Play event</button><button class="ib" data-ra="sim">⏩ Quick sim</button><button class="ib" data-ra="simall">⏭ Sim rest of season</button><button class="ib" data-ra="train" ${R.trained ? 'disabled' : ''}>${R.trained ? '✓ Trained' : '🏋 Train (+form, +XP)'}</button></div><div class="cbtns"><span class="sm" style="align-self:center">Difficulty:</span>${CAR_DL.map((d, i) => `<button class="ib${i === (R.dl != null ? R.dl : 1) ? ' on' : ''}" data-ra="dl" data-id="${i}">${d.n}</button>`).join('')}</div><p class="sm">Quick sim plays the event from your rating (${r}). Each event is condensed to one ${ev.len}-hole round.</p></div>`; }
+    <div class="cbtns"><button class="bigb" data-ra="play">▶ Play event</button><button class="ib" data-ra="sim">⏩ Quick sim</button><button class="ib" data-ra="simall">⏭ Sim rest of season</button><button class="ib" data-ra="train" ${R.trained ? 'disabled' : ''}>${R.trained ? '✓ Trained' : '🏋 Train (+form, +XP)'}</button>${rtgCanXfer(R) ? `<button class="ib" data-ra="tab" data-id="xfer">🔁 ${hs ? 'Transfer schools' : 'Transfer portal'}</button>` : ''}</div><div class="cbtns"><span class="sm" style="align-self:center">Difficulty:</span>${CAR_DL.map((d, i) => `<button class="ib${i === (R.dl != null ? R.dl : 1) ? ' on' : ''}" data-ra="dl" data-id="${i}">${d.n}</button>`).join('')}</div><p class="sm">Quick sim plays the event from your rating (${r}). Each event is condensed to one ${ev.len}-hole round.</p></div>`; }
   return h;
 }
 function rtgSched() {
@@ -8776,8 +8884,8 @@ function rtgSched() {
 }
 function rtgStand() {
   const R = SAVE.rtg, hs = rtgIsHS(R), mine = rtgMine(R);
-  let list = hs ? rtgRegion(rtgReg(R)) : (rtConf === 'All' ? RTG_COLLEGES : RTG_COLLEGES.filter(s => s.conf === rtConf)), btn = '';
-  if (!hs) btn = `<div class="cbtns" style="margin:0 0 8px">${['All'].concat(RTG_CONFS).map(c => `<button class="ib${c === rtConf ? ' on' : ''}" data-ra="conf" data-id="${c}">${c}</button>`).join('')}<button class="ib${rtConf === 'me' ? ' on' : ''}" data-ra="conf" data-id="${rtgSch(mine).conf}">My conference</button></div>`;
+  let list = hs ? rtgRegion(rtgReg(R)) : RTG_COLLEGES.filter(s => rtgMatch(s, rtConf)), btn = '';
+  if (!hs) btn = rtgFilt(rtgSch(mine).conf);
   const rows = list.map(s => ({ s, p: (R.tp[s.id] || 0) + s.g * (hs ? .05 : .03) + rnd01('sk' + s.id) * .4 })).sort((a, b) => b.p - a.p);
   return btn + `<p class="sm">${hs ? `Region ${rtgReg(R)}-5A team standings (match wins and tournament finishes).` : 'Team power ranking this season (program strength plus results).'}</p><table class="lb"><tr><th>#</th><th>Team</th><th>${hs ? 'Pts' : 'Conf'}</th><th>${hs ? 'Strength' : 'Pts'}</th></tr>${rows.slice(0, hs ? 9 : 30).map((x, i) => `<tr class="${x.s.id === mine ? 'you' : ''}"><td>${i + 1}</td><td>${chip(x.s.id, 22)} ${x.s.n}${hs ? ' ' + x.s.m : ''}</td><td>${hs ? (R.tp[x.s.id] || 0) : x.s.conf}</td><td>${hs ? x.s.g : (R.tp[x.s.id] || 0)}</td></tr>`).join('')}</table>`;
 }
@@ -8787,10 +8895,29 @@ function rtgRosterTab() {
 }
 function rtgRecruit() {
   const R = SAVE.rtg, r = rtgRating(R); if (!R.offers.length) rtgOffers(R);
-  const list = R.offers.filter(o => rtConf === 'All' || rtgSch(o.id).conf === rtConf);
+  const list = R.offers.filter(o => rtgMatch(rtgSch(o.id), rtConf));
   return `<div class="ccard"><h4>${starsTxt(rtgStars(r))} Recruit rating</h4><p>${R.offers.length} offers right now. Offers grow with your rating, wins and honors. ${R.commit ? `Committed to <b>${schName(R.commit)}</b>.` : 'You can commit at any time, or wait for better offers. You must choose by Signing Day.'}</p></div>
-  <div class="cbtns" style="margin:0 0 8px">${['All'].concat(RTG_CONFS).map(c => `<button class="ib${c === rtConf ? ' on' : ''}" data-ra="conf" data-id="${c}">${c}</button>`).join('')}</div>
-  <div class="cltab">${list.map(o => { const s = rtgSch(o.id); return `<div class="clrow${R.commit === o.id ? ' now' : ''}"><div>${chip(o.id, 34)}</div><div style="flex:1;text-align:left"><b>${s.n}</b><small>${s.conf} · program ${s.g} · ${o.lvl}</small></div><button class="buy${R.commit === o.id ? ' ok' : ''}" data-ra="commit" data-id="${o.id}">${R.commit === o.id ? 'Committed ✓' : 'Commit'}</button></div>`; }).join('') || '<p>No offers from this conference yet.</p>'}</div>`;
+  ${rtgFilt()}
+  <div class="cltab">${list.map(o => { const s = rtgSch(o.id); return `<div class="clrow${R.commit === o.id ? ' now' : ''}"><div>${chip(o.id, 34)}</div><div style="flex:1;text-align:left"><b>${s.n}</b><small>${s.tier} · ${s.conf} · program ${s.g} · ${o.lvl}</small></div><button class="buy${R.commit === o.id ? ' ok' : ''}" data-ra="commit" data-id="${o.id}">${R.commit === o.id ? 'Committed ✓' : 'Commit'}</button></div>`; }).join('') || '<p>No offers from this conference yet.</p>'}</div>`;
+}
+let rtXReg = 0;
+function rtgXferTab() {
+  const R = SAVE.rtg, hs = rtgIsHS(R), mine = rtgMine(R), ok = rtgCanXfer(R);
+  const when = R.yr >= 4 ? 'Seniors can\'t transfer.' : ok ? (R.sdone ? 'Your season is over, so you can move now and start at the new school next season.' : 'Your season hasn\'t started yet, so a move takes effect right away.') : 'You can transfer before your first event of a season or after your last one.';
+  let h = `<div class="ccard"><h4>🔁 ${hs ? 'Transfer high schools' : 'Transfer portal'}</h4><p>${when}</p><p class="sm">${hs ? 'Pick any GHSA Class 5A school. You join its region, its rivals and its team.' : 'These programs want you based on your college results. Your level, skills and honors come with you.'} Moving costs a little form while you settle in.</p>${R.xfers && R.xfers.length ? `<p class="sm">Past moves: ${R.xfers.map(x => `${escH(schName(x.from))} → ${escH(schName(x.to))}`).join(', ')}</p>` : ''}</div>`;
+  if (!ok) return h;
+  if (hs) {
+    const reg = rtXReg || rtgReg(R);
+    h += `<div class="cbtns" style="margin:0 0 8px">${RTG_REGN.map(r => `<button class="ib${r === reg ? ' on' : ''}" data-ra="xreg" data-id="${r}">Region ${r}</button>`).join('')}</div><div class="cltab">${rtgRegion(reg).map(s => `<div class="clrow${s.id === mine ? ' now' : ''}"><div>${chip(s.id, 34)}</div><div style="flex:1;text-align:left"><b>${escH((s.n + ' ' + s.m).trim())}</b><small>Region ${s.reg} · program ${s.g}</small></div>${s.id === mine ? '<span class="sm">Your school</span>' : `<button class="buy" data-ra="xfer" data-id="${s.id}">Transfer</button>`}</div>`).join('')}</div>`;
+  } else {
+    const list = rtgPortal(R).filter(id => rtgMatch(rtgSch(id), rtConf));
+    h += rtgFilt() + `<div class="cltab">${list.map(id => { const s = rtgSch(id); return `<div class="clrow"><div>${chip(id, 34)}</div><div style="flex:1;text-align:left"><b>${escH(s.n)}</b><small>${s.tier} · ${s.conf} · program ${s.g}</small></div><button class="buy" data-ra="xfer" data-id="${id}">Transfer</button></div>`; }).join('') || '<p class="sm">No programs from this group want you yet. Win more to get noticed.</p>'}</div>`;
+  }
+  return h;
+}
+function rtgFilt(myConf) {
+  const b = (c, label) => `<button class="ib${c === rtConf ? ' on' : ''}" data-ra="conf" data-id="${escH(c)}">${escH(label || c)}</button>`;
+  return `<div class="cbtns" style="margin:0 0 4px">${['All'].concat(RTG_TIERS).map(c => b(c)).join('')}${myConf ? b(myConf, 'My conference') : ''}</div><div class="cbtns rconf" style="margin:0 0 8px">${RTG_ALLCONF.map(c => b(c)).join('')}</div>`;
 }
 function rtgSkills() {
   const R = SAVE.rtg; let h = `<div class="ccard"><h4>🎓 Skill points: ${R.sp}</h4><p class="sm">These skills apply in Road to Glory and carry into your pro career.</p></div><div class="attrs">`;
@@ -8798,7 +8925,7 @@ function rtgSkills() {
   return h + '</div>';
 }
 function rtgLegacy() {
-  const R = SAVE.rtg; return `<div class="ccard"><h4>🏆 Honors</h4>${R.awards.length ? R.awards.map(a => `<p>${a.y <= 4 ? 'HS ' + RTG_YR[a.y - 1] : 'College ' + RTG_YR[a.y - 5]} · <b>${a.t}</b></p>`).join('') : '<p class="sm">No honors yet. Win events and finish near the top.</p>'}</div><div class="ccard"><h4>📈 Rating by season</h4>${R.hist.length ? R.hist.map(h => `<p>${h.stage === 'hs' ? 'HS' : 'College'} ${RTG_YR[h.yr - 1]} · rating <b>${h.rating}</b>${h.aw.length ? ' · ' + h.aw.join(', ') : ''}</p>`).join('') : '<p class="sm">Finish a season to see your history.</p>'}</div>`;
+  const R = SAVE.rtg; return `<div class="ccard"><h4>🏆 Honors</h4>${R.awards.length ? R.awards.map(a => `<p>${a.y <= 4 ? 'HS ' + RTG_YR[a.y - 1] : 'College ' + RTG_YR[a.y - 5]} · <b>${a.t}</b></p>`).join('') : '<p class="sm">No honors yet. Win events and finish near the top.</p>'}</div>${R.xfers && R.xfers.length ? `<div class="ccard"><h4>🔁 Transfers</h4>${R.xfers.map(x => `<p>${x.y <= 4 ? 'HS ' + RTG_YR[x.y - 1] : 'College ' + RTG_YR[x.y - 5]} · ${escH(schName(x.from))} → <b>${escH(schName(x.to))}</b></p>`).join('')}</div>` : ''}<div class="ccard"><h4>📈 Rating by season</h4>${R.hist.length ? R.hist.map(h => `<p>${h.stage === 'hs' ? 'HS' : 'College'} ${RTG_YR[h.yr - 1]} · rating <b>${h.rating}</b>${h.aw.length ? ' · ' + h.aw.join(', ') : ''}</p>`).join('') : '<p class="sm">Finish a season to see your history.</p>'}</div>`;
 }
 function rtgWire() {
   $('rtgBody').onclick = e => {
@@ -8811,6 +8938,10 @@ function rtgWire() {
     else if (a === 'skill') { if (R.sp > 0 && R.attr[id] < 10) { R.sp--; R.attr[id]++; sfx.perfect(); } }
     else if (a === 'conf') rtConf = id;
     else if (a === 'commit') { if (R.commit === id) return; if (!confirm('Commit to ' + schName(id) + '?')) return; R.commit = id; sfx.perfect(); toast('✍️ Committed to ' + schName(id) + '!'); }
+    else if (a === 'tab') { rtTab = id; rtNote = ''; rtgRender(); return; }
+    else if (a === 'xreg') rtXReg = +id;
+    else if (a === 'xfer') { if (!confirm('Transfer to ' + schName(id) + '?')) return; const m = rtgTransfer(id); if (m) { sfx.perfect(); rtXReg = 0; rtTab = 'home'; rtNote = `<div class="carres"><b>${m}</b></div>`; rtgRender(); return; } }
+    else if (a === 'early') { if (!confirm(rtgIsHS(R) ? 'Graduate early and start college next season?' : 'Leave college early and turn pro?')) return; const m = rtgEndYear(true); rtNote = `<div class="carres"><b>${m[0]}</b><div class="carlist">${m.slice(1).map(x => `<span>${x}</span>`).join('')}</div></div>`; rtgRender(); return; }
     else if (a === 'endyear') { const m = rtgEndYear(); rtNote = `<div class="carres"><b>${m[0]}</b><div class="carlist">${m.slice(1).map(x => `<span>${x}</span>`).join('')}</div></div>`; rtgRender(); return; }
     else if (a === 'pro') { const r = rtgPro(); rtNote = `<div class="carres"><b>⛳ You turned pro!</b><div class="carlist"><span>💰 Signing bonus ${fmtM(r.bonus)}</span><span>${TOURS[r.tour].ic} Starting on the ${TOURS[r.tour].n}</span></div><p class="sm">Open Career mode from the main menu.</p></div>`; rtgRender(); return; }
     saveGame(); rtNote = ''; rtgRender();
@@ -8822,7 +8953,124 @@ $('rtgClose').onclick = () => $('rtg').classList.remove('show');
 rtgMenuLabel();
 
 
-window.__golf = { S, applyLook, WX, TIMES, LIVE, liveLoad, COURSES, HK, ITEMS, APPAREL, APPAREL_BY, apparelAttr, SAVE, MOD, SHOTS, renderShots, applyShot, PH, finalCard, rtgNew, rtgSim, rtgFinish, rtgOpen, rtgRating, rtgOffers, rtgEndYear, rtgPro, rtgPlay, RTG_HS, RTG_COLLEGES, rtgRoster, rtgSeason, BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, get LK() { return LK; } };
+// =====================================================================
+// DAILY CHALLENGE + LIVE LEADERBOARD + USERNAMES + CHRISTMAS
+// Everyone gets the same challenge each day (resets at midnight Eastern). Best score counts, 3 tries a day.
+// =====================================================================
+function mulb(a) { a = a >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const etDay = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+const etNum = k => Math.round(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)) / 864e5);
+const DAILY_TYPES = ['ctp', 'drive', 'sprint', 'ctp', 'drive', 'sprint', 'xmas'];
+const DTYPE = {
+  ctp: { n: 'Closest to the Pin', ic: '🎯', d: '5 approach shots. Every foot counts: points for how close you finish.', unit: 'pts', low: false, fmt: s => s + ' pts' },
+  drive: { n: 'Long Drive', ic: '🚀', d: '5 drives. Your longest drive that stays on the fairway is your score.', unit: 'yd', low: false, fmt: s => s + ' yd' },
+  sprint: { n: '3-Hole Sprint', ic: '⏱', d: 'Three holes, lowest score to par wins.', unit: '', low: true, fmt: s => s === 0 ? 'E' : (s > 0 ? '+' : '') + s },
+  xmas: { n: 'Christmas Classic', ic: '🎄', d: 'Three snowy holes at North Pole Pines. Lowest score to par wins.', unit: '', low: true, fmt: s => s === 0 ? 'E' : (s > 0 ? '+' : '') + s },
+};
+const DTRIES = 3;
+const HOLIDAY = (() => { const d = new Date(), m = d.getMonth(), day = d.getDate(); return (m === 11 && day >= 1) || (m === 0 && day <= 6); })();
+const XMAS_I = COURSES.findIndex(c => c.id === 'northpole');
+const dTypeFor = k => { const n = etNum(k), m = +k.slice(5, 7), dd = +k.slice(8, 10), hol = m === 12 || (m === 1 && dd <= 6); let t = DAILY_TYPES[((n % 7) + 7) % 7]; if (t === 'xmas' && !hol) t = 'sprint'; if (hol && t === 'sprint' && n % 2) t = 'xmas'; return t; }; // must match the server
+let DCUR = { day: etDay(), type: null, n: 0 }; DCUR.n = etNum(DCUR.day); DCUR.type = dTypeFor(DCUR.day);
+async function dailySync() { try { const r = await fetch('/api/daily', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); if (j.day) { DCUR = { day: j.day, type: j.type, n: j.n }; } } } catch (e) { } }
+function dailyCourse(d) {
+  if (d.type === 'xmas' && XMAS_I >= 0) return XMAS_I;
+  const pool = COURSES.map((c, i) => i).filter(i => !COURSES[i].xmas); return pool[(d.n * 7 + 3) % pool.length];
+}
+const dStore = day => store.get('sg2:daily:' + day, { tries: 0, best: null });
+function dailyStart() {
+  const d = DCUR, st = dStore(d.day);
+  if (BANW.on) return toast('⛔ Banned players can’t play the Daily Challenge.');
+  if (st.tries >= DTRIES) return toast(`You've used all ${DTRIES} tries today. A new challenge starts at midnight Eastern.`, 4500);
+  st.tries++; store.set('sg2:daily:' + d.day, st);
+  const prev = S.daily ? S.daily.prev : { mode: S.mode, course: S.course, nHoles: S.nHoles };
+  S.rtg = null; S.career = null; refreshBuild(); S.coop = false;
+  S.daily = { day: d.day, type: d.type, n: d.n, prev, hacked: !!(HK && HK.unlocked && HK.on && Object.values(HK.on).some(Boolean)) };
+  S.mode = d.type === 'ctp' ? 'ctp' : d.type === 'drive' ? 'drive' : 'stroke'; S.nHoles = 3; S.course = dailyCourse(d);
+  if (!DIFFBK) DIFFBK = { ...DIFF }; Object.assign(DIFF, DIFF_PRE[1].v); syncDiff(); // everyone plays on Normal
+  const wxBk = [S.wxSel, S.tmSel]; S.wxSel = 0; S.tmSel = 0;
+  const R0 = Math.random; Math.random = mulb(d.n * 977 + 31); // same holes, weather and wind for everyone today
+  try { startRound(); } finally { Math.random = R0; [S.wxSel, S.tmSel] = wxBk; }
+  $('daily').classList.remove('show'); toast(`${DTYPE[d.type].ic} <b>Daily Challenge</b> · try ${st.tries} of ${DTRIES}`, 3200);
+}
+function dailyScore() {
+  const t = S.daily.type, hs = S.round.holes;
+  if (t === 'ctp') return S.points.reduce((a, b) => a + (b || 0), 0);
+  if (t === 'drive') return Math.max(0, ...S.points.map(x => x || 0));
+  return S.scores.reduce((a, b) => a + b, 0) - hs.reduce((a, h) => a + h.par, 0);
+}
+async function dailyFinish() {
+  const d = S.daily, sc = dailyScore(), T = DTYPE[d.type], st = dStore(d.day), better = st.best == null || (T.low ? sc < st.best : sc > st.best);
+  if (better) { st.best = sc; store.set('sg2:daily:' + d.day, st); }
+  const left = DTRIES - st.tries;
+  const box = document.createElement('div'); box.className = 'dres'; box.innerHTML = `<b>${T.ic} Daily Challenge: ${T.fmt(sc)}</b><span id="dresMsg">${d.hacked ? 'Owner tools were on, so this score isn’t posted.' : 'Posting to the live leaderboard…'}</span>`;
+  const oc = $('ocard'), btns = oc.lastElementChild; oc.insertBefore(box, btns);
+  setTimeout(() => { const a = $('again'); if (a) { a.textContent = left > 0 ? `Try again (${left} left)` : 'Leaderboard'; a.onclick = () => { $('overlay').classList.remove('show'); if (left > 0) dailyStart(); else { openMenu(); dailyOpen(); } }; } }, 0);
+  if (d.hacked) return;
+  if (!UN.name) { $('dresMsg').innerHTML = 'Pick a username to post your score. <button class="ib" id="dresName">Pick a username</button>'; $('dresName').onclick = () => { $('overlay').classList.remove('show'); openMenu(); dailyOpen(); }; UN.pending = { day: d.day, score: st.best }; return; }
+  const r = await dailyPost(d.day, st.best);
+  $('dresMsg').innerHTML = r.ok ? `Your best today is <b>#${r.rank}</b> of ${r.total} players${better ? ' · new personal best!' : ''}` : escH(r.error || 'Couldn’t reach the leaderboard. Your best score is saved and will post next time.');
+}
+async function dailyPost(day, score) {
+  try { const r = await fetch('/api/lb', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uid: SAVE.uid, did: myDid(), day, score }) }); const j = await r.json(); if (!r.ok) return { error: j.error, needName: j.needName }; return { ok: true, ...j }; } catch (e) { return { error: '' }; }
+}
+// ---- usernames ----
+const UN = { name: store.get('sg2:uname', ''), pending: null, loaded: false, ver: 0, err: '', edit: false };
+async function unLoad() { const v = UN.ver; try { const r = await fetch('/api/name?uid=' + encodeURIComponent(SAVE.uid), { cache: 'no-store' }); if (r.ok && v === UN.ver) { const j = await r.json(); UN.name = j.name || ''; store.set('sg2:uname', UN.name); if (UN.name) { SET.name = UN.name.slice(0, 14); saveSet(); } } } catch (e) { } UN.loaded = true; }
+async function unSave(name) {
+  const r = await fetch('/api/name', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uid: SAVE.uid, did: myDid(), name }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Couldn’t save that username.');
+  UN.ver++; UN.edit = false; UN.err = ''; UN.name = j.name; store.set('sg2:uname', UN.name); SET.name = UN.name.slice(0, 14); saveSet();
+  if (UN.pending) { const p = UN.pending; UN.pending = null; if (p.score != null) await dailyPost(p.day, p.score); }
+  else { const st = dStore(DCUR.day); if (st.best != null) await dailyPost(DCUR.day, st.best); }
+}
+// ---- panel ----
+const DL = { tab: 'today', data: null, t: 0, timer: null, err: '' };
+function dailyOpen() { $('daily').classList.add('show'); if (!UN.loaded) unLoad().then(dailyRender); dailyRender(); dailyFetch(); clearInterval(DL.timer); DL.timer = setInterval(() => { if (!$('daily').classList.contains('show')) return clearInterval(DL.timer); if (!document.hidden) dailyFetch(); }, 15000); }
+async function dailyFetch() {
+  const day = DL.tab === 'today' ? DCUR.day : etDay(Date.now() - 864e5);
+  try { const r = await fetch('/api/lb?day=' + day + '&uid=' + encodeURIComponent(SAVE.uid), { cache: 'no-store' }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'offline'); DL.data = j; DL.t = Date.now(); DL.err = ''; } catch (e) { DL.err = 'The leaderboard is offline right now.'; }
+  dailyRender(true);
+}
+function dailyRender(soft) {
+  const B = $('dailyBody'); if (!B) return; const d = DCUR, T = DTYPE[d.type], st = dStore(d.day), c = COURSES[dailyCourse(d)], left = Math.max(0, DTRIES - st.tries);
+  const lb = DL.data, rows = lb && lb.rows || [], LT = lb ? DTYPE[lb.type] || T : T;
+  const nameBox = UN.name && !UN.edit ? `<p class="sm">Playing as <b>${escH(UN.name)}</b> · <a href="#" id="unEdit">change</a></p>` : `<div class="unbox"><b>Pick a username</b><span class="sm">It shows on the live leaderboard. 3 to 16 letters or numbers, and it has to be unique.</span><div class="unrow"><input id="unIn" maxlength="16" placeholder="Username" value="${escH(UN.draft != null ? UN.draft : UN.name || (SET.name && !/^Player\d+$/.test(SET.name) ? SET.name : ''))}"><button class="ib on" id="unGo">Save</button></div><span class="err" id="unErr">${escH(UN.err)}</span></div>`;
+  const html = `<div class="dhero"><div class="dic">${T.ic}</div><div><small>${new Date(d.day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</small><h2>${T.n}</h2><p>${T.d}</p><p class="sm">${escH(c.name)} · same holes, weather and wind for everyone · Normal difficulty</p></div></div>
+  <div class="drow2"><div class="dstat"><b>${st.best == null ? '–' : T.fmt(st.best)}</b><span>Your best today</span></div><div class="dstat"><b>${lb && lb.me && DL.tab === 'today' ? '#' + lb.me.r : '–'}</b><span>Your rank</span></div><div class="dstat"><b>${left}</b><span>Tries left</span></div></div>
+  <button class="bigb" id="dGo" ${left ? '' : 'disabled'}>${left ? (st.tries ? '▶ Try again' : '▶ Play today’s challenge') : 'Come back tomorrow'}</button>
+  ${nameBox}
+  <div class="cartabs dtabs"><button data-dt="today" class="${DL.tab === 'today' ? 'on' : ''}">🔴 Live today</button><button data-dt="yday" class="${DL.tab === 'yday' ? 'on' : ''}">Yesterday</button></div>
+  ${DL.err ? `<p class="sm">${DL.err}</p>` : !lb ? '<p class="sm">Loading the leaderboard…</p>' : `<p class="sm">${lb.total} player${lb.total === 1 ? '' : 's'} · ${LT.n} · live, updates every 15 seconds</p><table class="lb dlb"><tr><th>#</th><th>Player</th><th>Score</th></tr>${rows.map(r => `<tr class="${r.me ? 'you' : ''}"><td>${r.r <= 3 ? ['🥇', '🥈', '🥉'][r.r - 1] : r.r}</td><td>${escH(r.n)}</td><td>${LT.fmt(r.s)}</td></tr>`).join('') || '<tr><td colspan="3">No scores yet. Be the first!</td></tr>'}${lb.me && lb.me.r > 50 ? `<tr class="you"><td>${lb.me.r}</td><td>${escH(UN.name || 'You')}</td><td>${LT.fmt(lb.me.s)}</td></tr>` : ''}</table>`}`;
+  if (soft && document.activeElement && document.activeElement.id === 'unIn') { const t = B.querySelector('.dlb'); if (t) t.outerHTML = html.match(/<table class="lb dlb">[\s\S]*<\/table>/)?.[0] || t.outerHTML; return; }
+  B.innerHTML = html;
+  $('dGo').onclick = () => { ac(); dailyStart(); };
+  B.querySelectorAll('[data-dt]').forEach(b => b.onclick = () => { DL.tab = b.dataset.dt; DL.data = null; dailyRender(); dailyFetch(); });
+  if ($('unEdit')) $('unEdit').onclick = e => { e.preventDefault(); UN.edit = true; UN.draft = null; dailyRender(); };
+  if ($('unIn')) $('unIn').oninput = e => { UN.draft = e.target.value; };
+  if ($('unGo')) $('unGo').onclick = async () => { const v = $('unIn').value.trim(); UN.draft = v; UN.err = ''; $('unErr').textContent = ''; $('unGo').disabled = true; try { await unSave(v); UN.draft = null; toast('🏷 Username saved: ' + escH(UN.name)); } catch (e) { UN.err = e.message; } dailyRender(); dailyFetch(); };
+}
+$('mDaily').onclick = () => { ac(); dailyOpen(); };
+$('dailyClose').onclick = () => $('daily').classList.remove('show');
+dailySync().then(() => { const l = $('mDailyT'); if (l) l.textContent = `${DTYPE[DCUR.type].ic} Daily: ${DTYPE[DCUR.type].n}`; });
+setTimeout(unLoad, 1200);
+{ const l = $('mDailyT'); if (l) l.textContent = `${DTYPE[DCUR.type].ic} Daily: ${DTYPE[DCUR.type].n}`; }
+
+// ---- Christmas: snow on the menu, lights, and a present to open each day Dec 1-25 ----
+if (HOLIDAY) {
+  document.body.classList.add('xmas');
+  const sn = document.createElement('div'); sn.id = 'snowfx'; sn.setAttribute('aria-hidden', 'true');
+  sn.innerHTML = Array.from({ length: 38 }, (_, i) => { const r = mulb(i * 97 + 5); return `<i style="left:${(r() * 100).toFixed(1)}%;animation-duration:${(7 + r() * 9).toFixed(1)}s;animation-delay:-${(r() * 14).toFixed(1)}s;font-size:${(8 + r() * 12).toFixed(0)}px;opacity:${(.45 + r() * .5).toFixed(2)}">${r() < .7 ? '❄' : '•'}</i>`; }).join('');
+  $('menu').appendChild(sn);
+  const giftBtn = $('mGift');
+  const giftKey = () => 'sg2:gift:' + etDay();
+  const giftAmt = () => { const d = new Date(); if (d.getMonth() !== 11 || d.getDate() > 25) return 50; return d.getDate() === 25 ? 1225 : 40 + d.getDate() * 10; };
+  const giftSync = () => { if (!giftBtn) return; const got = store.get(giftKey(), false); giftBtn.style.display = ''; giftBtn.classList.toggle('opened', got); giftBtn.innerHTML = got ? '🎁 Present opened · come back tomorrow' : `🎁 Open today's present`; };
+  if (giftBtn) giftBtn.onclick = () => { if (store.get(giftKey(), false)) return toast('You already opened today’s present. Another one tomorrow!'); if (BANW.on) return; const n = giftAmt(); store.set(giftKey(), true); SAVE.tokens += n; SAVE.earned += n; saveGame(); updateTok(); sfx.cheer(); big('🎁 +' + n + ' ⛁', '#ffd54a'); toast(`🎄 Merry Christmas! You unwrapped <b>${n} tokens</b>.`, 4500); giftSync(); };
+  giftSync();
+}
+
+window.__golf = { dailyStart, dailyOpen, DCUR, UN, unSave, dailyScore, S, applyLook, WX, TIMES, LIVE, liveLoad, COURSES, HK, ITEMS, APPAREL, APPAREL_BY, apparelAttr, SAVE, MOD, SHOTS, renderShots, applyShot, PH, finalCard, rtgNew, rtgSim, rtgFinish, rtgOpen, rtgRating, rtgOffers, rtgEndYear, rtgPro, rtgPlay, RTG_HS, RTG_COLLEGES, rtgRoster, rtgSeason, BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, get LK() { return LK; } };
 })();
 
 

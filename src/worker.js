@@ -12,6 +12,31 @@ const SKUS = {
 };
 const UID_RE = /^p[a-z0-9]{12,30}$/;
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+
+// ---- daily challenge + leaderboard + usernames (stored in the BANS KV) ----
+const dayKey = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t)); // e.g. 2026-12-09, resets at midnight Eastern
+const dayNum = (k) => Math.round(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)) / 864e5);
+const DAILY_TYPES = ['ctp', 'drive', 'sprint', 'ctp', 'drive', 'sprint', 'xmas'];
+const dailyType = (k) => { const n = dayNum(k), m = +k.slice(5, 7), d = +k.slice(8, 10), hol = m === 12 || (m === 1 && d <= 6); let t = DAILY_TYPES[((n % 7) + 7) % 7]; if (t === 'xmas' && !hol) t = 'sprint'; if (hol && t === 'sprint' && n % 2) t = 'xmas'; return t; }; // keep in step with the game's dTypeFor
+const LOWER_WINS = { sprint: 1, xmas: 1 }; // strokes vs par: lower is better
+const SCORE_OK = { ctp: [0, 625], drive: [0, 460], sprint: [-9, 18], xmas: [-9, 18] };
+const NAME_RE = /^[A-Za-z0-9_][A-Za-z0-9_ .-]{1,14}[A-Za-z0-9_]$/;
+const BADW = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fag', 'dick', 'pussy', 'whore', 'slut', 'rape', 'nazi', 'hitler', 'retard', 'admin', 'owner', 'moderator', 'playspingolf'];
+const badName = (n) => { const x = n.toLowerCase().replace(/[^a-z]/g, '').replace(/0/g, 'o'); return BADW.some(w => x.includes(w)); };
+const isBanned = async (env, ...ids) => { for (const id of ids) if (id && (await env.BANS.get('b:' + id)) !== null) return true; return false; };
+// one KV key per player per day (score kept in the key's metadata), so two players posting at once can never overwrite each other
+const lbGet = async (env, day) => { const rows = []; let cursor; for (let i = 0; i < 5; i++) { const l = await env.BANS.list({ prefix: 'ls:' + day + ':', cursor }); for (const k of l.keys) if (k.metadata) rows.push({ u: k.name.slice(14), ...k.metadata }); if (l.list_complete) break; cursor = l.cursor; } return { rows }; };
+const lbDel = async (env, day, uid) => { try { await env.BANS.delete('ls:' + day + ':' + uid); } catch (e) { } try { await caches.default.delete(lbCacheKey(day)); } catch (e) { } };
+// The board is rebuilt at most every 20 seconds per data center and shared by every viewer (KV list calls are limited on the free plan)
+const lbCacheKey = (day) => new Request('https://lb.cache.playspingolf/' + day);
+const lbCached = async (env, day) => {
+  const c = caches.default, k = lbCacheKey(day);
+  try { const hit = await c.match(k); if (hit) return await hit.json(); } catch (e) { }
+  const lb = await lbGet(env, day);
+  try { await c.put(k, new Response(JSON.stringify(lb), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=20' } })); } catch (e) { }
+  return lb;
+};
+const lbSort = (type, rows) => rows.sort((a, b) => LOWER_WINS[type] ? a.s - b.s || a.t - b.t : b.s - a.s || a.t - b.t);
 const stripe = (env, path, init = {}) => fetch('https://api.stripe.com/v1' + path, { ...init, headers: { authorization: 'Bearer ' + env.STRIPE_KEY, ...(init.headers || {}) } });
 
 const b64u = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -96,11 +121,25 @@ export default {
           const exp = Date.now() + 3 * 3600 * 1000, nonce = b64u(crypto.getRandomValues(new Uint8Array(6))), body = ['m', exp, nonce].join('.');
           return json({ token: b64u(new TextEncoder().encode(body)) + '~' + await sign(env.ADMIN_KEY, 'mod:' + body), exp });
         }
+        if (b.act === 'lbdel' || b.act === 'namedel' || b.act === 'lbview') {
+          if (!env.BANS) return json({ error: 'needs the BANS KV storage' }, 503);
+          const day = /^\d{4}-\d{2}-\d{2}$/.test(b.day || '') ? b.day : dayKey();
+          if (b.act === 'lbview') { const lb = await lbGet(env, day); return json({ day, type: dailyType(day), rows: lbSort(dailyType(day), lb.rows || []).slice(0, 100) }); }
+          const uid = String(b.uid || '');
+          if (b.act === 'lbdel') { await lbDel(env, day, uid); await audit(env, 'removed a leaderboard score (' + uid.slice(0, 8) + '…, ' + day + ')'); return json({ ok: true }); }
+          const old = await env.BANS.get('uname:' + uid); if (old) { await env.BANS.delete('un:' + old.toLowerCase()); await env.BANS.delete('uname:' + uid); } await audit(env, 'cleared username ' + (old || '(none)')); return json({ ok: true, old });
+        }
         if (b.act === 'ban' || b.act === 'unban' || b.act === 'banlist') { // global ban list (needs the optional BANS KV binding)
           if (!env.BANS) return json({ error: 'no ban list storage yet (bind a KV namespace named BANS)', kv: false }, 503);
           if (b.act === 'banlist') { const l = await env.BANS.list({ prefix: 'b:' }); const out = []; for (const k of l.keys) { try { out.push({ did: k.name.slice(2), ...(JSON.parse(await env.BANS.get(k.name)) || {}) }); } catch (e) { } } return json({ bans: out }); }
           const did = String(b.did || ''); if (!/^[a-z0-9]{6,24}$/.test(did)) return json({ error: 'bad device id' }, 400);
-          if (b.act === 'ban') await env.BANS.put('b:' + did, JSON.stringify({ name: String(b.name || '').slice(0, 20), why: String(b.why || '').replace(/[<>]/g, '').slice(0, 80), t: Date.now() })); else await env.BANS.delete('b:' + did);
+          if (b.act === 'ban') { await env.BANS.put('b:' + did, JSON.stringify({ name: String(b.name || '').slice(0, 20), why: String(b.why || '').replace(/[<>]/g, '').slice(0, 80), t: Date.now() }));
+            if (UID_RE.test(did)) await lbDel(env, dayKey(), did); }
+          else { // unbanning also lifts the linked device / Player ID entries
+            let root = did; try { const v = JSON.parse((await env.BANS.get('b:' + did)) || 'null'); if (v && v.of) root = v.of; } catch (e) { }
+            const l = await env.BANS.list({ prefix: 'b:' });
+            for (const k of l.keys) { const id = k.name.slice(2); if (id === root || id === did) { await env.BANS.delete(k.name); continue; } try { const v = JSON.parse((await env.BANS.get(k.name)) || 'null'); if (v && v.of === root) await env.BANS.delete(k.name); } catch (e) { } }
+          }
           await audit(env, (b.act === 'ban' ? 'banned ' : 'unbanned ') + did + (b.name ? ' (' + String(b.name).slice(0, 20) + ')' : ''));
           return json({ ok: true });
         }
@@ -124,9 +163,58 @@ export default {
         const [m, exp] = body.split('.');
         return json({ ok: m === 'm' && Number(exp) > Date.now() && !!sig && same(sig, await sign(env.ADMIN_KEY, 'mod:' + body)) });
       }
-      if (url.pathname === '/api/isbanned') {
-        const did = url.searchParams.get('did') || ''; if (!env.BANS || !/^[a-z0-9]{6,24}$/.test(did)) return json({ banned: false });
-        return json({ banned: (await env.BANS.get('b:' + did)) !== null });
+      if (url.pathname === '/api/daily') { // today's challenge (same for everyone)
+        const k = dayKey(); return json({ day: k, type: dailyType(k), n: dayNum(k), y: dayKey(Date.now() - 864e5) });
+      }
+      if (url.pathname === '/api/name') { // usernames are unique; one per Player ID
+        if (!env.BANS) return json({ error: 'usernames need the BANS KV storage' }, 503);
+        if (req.method === 'GET') { const uid = url.searchParams.get('uid') || ''; if (!UID_RE.test(uid)) return json({ name: null }); return json({ name: await env.BANS.get('uname:' + uid) }); }
+        const b = await req.json().catch(() => ({})), uid = String(b.uid || ''), name = String(b.name || '').trim().replace(/\s+/g, ' ');
+        if (!UID_RE.test(uid)) return json({ error: 'bad player id' }, 400);
+        if (!NAME_RE.test(name)) return json({ error: 'Use 3 to 16 letters, numbers, spaces, dots, dashes or underscores.' }, 400);
+        if (badName(name)) return json({ error: 'That username isn’t allowed. Try another.' }, 400);
+        if (await isBanned(env, uid, String(b.did || ''))) return json({ error: 'banned' }, 403);
+        const key = 'un:' + name.toLowerCase(), owner = await env.BANS.get(key);
+        if (owner && owner !== uid) return json({ error: 'That username is taken.' }, 409);
+        const old = await env.BANS.get('uname:' + uid);
+        if (old && old.toLowerCase() !== name.toLowerCase()) await env.BANS.delete('un:' + old.toLowerCase());
+        await env.BANS.put(key, uid); await env.BANS.put('uname:' + uid, name);
+        return json({ ok: true, name });
+      }
+      if (url.pathname === '/api/lb') { // daily leaderboard
+        if (!env.BANS) return json({ error: 'the leaderboard needs the BANS KV storage', rows: [] }, 503);
+        const today = dayKey(), yday = dayKey(Date.now() - 864e5);
+        if (req.method === 'GET') {
+          const day = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('day') || '') ? url.searchParams.get('day') : today, uid = url.searchParams.get('uid') || '';
+          const lb = await lbCached(env, day), type = dailyType(day), rows = lbSort(type, lb.rows || []);
+          const mi = rows.findIndex(r => r.u === uid);
+          return json({ day, type, total: rows.length, rows: rows.slice(0, 50).map((r, i) => ({ r: i + 1, n: r.n, s: r.s, me: r.u === uid ? 1 : 0, x: r.x || '' })), me: mi >= 0 ? { r: mi + 1, s: rows[mi].s } : null, t: Date.now() });
+        }
+        const b = await req.json().catch(() => ({})), uid = String(b.uid || ''), day = String(b.day || ''), score = Math.round(Number(b.score));
+        if (!UID_RE.test(uid)) return json({ error: 'bad player id' }, 400);
+        if (day !== today && day !== yday) return json({ error: 'That challenge has closed.' }, 400);
+        const type = dailyType(day), [lo, hi] = SCORE_OK[type];
+        if (!Number.isFinite(score) || score < lo || score > hi) return json({ error: 'score out of range' }, 400);
+        if (await isBanned(env, uid, String(b.did || ''))) return json({ error: 'banned' }, 403);
+        const name = await env.BANS.get('uname:' + uid); if (!name) return json({ error: 'Pick a username first.', needName: true }, 400);
+        const key = 'ls:' + day + ':' + uid; let cur = null; try { cur = (await env.BANS.getWithMetadata(key)).metadata; } catch (e) { }
+        const better = !cur || (LOWER_WINS[type] ? score < cur.s : score > cur.s);
+        const mine = better ? { n: name, s: score, t: Date.now() } : { ...cur, n: name };
+        if (better) await env.BANS.put(key, '1', { metadata: mine, expirationTtl: 40 * 86400 });
+        const lb = await lbCached(env, day), others = (lb.rows || []).filter(r => r.u !== uid), rows = lbSort(type, others.concat([{ u: uid, ...mine }])), mi = rows.findIndex(r => r.u === uid);
+        if (better) { try { await caches.default.put(lbCacheKey(day), new Response(JSON.stringify({ rows }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=20' } })); } catch (e) { } } // your new score shows up right away here
+        return json({ ok: true, better, rank: mi + 1, total: rows.length, best: rows[mi] ? rows[mi].s : score });
+      }
+      if (url.pathname === '/api/isbanned') { // every game asks this on start and about once a minute
+        const ids = [url.searchParams.get('did') || '', url.searchParams.get('uid') || ''].filter(x => /^[a-z0-9]{6,24}$/.test(x));
+        if (!env.BANS || !ids.length) return json({ banned: false });
+        let hit = null, src = '';
+        for (const id of ids) { const v = await env.BANS.get('b:' + id); if (v !== null) { try { hit = JSON.parse(v) || {}; } catch (e) { hit = {}; } src = hit.of || id; break; } }
+        if (!hit) return json({ banned: false });
+        // a ban on the device also covers the Player ID used on it (and the other way round), so a new name or a restore can't dodge it
+        for (const id of ids) { try { if ((await env.BANS.get('b:' + id)) === null) await env.BANS.put('b:' + id, JSON.stringify({ name: hit.name || '', why: hit.why || '', t: Date.now(), of: src })); } catch (e) { } }
+        for (const id of ids) if (UID_RE.test(id)) await lbDel(env, dayKey(), id); // banned players drop off today's board
+        return json({ banned: true, why: hit.why || '' });
       }
       if (url.pathname === '/api/redeem') {
         if (!env.ADMIN_KEY) return json({ error: 'gift codes are not set up yet' }, 503);

@@ -6,6 +6,9 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b1511">
 <title>PLAYSPINGOLF · Owner HQ</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
 :root{--bg:#0b1511;--panel:#111f19;--panel2:#16281f;--line:rgba(255,255,255,.09);--txt:#eef5f0;--dim:#93a89b;--acc:#ffd23f;--g:#7ee081;--red:#ff6b6b;--blue:#6fb6ff;--r:16px}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -160,11 +163,12 @@ main{margin-left:236px;padding:26px 30px 60px;max-width:1240px}
     <section class="view" id="v-bans">
       <div class="top"><h1>Bans</h1><button class="btn sm" id="bnRef">↻ Refresh</button></div>
       <div class="grid g2">
-        <div class="card"><h2>⛔ Ban a device</h2><p class="sub">Banned devices can't join any party. Device IDs show in the in-game Control Center next to each player.</p>
-          <div class="f"><label for="bd">Device ID</label><input id="bd" spellcheck="false" placeholder="6 to 24 letters/numbers"></div>
+        <div class="card"><h2>⛔ Ban a player</h2><p class="sub">Paste a Device ID (shown next to each player in the in-game Control Center) or a Player ID (starts with "p", shown in their Pro Shop). They're locked out of the whole game within about a minute, and the ban also catches the other ID on that device.</p>
+          <div class="f"><label for="bd">Device ID or Player ID</label><input id="bd" spellcheck="false" placeholder="6 to 24 letters/numbers"></div>
           <div class="row"><div class="f"><label for="bn">Name (for your notes)</label><input id="bn" maxlength="20"></div><div class="f"><label for="bw">Reason</label><input id="bw" maxlength="80"></div></div>
           <div class="actions"><button class="btn red" id="bGo">Ban</button></div></div>
         <div class="card"><h2>📋 Banned list</h2><p class="sub" id="bCount"></p><div class="list" id="bList"></div></div>
+        <div class="card"><h2>🏅 Daily Challenge leaderboard</h2><p class="sub" id="lbSub">Today's live board. Remove a cheated score, or clear an inappropriate username (the player has to pick a new one).</p><div class="list" id="lbList"></div><div class="actions"><button class="btn sm" id="lbRef">↻ Refresh</button></div></div>
       </div>
     </section>
 
@@ -298,12 +302,20 @@ $('pcGo').onclick = () => { const uid = getPid(); if (!uid) return; const g = re
     $('pcCopy').onclick = () => { navigator.clipboard.writeText(link).then(() => toast('Link copied'), () => toast('Copy it by hand', true)); }; load(); }); };
 
 // ---- bans ----
-async function loadBans() { try { const r = await api('banlist'); const l = r.bans.sort((a, b) => (b.t || 0) - (a.t || 0)); $('bCount').textContent = l.length + ' banned device' + (l.length === 1 ? '' : 's');
-  $('bList').innerHTML = l.length ? l.map(b => `<div class="li"><div class="t"><b>${esc(b.name || 'Unnamed')} <small style="font-weight:400">· ${esc(b.did)}</small></b><small>${b.why ? esc(b.why) + ' · ' : ''}${b.t ? ago(b.t) : ''}</small></div><button class="btn sm" data-ub="${esc(b.did)}">Unban</button></div>`).join('') : '<div class="empty">Nobody is banned.</div>';
+async function loadBans() { try { loadLb(); const r = await api('banlist'); const l = r.bans.sort((a, b) => (b.t || 0) - (a.t || 0)); const main = l.filter(b => !b.of); $('bCount').textContent = main.length + ' banned player' + (main.length === 1 ? '' : 's') + (l.length > main.length ? ` (${l.length - main.length} linked IDs caught automatically)` : '') + ' · refreshes every 30 seconds';
+  $('bList').innerHTML = l.length ? l.map(b => `<div class="li"><div class="t"><b>${esc(b.name || 'Unnamed')} <small style="font-weight:400">· ${esc(b.did)}</small></b><small>${b.of ? 'linked to ' + esc(b.of) + ' · ' : ''}${b.why ? esc(b.why) + ' · ' : ''}${b.t ? ago(b.t) : ''}</small></div><button class="btn sm" data-ub="${esc(b.did)}">Unban</button></div>`).join('') : '<div class="empty">Nobody is banned.</div>';
   $('bList').querySelectorAll('[data-ub]').forEach(b => b.onclick = () => busy(b, async () => { await api('unban', { did: b.dataset.ub }); toast('Unbanned'); loadBans(); load(); }));
 } catch (e) { $('bList').innerHTML = `<div class="empty">${esc(e.message)}</div>`; } }
 $('bnRef').onclick = loadBans;
-$('bGo').onclick = () => { const did = $('bd').value.trim().toLowerCase(); if (!/^[a-z0-9]{6,24}$/.test(did)) return toast('Device IDs are 6 to 24 letters/numbers', true);
+async function loadLb() { try { const r = await api('lbview'); $('lbSub').textContent = `${r.day} · ${r.type} · ${r.rows.length} player${r.rows.length === 1 ? '' : 's'}. Remove a cheated score, or clear an inappropriate username.`;
+  $('lbList').innerHTML = r.rows.length ? r.rows.slice(0, 50).map((x, i) => `<div class="li"><div class="t"><b>${i + 1}. ${esc(x.n || '?')} <small style="font-weight:400">· ${esc(x.u)}</small></b><small>score ${esc(String(x.s))}</small></div><button class="btn sm" data-ld="${esc(x.u)}">Remove score</button><button class="btn sm red" data-ln="${esc(x.u)}">Clear name</button></div>`).join('') : '<div class="empty">No scores yet today.</div>';
+  $('lbList').querySelectorAll('[data-ld]').forEach(b => b.onclick = () => busy(b, async () => { await api('lbdel', { uid: b.dataset.ld }); toast('Score removed'); loadLb(); }));
+  $('lbList').querySelectorAll('[data-ln]').forEach(b => b.onclick = () => busy(b, async () => { await api('namedel', { uid: b.dataset.ln }); await api('lbdel', { uid: b.dataset.ln }); toast('Username cleared'); loadLb(); }));
+} catch (e) { $('lbList').innerHTML = `<div class="empty">${esc(e.message)}</div>`; } }
+$('lbRef').onclick = loadLb;
+
+setInterval(() => { const v = $('v-bans'); if (v && v.offsetParent !== null && !document.hidden) loadBans(); }, 30000);
+$('bGo').onclick = () => { const did = $('bd').value.trim().toLowerCase(); if (!/^[a-z0-9]{6,24}$/.test(did)) return toast('IDs are 6 to 24 letters/numbers', true);
   busy($('bGo'), async () => { await api('ban', { did, name: $('bn').value.trim(), why: $('bw').value.trim() }); ['bd', 'bn', 'bw'].forEach(i => $(i).value = ''); toast('⛔ Banned'); loadBans(); load(); }); };
 </script>
 </body>
