@@ -59,7 +59,12 @@ The swing is turned into an impact, and the launch comes from the impact:
 1. Course look: tee box reads as a soft blob (grass blades + canvas colour), bunker lips and rake marks, more tree species.
 2. Menus: restructure, statistics and player profile screens.
 3. Player character swing animation tied to the impact numbers (needs a rigged model: build in Blender, export GLB).
-4. Unreal Engine: cannot export to the web (HTML5 export was removed in UE 4.24). Only useful for a separate desktop game.
+4. **Unreal desktop version** (owner chose this on Dec 9). Lives in `unreal/`. Done: `unreal/blender/build_holes.py` turns a
+   terrain export of the web game (height + surface grids) into glTF holes; `unreal/PlaySpinGolf/` is a UE 5.8 project whose
+   Python (`Content/Python/build_course.py`, auto-run on first open) builds one level per hole with sky, sun, fog and a
+   player start. Holes 1-3 of Meadow exported. A copy is on the owner's PC in `Documents/PlaySpinGolf/Unreal`.
+   NOT yet opened in Unreal, so the Python is untested there. Next: export the other holes (cloud can do it), better
+   trees/grass materials, then gameplay in C++ once the owner installs Visual Studio 2022 (no compiler on the PC now).
 
 ## Decisions
 - Keep it a browser game on Cloudflare; Three.js, not Unreal.
@@ -68,8 +73,11 @@ The swing is turned into an impact, and the launch comes from the impact:
 - Physics constants (`PH`) and club table are calibration anchors; change them only with the swing test updated.
 
 ## Known issues
+- Owner's PC: the Blender MCP add-on (needed for live Blender control) could not be installed: blender.org blocks automated
+  downloads, and the PC's safety check refused starting a code-execution server from Blender's console. Use cloud Blender.
 - Swiftshader tests run at ~5 fps, so timing-based tests need long waits.
 
 ## Log
+- Dec 9 2026 (late): Unreal project scaffold + Blender-built holes 1-3; `window.__golf.terrainFor` test hook.
 - Dec 9 2026 (night): swing pad feedback, sloping lies, crisp mown edges.
 - Dec 9 2026: impact model, pad path/strike input, launch-monitor panel, `tests/swing-physics.mjs`, this file.
