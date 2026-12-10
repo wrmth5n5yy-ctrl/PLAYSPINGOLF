@@ -55,30 +55,35 @@
   <div class="pbtns"><button class="ib on big" id="pResume">Resume</button><button class="ib big" id="pShop">⛁ Pro Shop</button><button class="ib big" id="pPass">🎖 Pass</button><button class="ib big" id="pRestart">Restart</button><button class="ib big" id="pQuit">Main menu</button></div></div></div>
 <div id="menu"><div class="mwrap">
 
-  <h1><img class="mlogo" src="/favicon.svg" alt="">PLAYSPIN<span>GOLF</span></h1><div class="tag">Pick a mode and a course, then tee it up.</div>
-  <div class="mtop"><button id="mShop" class="shopbtn">⛁ <b id="mTok">0</b> tokens · Pro Shop</button>
+  <header class="mhead"><div class="mtitle"><h1><img class="mlogo" src="/favicon.svg" alt="">PLAYSPIN<span>GOLF</span></h1><div class="tag">Pick a mode and a course, then tee it up.</div></div>
+  <div class="macct"><button id="mShop" class="shopbtn">⛁ <b id="mTok">0</b> tokens · Pro Shop</button>
   <button id="mPass" class="shopbtn">🎖 Fairway Pass · Lv <b id="mPassN">0</b></button>
-  <button id="mCareer" class="shopbtn"><span id="mCareerT">🏆 Career mode</span></button>
-  <button id="mRtg" class="shopbtn"><span id="mRtgT">🏈 Road to Glory</span></button>
-  <button id="mDaily" class="shopbtn dailybtn"><span id="mDailyT">📅 Daily Challenge</span></button>
+  <button id="mProf" class="shopbtn profbtn">📊 Profile &amp; stats</button></div></header>
   <button id="mGift" class="shopbtn giftbtn" style="display:none">🎁 Open today's present</button>
-  <button id="mCoop" class="shopbtn">👥 Play with friends</button>
-  <button id="mProf" class="shopbtn profbtn">📊 Profile &amp; stats</button></div>
-  <h3>Game mode</h3><div id="modeCards" class="cards"></div>
+  <h3>Play</h3>
+  <div class="mfeat">
+  <button id="mDaily" class="shopbtn dailybtn ftile"><span id="mDailyT">📅 Daily Challenge</span><small>New every day · live leaderboard</small></button>
+  <button id="mCareer" class="shopbtn ftile"><span id="mCareerT">🏆 Career mode</span><small>Climb the tours, season by season</small></button>
+  <button id="mRtg" class="shopbtn ftile"><span id="mRtgT">🏈 Road to Glory</span><small>High school to the NCAA title</small></button>
+  <button id="mCoop" class="shopbtn ftile"><span>👥 Play with friends</span><small>Share a room code, play live</small></button></div>
+  <h3>Quick round · game mode</h3><div id="modeCards" class="cards cmodes"></div>
   <h3>Course</h3><div id="courseCards" class="cards"></div>
   <div class="opts">
     <div class="orow" id="optHoles"><label>Holes</label><div class="seg seg-holes"></div></div>
     <div class="orow" id="optCpu"><label>CPU skill</label><div class="seg seg-cpu"></div></div>
     <div class="orow"><label>Assist</label><div class="seg seg-assist"></div></div>
+  </div>
+  <details class="msec"><summary>Conditions <span class="msum" id="mCondSum"></span></summary>
+  <div class="opts"><div class="orow"><label>Weather</label><div class="seg seg-wx"></div></div><div class="orow"><label>Time</label><div class="seg seg-tm"></div></div></div></details>
+  <details class="msec"><summary>Difficulty <span class="dmult"></span></summary>
+  <div class="diffbox"></div></details>
+  <details class="msec"><summary>⚙ Settings <span class="msum">graphics, golfer, sound</span></summary>
+  <div class="opts">
     <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div><div class="orow"><label>Hole flyover</label><div class="seg seg-fly"></div></div><div class="orow"><label>Golfer</label><div class="seg seg-golfer"></div></div><div class="orow"><label>Grass</label><div class="seg seg-grass"></div></div><div class="orow"><label>Resolution</label><div class="seg seg-res"></div></div><div class="orow"><label>Volume</label><div class="seg seg-vol"></div></div><div class="orow"><label>Aim sensitivity</label><div class="seg seg-sens"></div></div>
     <div class="orow"><label>Sound</label><div class="seg seg-sound"></div></div>
-  </div>
-  <h3>Conditions</h3>
-  <div class="opts" style="margin-top:6px"><div class="orow"><label>Weather</label><div class="seg seg-wx"></div></div><div class="orow"><label>Time</label><div class="seg seg-tm"></div></div></div>
-  <h3>Difficulty <span class="dmult"></span></h3>
-  <div class="diffbox"></div>
-  <button id="startBtn">TEE OFF ▸</button><div id="mBest" class="sm"></div>
-  <div class="sm" style="margin-top:6px;opacity:.7">Drag the swing pad down, then flick up. Spin and shape every shot.</div>
+  </div></details>
+  <div class="mgo"><div class="mgoinfo"><b id="mSum"></b><div id="mBest" class="sm"></div></div><button id="startBtn">TEE OFF ▸</button></div>
+  <div class="sm mhint">Drag the swing pad down, then flick up. Spin and shape every shot.</div>
 </div></div>
 <div id="shop"><div class="scard">
   <div class="shead"><h2>Pro Shop</h2><div class="tokbig">⛁ <b id="shTok">0</b></div><div class="stabs"><button class="ib on" id="tabClubs">Clubs</button><button class="ib" id="tabPlayer">Player</button><button class="ib" id="tabApparel">👕 Apparel</button><button class="ib" id="tabCourses">Courses</button><button class="ib" id="tabStore">💳 Store</button></div><button class="ib" id="shClose">Close ✕</button></div>

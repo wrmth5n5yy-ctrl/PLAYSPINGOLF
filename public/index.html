@@ -521,6 +521,62 @@ body.xmas .mwrap h1 span{color:#ff6b6b}
 .pfleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:5px;font-size:12px;color:var(--dim)}.pfleg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px}.pfleg b{color:var(--ink);font-weight:600}
 .pfscroll{overflow-x:auto}table.pftab{max-width:none;font-size:13px;border-collapse:collapse}table.pftab th{font-weight:500;color:var(--dim);font-size:11.5px;text-align:left;padding:3px 6px}table.pftab td{padding:4px 6px;border-top:1px solid var(--line);white-space:nowrap}
 @media(max-width:700px){.pfrow4{grid-template-columns:repeat(2,1fr)}.pfattrs{grid-template-columns:1fr}.pfattr{grid-template-columns:110px 1fr 18px}}
+
+/* Main menu layout (Dec 2026): account chips top right, the four ways to play as tiles, a quick round (mode, course,
+   holes), then folded Conditions / Difficulty / Settings, and a TEE OFF bar that stays on screen while scrolling. */
+.mhead{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.mhead .tag{margin-bottom:6px}
+.macct{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:420px}
+.macct .shopbtn,.mfeat .shopbtn,#mGift{position:static;margin:0}
+.macct .shopbtn{border-radius:11px;padding:8px 12px;font-size:13px;box-shadow:0 3px 0 rgba(0,0,0,.24)}
+.macct .shopbtn:not(#mShop){background:rgba(255,255,255,.075);color:#edf2ed;border:1px solid rgba(229,237,226,.16);box-shadow:none}
+.macct .shopbtn:not(#mShop):hover{background:rgba(157,204,139,.16);border-color:rgba(190,222,171,.45)}
+#mPass b{color:#e6c078}
+#mGift{display:block;margin:14px 0 0;width:100%;padding:12px;font-size:15px}
+.mfeat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mfeat .ftile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;border-radius:16px;font-size:16px;font-weight:600;
+  background:linear-gradient(145deg,rgba(32,52,42,.92),rgba(14,24,21,.88));color:#f1f5ef;border:1px solid rgba(228,238,230,.18);box-shadow:0 8px 22px rgba(0,0,0,.16);transition:transform .15s,border-color .15s}
+.mfeat .ftile small{font-size:12px;font-weight:400;color:#bfcbc3}
+.mfeat .ftile:hover{transform:translateY(-2px);border-color:rgba(230,192,120,.55)}
+.mfeat .ftile:active{transform:translateY(1px)}
+.mfeat .dailybtn{background:linear-gradient(145deg,rgba(70,58,28,.95),rgba(30,26,14,.9));border-color:rgba(230,192,120,.5)}
+.cmodes{grid-template-columns:repeat(6,minmax(0,1fr))}
+.cmodes .mcard{padding:11px 12px}.cmodes .mcard span{font-size:11.5px;line-height:1.3}
+.msec{margin-top:14px;border:1px solid rgba(228,238,230,.14);border-radius:16px;background:rgba(255,255,255,.03)}
+.msec>summary{cursor:pointer;list-style:none;padding:12px 16px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#d9c69f;display:flex;gap:12px;align-items:center}
+.msec>summary::-webkit-details-marker{display:none}
+.msec>summary::after{content:'▾';margin-left:auto;color:#bfcbc3;transition:transform .15s}
+.msec[open]>summary::after{transform:rotate(180deg)}
+.msec .msum,.msec .dmult{letter-spacing:0;text-transform:none;font-size:12.5px;color:#bfcbc3}
+.msec>.opts{margin:2px 16px 14px}.msec>.diffbox{margin:0 auto 14px;padding:0 16px}
+.mgo{position:sticky;bottom:-1px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;margin:18px calc(-1 * clamp(22px,4vw,44px)) 0;padding:14px clamp(22px,4vw,44px);
+  background:linear-gradient(180deg,rgba(9,16,15,.86),rgba(8,14,14,.97));border-top:1px solid rgba(232,239,230,.14);border-radius:0 0 28px 28px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.mgoinfo{min-width:0}.mgoinfo b{display:block;font-size:15px;font-weight:600;color:#f1f5ef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mgoinfo #mBest{margin-top:2px;color:#bfcbc3}
+.mgo #startBtn{margin:0;flex:none;position:static}
+.mhint{margin-top:10px;opacity:.7}
+@media(max-width:1000px){.cmodes{grid-template-columns:repeat(3,minmax(0,1fr))}.mfeat{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+  .mwrap{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+  .mhead{order:1;flex-direction:column;gap:10px}.mwrap .mhead h1{font-size:clamp(34px,11vw,48px)}
+  .macct{order:2;justify-content:flex-start;max-width:none;display:grid;grid-template-columns:1fr 1fr;width:100%}
+  #mShop{grid-column:1/-1}
+  .mfeat{gap:8px}.mfeat .ftile{padding:11px 12px;font-size:14px}.mfeat .ftile small{font-size:11px}
+  .cmodes{grid-template-columns:1fr 1fr}
+  .mwrap>*{order:4}
+  .mgo{order:9;margin:16px -14px 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-radius:0;flex-direction:column;align-items:stretch;gap:8px}
+  .mgo #startBtn{position:static;width:100%;font-size:20px;padding:13px}
+  .mgoinfo b{white-space:normal;font-size:14px}
+  .mhint{order:10}
+}
+@media(min-width:701px){.mhead{flex-wrap:nowrap}.macct{flex-direction:column;align-items:stretch;flex:none;width:230px}}
+.mfeat #mCoop.ftile{background:linear-gradient(145deg,rgba(28,66,44,.94),rgba(12,30,22,.9));color:#eaf7ee;box-shadow:0 8px 22px rgba(0,0,0,.16);border-color:rgba(126,224,150,.4)}
+.mfeat #mCoop.ftile small{color:#bcd9c5}
+@media(max-width:700px){
+  .mwrap .mhead h1{font-size:clamp(26px,8.6vw,44px);letter-spacing:.04em}
+  .macct #mPass,.macct #mProf,.mfeat #mCoop{grid-column:auto}
+  .macct #mPass{background:rgba(255,255,255,.075);color:#edf2ed;box-shadow:none}.macct #mPass b{color:#e6c078}
+}
 </style>
 </head>
 <body>
@@ -560,30 +616,35 @@ body.xmas .mwrap h1 span{color:#ff6b6b}
   <div class="pbtns"><button class="ib on big" id="pResume">Resume</button><button class="ib big" id="pShop">⛁ Pro Shop</button><button class="ib big" id="pPass">🎖 Pass</button><button class="ib big" id="pRestart">Restart</button><button class="ib big" id="pQuit">Main menu</button></div></div></div>
 <div id="menu"><div class="mwrap">
 
-  <h1><img class="mlogo" src="/favicon.svg" alt="">PLAYSPIN<span>GOLF</span></h1><div class="tag">Pick a mode and a course, then tee it up.</div>
-  <div class="mtop"><button id="mShop" class="shopbtn">⛁ <b id="mTok">0</b> tokens · Pro Shop</button>
+  <header class="mhead"><div class="mtitle"><h1><img class="mlogo" src="/favicon.svg" alt="">PLAYSPIN<span>GOLF</span></h1><div class="tag">Pick a mode and a course, then tee it up.</div></div>
+  <div class="macct"><button id="mShop" class="shopbtn">⛁ <b id="mTok">0</b> tokens · Pro Shop</button>
   <button id="mPass" class="shopbtn">🎖 Fairway Pass · Lv <b id="mPassN">0</b></button>
-  <button id="mCareer" class="shopbtn"><span id="mCareerT">🏆 Career mode</span></button>
-  <button id="mRtg" class="shopbtn"><span id="mRtgT">🏈 Road to Glory</span></button>
-  <button id="mDaily" class="shopbtn dailybtn"><span id="mDailyT">📅 Daily Challenge</span></button>
+  <button id="mProf" class="shopbtn profbtn">📊 Profile &amp; stats</button></div></header>
   <button id="mGift" class="shopbtn giftbtn" style="display:none">🎁 Open today's present</button>
-  <button id="mCoop" class="shopbtn">👥 Play with friends</button>
-  <button id="mProf" class="shopbtn profbtn">📊 Profile &amp; stats</button></div>
-  <h3>Game mode</h3><div id="modeCards" class="cards"></div>
+  <h3>Play</h3>
+  <div class="mfeat">
+  <button id="mDaily" class="shopbtn dailybtn ftile"><span id="mDailyT">📅 Daily Challenge</span><small>New every day · live leaderboard</small></button>
+  <button id="mCareer" class="shopbtn ftile"><span id="mCareerT">🏆 Career mode</span><small>Climb the tours, season by season</small></button>
+  <button id="mRtg" class="shopbtn ftile"><span id="mRtgT">🏈 Road to Glory</span><small>High school to the NCAA title</small></button>
+  <button id="mCoop" class="shopbtn ftile"><span>👥 Play with friends</span><small>Share a room code, play live</small></button></div>
+  <h3>Quick round · game mode</h3><div id="modeCards" class="cards cmodes"></div>
   <h3>Course</h3><div id="courseCards" class="cards"></div>
   <div class="opts">
     <div class="orow" id="optHoles"><label>Holes</label><div class="seg seg-holes"></div></div>
     <div class="orow" id="optCpu"><label>CPU skill</label><div class="seg seg-cpu"></div></div>
     <div class="orow"><label>Assist</label><div class="seg seg-assist"></div></div>
+  </div>
+  <details class="msec"><summary>Conditions <span class="msum" id="mCondSum"></span></summary>
+  <div class="opts"><div class="orow"><label>Weather</label><div class="seg seg-wx"></div></div><div class="orow"><label>Time</label><div class="seg seg-tm"></div></div></div></details>
+  <details class="msec"><summary>Difficulty <span class="dmult"></span></summary>
+  <div class="diffbox"></div></details>
+  <details class="msec"><summary>⚙ Settings <span class="msum">graphics, golfer, sound</span></summary>
+  <div class="opts">
     <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div><div class="orow"><label>Hole flyover</label><div class="seg seg-fly"></div></div><div class="orow"><label>Golfer</label><div class="seg seg-golfer"></div></div><div class="orow"><label>Grass</label><div class="seg seg-grass"></div></div><div class="orow"><label>Resolution</label><div class="seg seg-res"></div></div><div class="orow"><label>Volume</label><div class="seg seg-vol"></div></div><div class="orow"><label>Aim sensitivity</label><div class="seg seg-sens"></div></div>
     <div class="orow"><label>Sound</label><div class="seg seg-sound"></div></div>
-  </div>
-  <h3>Conditions</h3>
-  <div class="opts" style="margin-top:6px"><div class="orow"><label>Weather</label><div class="seg seg-wx"></div></div><div class="orow"><label>Time</label><div class="seg seg-tm"></div></div></div>
-  <h3>Difficulty <span class="dmult"></span></h3>
-  <div class="diffbox"></div>
-  <button id="startBtn">TEE OFF ▸</button><div id="mBest" class="sm"></div>
-  <div class="sm" style="margin-top:6px;opacity:.7">Drag the swing pad down, then flick up. Spin and shape every shot.</div>
+  </div></details>
+  <div class="mgo"><div class="mgoinfo"><b id="mSum"></b><div id="mBest" class="sm"></div></div><button id="startBtn">TEE OFF ▸</button></div>
+  <div class="sm mhint">Drag the swing pad down, then flick up. Spin and shape every shot.</div>
 </div></div>
 <div id="shop"><div class="scard">
   <div class="shead"><h2>Pro Shop</h2><div class="tokbig">⛁ <b id="shTok">0</b></div><div class="stabs"><button class="ib on" id="tabClubs">Clubs</button><button class="ib" id="tabPlayer">Player</button><button class="ib" id="tabApparel">👕 Apparel</button><button class="ib" id="tabCourses">Courses</button><button class="ib" id="tabStore">💳 Store</button></div><button class="ib" id="shClose">Close ✕</button></div>
@@ -2816,7 +2877,7 @@ function syncDiff() {
   }
   const m = document.querySelectorAll('.dmult'); m.forEach(e => { e.textContent = '⛁ ×' + diffMult().toFixed(2) + ' token bonus'; });
 }
-function diffChanged() { saveSet(); syncDiff(); applyWeatherPhys(); if (S.round && !S.menu) { S.cKey = ''; S.pvKey = ''; } }
+function diffChanged() { saveSet(); syncDiff(); if (S.menu && $('mSum')) updateMenuInfo(); applyWeatherPhys(); if (S.round && !S.menu) { S.cKey = ''; S.pvKey = ''; } }
 
 // ---------------- menu ----------------
 let menuTimer = 0;
@@ -2829,6 +2890,10 @@ function updateMenuInfo() {
   $('mBest').textContent = S.mode === 'range' ? 'Practice makes perfect.' : bestText();
   $('optHoles').style.display = (S.mode === 'stroke' || S.mode === 'match') ? '' : 'none';
   $('optCpu').style.display = S.mode === 'match' ? '' : 'none';
+  // the bar next to TEE OFF says what will be played
+  const m = MODES.find(x => x.id === S.mode), c = COURSES[S.course], cur = DIFF_PRE.findIndex(p => DIFF_DEF.every(d => Math.abs(p.v[d.k] - DIFF[d.k]) < .001));
+  $('mSum').textContent = [m ? m.icon + ' ' + m.name : '', c.name, (S.mode === 'stroke' || S.mode === 'match') ? S.nHoles + ' holes' : '', cur >= 0 ? DIFF_PRE[cur].n : 'Custom difficulty'].filter(Boolean).join(' · ');
+  $('mCondSum').textContent = (S.wxSel ? WX[WX_IDS[S.wxSel - 1]].ic + ' ' + WX[WX_IDS[S.wxSel - 1]].n : 'Auto weather') + ' · ' + (S.tmSel ? TIMES[TM_IDS[S.tmSel - 1]].ic + ' ' + TIMES[TM_IDS[S.tmSel - 1]].n : 'auto time');
 }
 function buildMenu() {
   const mc = $('modeCards'); mc.innerHTML = '';

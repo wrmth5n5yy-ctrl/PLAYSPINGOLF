@@ -9,6 +9,10 @@ function updateMenuInfo() {
   $('mBest').textContent = S.mode === 'range' ? 'Practice makes perfect.' : bestText();
   $('optHoles').style.display = (S.mode === 'stroke' || S.mode === 'match') ? '' : 'none';
   $('optCpu').style.display = S.mode === 'match' ? '' : 'none';
+  // the bar next to TEE OFF says what will be played
+  const m = MODES.find(x => x.id === S.mode), c = COURSES[S.course], cur = DIFF_PRE.findIndex(p => DIFF_DEF.every(d => Math.abs(p.v[d.k] - DIFF[d.k]) < .001));
+  $('mSum').textContent = [m ? m.icon + ' ' + m.name : '', c.name, (S.mode === 'stroke' || S.mode === 'match') ? S.nHoles + ' holes' : '', cur >= 0 ? DIFF_PRE[cur].n : 'Custom difficulty'].filter(Boolean).join(' · ');
+  $('mCondSum').textContent = (S.wxSel ? WX[WX_IDS[S.wxSel - 1]].ic + ' ' + WX[WX_IDS[S.wxSel - 1]].n : 'Auto weather') + ' · ' + (S.tmSel ? TIMES[TM_IDS[S.tmSel - 1]].ic + ' ' + TIMES[TM_IDS[S.tmSel - 1]].n : 'auto time');
 }
 function buildMenu() {
   const mc = $('modeCards'); mc.innerHTML = '';

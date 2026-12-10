@@ -149,5 +149,5 @@ function syncDiff() {
   }
   const m = document.querySelectorAll('.dmult'); m.forEach(e => { e.textContent = '⛁ ×' + diffMult().toFixed(2) + ' token bonus'; });
 }
-function diffChanged() { saveSet(); syncDiff(); applyWeatherPhys(); if (S.round && !S.menu) { S.cKey = ''; S.pvKey = ''; } }
+function diffChanged() { saveSet(); syncDiff(); if (S.menu && $('mSum')) updateMenuInfo(); applyWeatherPhys(); if (S.round && !S.menu) { S.cKey = ''; S.pvKey = ''; } }
 
