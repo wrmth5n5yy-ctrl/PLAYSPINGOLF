@@ -39,6 +39,8 @@ function ring3(x, y, r, color, width, fill) {
   if (fill) { ctx.beginPath(); let ok = true; pts.forEach((p, i) => { const q = P3(p[0], p[1], 0); if (q[2] < .7) ok = false; i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); if (ok) { ctx.fillStyle = fill; ctx.fill(); } }
   line3(pts, color, width);
 }
+// terrain height for camera placement (only the 3D engine draws terrain; the classic renderer stays flat)
+const camGZ = (x, y) => (window.__g3on ? groundZ(x, y) : 0);
 function camTarget() {
   const b = S.flying, c = curClub(), h = S.hole;
   if (S.state === 'flight' && b) {
@@ -56,18 +58,23 @@ function camTarget() {
     }
     if (c.putter) { tx = bp.x - dir.x * 3.2; ty = bp.y - dir.y * 3.2; }
     if (!c.putter) for (const tr of h.trees) { if (Math.abs(tr.x - tx) > tr.r + 4 || Math.abs(tr.y - ty) > tr.r + 4) continue; if (Math.hypot(tr.x - tx, tr.y - ty) < tr.r + 3.5) tz = Math.max(tz, tr.h + 2.5); } // lift the camera over any tree it would fly through
-    const lx = bp.x, ly = bp.y, lz = Math.max(.3, bp.z);
+    tz += Math.max(camGZ(tx, ty), camGZ(bp.x, bp.y) * .6 + camGZ(tx, ty) * .4);
+    const lx = bp.x, ly = bp.y, lz = Math.max(.3, bp.z) + camGZ(bp.x, bp.y);
     const hd = Math.hypot(lx - tx, ly - ty) + .01;
     return { x: tx, y: ty, z: tz, yaw: Math.atan2(lx - tx, ly - ty), pitch: clamp(-Math.atan2(lz - tz, hd), -.75, .45), k: kk };
   }
   const putt = c.putter, d = Math.hypot(h.px - S.ball.x, h.py - S.ball.y);
   const back = putt ? 3.4 : d < 70 ? 7 : 11, hgt = putt ? 1.15 : d < 70 ? 2.4 : 3.4, pitch = putt ? .2 : d < 70 ? .1 : .075;
-  const yaw = S.aim * RAD;
-  return { x: S.ball.x - Math.sin(yaw) * back, y: S.ball.y - Math.cos(yaw) * back, z: hgt, yaw, pitch, k: S.state === 'aim' ? 2.6 : 5 };
+  const yaw = S.aim * RAD, cx = S.ball.x - Math.sin(yaw) * back, cy = S.ball.y - Math.cos(yaw) * back;
+  // stand at the ball's level (never inside a rise behind it) and tilt with the ground towards the target
+  const gb = camGZ(S.ball.x, S.ball.y), look = putt ? Math.min(d, 12) : Math.min(d, 90), ga = camGZ(S.ball.x + Math.sin(yaw) * look, S.ball.y + Math.cos(yaw) * look);
+  const tilt = look > 1 ? Math.atan2(ga - gb, look) * (putt ? .8 : .55) : 0;
+  return { x: cx, y: cy, z: Math.max(gb + hgt, camGZ(cx, cy) + .9), yaw, pitch: pitch - tilt, k: S.state === 'aim' ? 2.6 : 5 };
 }
 function updateCam3(dt) {
   const t = camTarget(), k = snapV ? 1 : 1 - Math.exp(-t.k * dt);
   V.x = lerp(V.x, t.x, k); V.y = lerp(V.y, t.y, k); V.z = lerp(V.z, t.z, k);
   V.yaw += angWrap(t.yaw - V.yaw) * k; V.pitch = lerp(V.pitch, t.pitch, k); snapV = false;
+  V.z = Math.max(V.z, camGZ(V.x, V.y) + .6); // never below the ground
 }
 

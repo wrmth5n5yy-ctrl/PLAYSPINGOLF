@@ -636,42 +636,55 @@ function airStep(b, dt, wind) {
   b.wx *= dec; b.wy *= dec; b.wz *= dec;
 }
 
-// Ball hits the ground on surface `sf`. Returns 'bounce' | 'roll' | 'stop'
-function bounce(b, sf) {
+// Ball hits the ground on surface `sf`. g = terrain gradient {x, y} at the contact point (rise per yard), or null on flat ground.
+// The impact is resolved against the surface normal, so a ball landing on an upslope checks up and one on a downslope runs on.
+// Returns 'bounce' | 'roll' | 'stop'
+function bounce(b, sf, g) {
   const S = SURF[sf] || SURF.rough;
   b.z = 0;
-  const vn = -b.vz;
-  const vh = Math.hypot(b.vx, b.vy);
-  if (sf === 'sand') { b.vx *= 0.06; b.vy *= 0.06; b.vz = 0; b.roll = true; return 'roll'; }
+  const gx = g ? g.x : 0, gy = g ? g.y : 0, nl = Math.hypot(gx, gy, 1), nx = -gx / nl, ny = -gy / nl, nz = 1 / nl;
+  const vdot = b.vx * nx + b.vy * ny + b.vz * nz;           // < 0 when moving into the ground
+  const vn = Math.max(0, -vdot);
+  // tangential part of the velocity (along the slope)
+  let tx = b.vx - vdot * nx, ty = b.vy - vdot * ny, tz = b.vz - vdot * nz;
+  if (sf === 'sand') { tx *= 0.06; ty *= 0.06; b.vx = tx; b.vy = ty; b.vz = 0; b.roll = true; return 'roll'; }
+  const vh = Math.hypot(tx, ty, tz);
   if (vh > 0.01) {
-    const fx = b.vx / vh, fy = b.vy / vh, rx = fy, ry = -fx;
+    const hl = Math.hypot(tx, ty) || 1, fx = tx / hl, fy = ty / hl, rx = fy, ry = -fx;
     const back = (b.wx * rx + b.wy * ry) / PH.K;      // rpm, + = backspin
     const side = -b.wz / PH.K;                         // rpm, + = right
     const nv = Math.min(1, vn / 18);
     const u = vh * S.t - back * S.grip * (0.45 + 0.55 * nv);
     const sk = side * S.grip * 0.35 * nv;
-    b.vx = fx * u + rx * sk; b.vy = fy * u + ry * sk;
+    const sc = u / vh;
+    tx = tx * sc + rx * sk; ty = ty * sc + ry * sk; tz = tz * sc;
   }
   b.wx *= 0.4; b.wy *= 0.4; b.wz *= 0.4;
   b.bounces = (b.bounces || 0) + 1;
   const nvz = vn * S.e;
-  if (nvz < 1.3) { b.vz = 0; b.roll = true; return 'roll'; }
-  b.vz = nvz; b.z = 0.001; return 'bounce';
+  if (nvz < 1.3) { b.vx = tx; b.vy = ty; b.vz = 0; b.roll = true; return 'roll'; }
+  b.vx = tx + nx * nvz; b.vy = ty + ny * nvz; b.vz = tz + nz * nvz; b.z = 0.001; return 'bounce';
 }
 
-// One rolling step. Returns 'rolling' | 'rest' | 'holed' | 'water'
+// One rolling step. slope = downhill acceleration {x, y} in yd/s^2 (green break on greens, terrain slope elsewhere), or null.
+// Returns 'rolling' | 'rest' | 'holed' | 'water'
 function rollStep(b, dt, sf, slope, pin) {
   if (sf === 'water') return 'water';
   const sp0 = Math.hypot(b.vx, b.vy);
   if (sf === 'green' && pin) {
     const d = Math.hypot(b.x - pin.x, b.y - pin.y);
     if (d < 0.5 && sp0 < 6.5) { b.x = pin.x; b.y = pin.y; b.vx = b.vy = 0; return 'holed'; }
-    if (slope) { b.vx += slope.x * dt; b.vy += slope.y * dt; }
   }
+  if (slope && sf !== 'sand') { b.vx += slope.x * dt; b.vy += slope.y * dt; }
   const S = SURF[sf] || SURF.rough;
   const sp = Math.hypot(b.vx, b.vy);
   const ns = sp - S.roll * dt;
-  if (ns <= 0) { b.vx = b.vy = 0; return 'rest'; }
+  if (ns <= 0) {
+    // on a slope steeper than the grass can hold, the ball keeps creeping downhill instead of stopping
+    const sa = slope ? Math.hypot(slope.x, slope.y) : 0;
+    if (sa > S.roll * 1.15 && sf !== 'sand') { b.vx = slope.x / sa * 0.15; b.vy = slope.y / sa * 0.15; b.x += b.vx * dt; b.y += b.vy * dt; b.creep = (b.creep || 0) + dt; if (b.creep < 6) return 'rolling'; }
+    b.vx = b.vy = 0; return 'rest';
+  }
   const f = ns / sp; b.vx *= f; b.vy *= f;
   b.x += b.vx * dt; b.y += b.vy * dt;
   return 'rolling';
@@ -919,7 +932,7 @@ function makeHole(course, o) {
   h.px = h.gx + Math.cos(pa) * pr; h.py = h.gy + Math.sin(pa) * pr;
   const sa = R() * Math.PI * 2, sm = 0.1 + R() * 0.24;
   h.slx = Math.cos(sa) * sm; h.sly = Math.sin(sa) * sm; h.ph1 = R() * 6.28; h.ph2 = R() * 6.28;
-  if (o.range) { h.slx = h.sly = 0; }
+  if (o.range) { h.slx = h.sly = 0; h.range = true; }
   const at = t => { const k = Math.round(t * (path.length - 1)), a = path[Math.max(0, k - 1)], b = path[Math.min(path.length - 1, k + 1)]; const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return { x: path[k][0], y: path[k][1], nx: dy / l, ny: -dx / l }; };
   let minX = 1e9, maxX = -1e9; for (const p of path) { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); }
   if (g.sea && !o.noHaz) { const s = R() < .5 ? -1 : 1; h.sea = { side: s, x: s > 0 ? maxX + h.fw / 2 + 20 + R() * 26 : minX - h.fw / 2 - 20 - R() * 26 }; }
@@ -1108,6 +1121,104 @@ function calcCarries() {
   CLUBS[7].carry = 45;
 }
 
+// ---------------- terrain heightfield ----------------
+// One height map per hole, shared by the physics, the 3D engine (ground mesh, trees, grass, water, flag) and the aim line.
+// Heights are in yards. Built once per hole on a 1-yard grid and sampled bilinearly.
+// Ingredients: rolling base hills scaled per course, an uphill/downhill trend from tee to green, mounds in the rough,
+// a flat raised tee, a raised and tilted green (the tilt is exactly the slope the putting physics uses), bunker bowls
+// with lips, ponds sunk below their banks, a beach down to the sea. It fades to 0 at the edges to meet the scenery.
+const HILL = { meadow: 1, mesa: 1.3, cliffs: 1.2, alpine: 2, autumn: 1.5, augusta: 1.9, eastlake: 1, pebble: 1.25, sawgrass: .55, standrews: .75,
+  sakura: 1.15, obsidian: 1.4, palm: .7, moor: 1.15, redwood: 1.7, fjord: 1.7, northpole: 1.35 };
+const BUMPY = { standrews: 1.8, moor: 1.5, cliffs: 1.2, pebble: 1.1 }; // links: humps and hollows even in the fairway
+const HF_STEP = 1, HF_FADE = 22;
+
+function vnoise(seed) { // smooth 2D value noise, roughly -1..1
+  const hsh = (i, j) => { let n = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ seed; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296 * 2 - 1; };
+  return (x, y) => {
+    const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    const a = hsh(i, j), b = hsh(i + 1, j), c = hsh(i, j + 1), d = hsh(i + 1, j + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+}
+const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+function buildTerrain(h) {
+  const k = typeof DIFF !== 'undefined' ? DIFF.green : 1;
+  if (h.hf && h.hf.k === k) return h.hf;
+  let minX = 1e9, maxX = -1e9; for (const p of h.path) { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); }
+  const x0 = Math.floor(minX - 150), x1 = Math.ceil(maxX + 150), y0 = -70, y1 = Math.ceil(h.len + 100);
+  const nx = Math.ceil((x1 - x0) / HF_STEP) + 1, ny = Math.ceil((y1 - y0) / HF_STEP) + 1, data = new Float32Array(nx * ny);
+  const flat = !!(h.range || h.targets);
+  const hf = { x0, y0, nx, ny, data, k, flat };
+  h.hf = hf; h.heightAt = (x, y) => hfAt(h, x, y); // the 3D engine reads the ground through this
+  if (flat) return hf;
+  const id = (h.th && h.th.id) || 'meadow', H = HILL[id] || 1, B = BUMPY[id] || 1;
+  const seed = (Math.round(h.len * 13) ^ Math.round(h.gx * 7919) ^ Math.round(h.gy * 31)) | 0;
+  const n1 = vnoise(seed), n2 = vnoise(seed ^ 0x9e3779b9), n3 = vnoise(seed ^ 0x51ed27), n4 = vnoise(seed ^ 0x2c1b3c6d);
+  const R = rng(seed ^ 0x77);
+  const trend = (R() - .5) * 2 * (h.par === 3 ? 4 : 6.5) * Math.min(1.3, H);           // tee-to-green elevation change
+  const gElev = (.35 + R() * 1.05) * Math.sqrt(H);                                        // raised greens
+  const teeLift = .3 + R() * .3;
+  // base terrain without the features that get flattened later
+  const base = (x, y) => {
+    const t = sstep(-20, h.len + 20, y);
+    return n1(x / 150, y / 150) * 2.4 * H + n2(x / 55, y / 55) * .75 * H * B + trend * t;
+  };
+  const fwBlend = (x, y) => { const d = distPath(h.path, x, y) - h.fw / 2; return { d, w: 1 - sstep(-2, 10, d) }; }; // 1 inside fairway
+  const natural = (x, y) => {
+    const f = fwBlend(x, y), b0 = base(x, y);
+    // fairways keep the long rolls but lose some of the medium humps (except on links), the rough gets mounds
+    const hump = n2(x / 55, y / 55) * .75 * H * B;
+    const mounds = n3(x / 13, y / 13) * .55 * B * sstep(3, 16, f.d) + n4(x / 7, y / 7) * .12 * B;
+    return b0 - hump * f.w * (B > 1.3 ? .35 : .65) + mounds;
+  };
+  // water: overlapping circles form lakes; each lake gets one level from its lowest centre
+  const W = h.water.map(w => ({ ...w, lv: natural(w.x, w.y) }));
+  for (let pass = 0; pass < 3; pass++) for (const a of W) for (const b of W) if (a !== b && Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + 2) { const m = Math.min(a.lv, b.lv); a.lv = b.lv = m; }
+  W.forEach((w, i) => { h.water[i].z = w.lv - .32; });                                   // water surface height for the renderer
+  const teeH = natural(0, 0) + teeLift, gH = natural(h.gx, h.gy) + gElev;
+  h.teeZ = teeH; h.greenZ = gH;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const x = x0 + i * HF_STEP, y = y0 + j * HF_STEP;
+    let z = natural(x, y);
+    // tee box: flat pad
+    const dt = Math.hypot(x, y); if (dt < 12) z += (teeH - z) * (1 - sstep(6.5, 11, dt));
+    // green: raised plateau tilted along the putting slope, with banks down to the surroundings
+    const dg = Math.hypot(x - h.gx, y - h.gy);
+    if (dg < h.gr + 9) {
+      const surf = gH - k * (h.slx * (x - h.gx) + h.sly * (y - h.gy)) / PH.G + .06 * Math.sin((x - h.gx) * .21 + h.ph1) * Math.cos((y - h.gy) * .19 + h.ph2);
+      z += (surf - z) * (1 - sstep(h.gr + .5, h.gr + 8, dg));
+    }
+    // bunkers: bowls with a raised lip
+    for (const b of h.bunkers) {
+      const d = Math.hypot(x - b.x, y - b.y); if (d > b.r + 3) continue;
+      z += -.55 * (1 - sstep(b.r * .25, b.r, d)) + .2 * Math.exp(-(((d - b.r - .4) / .9) ** 2));
+    }
+    // ponds: flat-ish bed below the lake level, banks blending out
+    for (const w of W) {
+      const d = Math.hypot(x - w.x, y - w.y); if (d > w.r + 9) continue;
+      const bank = w.lv + .12, bed = w.lv - .9 * (1 - sstep(w.r * .3, w.r, d)) - .1;
+      const target = d < w.r ? Math.min(bed, w.lv - .25) : bank + (z - bank) * sstep(w.r, w.r + 9, d);
+      z = d < w.r ? Math.min(z, target) : target;
+    }
+    // sea: beach down to sea level
+    if (h.sea) { const d = (x - h.sea.x) * h.sea.side; if (d > -45) z = z + (.35 - z) * sstep(-45, -8, d) - 1.6 * sstep(-2, 6, d); }
+    // fade to 0 at the edges so the course meets the surrounding scenery
+    const e = Math.min(i, j, nx - 1 - i, ny - 1 - j) * HF_STEP;
+    data[j * nx + i] = z * sstep(0, HF_FADE, e);
+  }
+  return hf;
+}
+function hfAt(h, x, y) {
+  const f = h.hf || buildTerrain(h); if (f.flat) return 0;
+  const gx = (x - f.x0) / HF_STEP, gy = (y - f.y0) / HF_STEP;
+  if (gx < 0 || gy < 0 || gx >= f.nx - 1 || gy >= f.ny - 1) return 0;
+  const i = gx | 0, j = gy | 0, u = gx - i, v = gy - j, d = f.data, n = f.nx, o = j * n + i;
+  return d[o] * (1 - u) * (1 - v) + d[o + 1] * u * (1 - v) + d[o + n] * (1 - u) * v + d[o + n + 1] * u * v;
+}
+function hfGrad(h, x, y) { const e = .6; return { x: (hfAt(h, x + e, y) - hfAt(h, x - e, y)) / (2 * e), y: (hfAt(h, x, y + e) - hfAt(h, x, y - e)) / (2 * e) }; }
+// ground height for the current hole (used by drawing code)
+const groundZ = (x, y) => (S.hole ? hfAt(S.hole, x, y) : 0);
 // ---------------- save, tokens, shop data ----------------
 const SAVE0 = { tokens: 150, owned: {}, equip: {}, attr: { pow: 0, spin: 0, acc: 0, touch: 0, rec: 0, shp: 0 }, earned: 0, uid: '', courses: {}, paid: {}, bp: { xp: 0, lv: 0, maps: {}, attr: {}, plus: false, plusLv: 0 }, car: null, rtg: null, wear: {}, look: { skin: 1 } };
 const SAVE = Object.assign({}, SAVE0, store.get('sg3:save', {}));
@@ -1367,7 +1478,7 @@ function flightSim(c, pw, aim, ctl, lk, pos, wind, rec, err) {
   const b = makeBall(c, pw, aim, err || 0, lieMod(lk), ctl, pos), h = S.hole;
   const pts = rec ? [[b.x, b.y, 0]] : null, side = rec ? [[0, 0]] : null; let apex = 0, end = 'land';
   for (let i = 1; i < 2800; i++) {
-    airStep(b, 1 / 120, wind); if (b.z > apex) apex = b.z;
+    const ox = b.x, oy = b.y; airStep(b, 1 / 120, wind); b.z -= hfAt(h, b.x, b.y) - hfAt(h, ox, oy); if (b.z > apex) apex = b.z;
     if (rec && i % 5 === 0) { pts.push([b.x, b.y, b.z]); side.push([(b.x - pos.x) * b.hx + (b.y - pos.y) * b.hy, b.z]); }
     if (treeHit(b, h)) { end = 'tree'; break; }
     if (b.z <= 0 && b.vz < 0) break;
@@ -1382,7 +1493,7 @@ function puttSim(pw, aim, pos, withBreak) {
   const pts = [[b.x, b.y, 0]]; let i = 0;
   for (; i < 2400; i++) {
     const sf = terrainFor(h, b.x, b.y);
-    const st = rollStep(b, 1 / 120, sf === 'green' || !withBreak ? 'green' : sf, withBreak ? slopeAt(h, b.x, b.y) : null, null);
+    const st = rollStep(b, 1 / 120, sf === 'green' || !withBreak ? 'green' : sf, withBreak ? rollSlope(h, b.x, b.y, sf === 'green' ? 'green' : sf) : null, null);
     if (i % 4 === 0) pts.push([b.x, b.y, 0]);
     if (st !== 'rolling') break;
   }
@@ -1518,6 +1629,8 @@ function ring3(x, y, r, color, width, fill) {
   if (fill) { ctx.beginPath(); let ok = true; pts.forEach((p, i) => { const q = P3(p[0], p[1], 0); if (q[2] < .7) ok = false; i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); if (ok) { ctx.fillStyle = fill; ctx.fill(); } }
   line3(pts, color, width);
 }
+// terrain height for camera placement (only the 3D engine draws terrain; the classic renderer stays flat)
+const camGZ = (x, y) => (window.__g3on ? groundZ(x, y) : 0);
 function camTarget() {
   const b = S.flying, c = curClub(), h = S.hole;
   if (S.state === 'flight' && b) {
@@ -1535,19 +1648,24 @@ function camTarget() {
     }
     if (c.putter) { tx = bp.x - dir.x * 3.2; ty = bp.y - dir.y * 3.2; }
     if (!c.putter) for (const tr of h.trees) { if (Math.abs(tr.x - tx) > tr.r + 4 || Math.abs(tr.y - ty) > tr.r + 4) continue; if (Math.hypot(tr.x - tx, tr.y - ty) < tr.r + 3.5) tz = Math.max(tz, tr.h + 2.5); } // lift the camera over any tree it would fly through
-    const lx = bp.x, ly = bp.y, lz = Math.max(.3, bp.z);
+    tz += Math.max(camGZ(tx, ty), camGZ(bp.x, bp.y) * .6 + camGZ(tx, ty) * .4);
+    const lx = bp.x, ly = bp.y, lz = Math.max(.3, bp.z) + camGZ(bp.x, bp.y);
     const hd = Math.hypot(lx - tx, ly - ty) + .01;
     return { x: tx, y: ty, z: tz, yaw: Math.atan2(lx - tx, ly - ty), pitch: clamp(-Math.atan2(lz - tz, hd), -.75, .45), k: kk };
   }
   const putt = c.putter, d = Math.hypot(h.px - S.ball.x, h.py - S.ball.y);
   const back = putt ? 3.4 : d < 70 ? 7 : 11, hgt = putt ? 1.15 : d < 70 ? 2.4 : 3.4, pitch = putt ? .2 : d < 70 ? .1 : .075;
-  const yaw = S.aim * RAD;
-  return { x: S.ball.x - Math.sin(yaw) * back, y: S.ball.y - Math.cos(yaw) * back, z: hgt, yaw, pitch, k: S.state === 'aim' ? 2.6 : 5 };
+  const yaw = S.aim * RAD, cx = S.ball.x - Math.sin(yaw) * back, cy = S.ball.y - Math.cos(yaw) * back;
+  // stand at the ball's level (never inside a rise behind it) and tilt with the ground towards the target
+  const gb = camGZ(S.ball.x, S.ball.y), look = putt ? Math.min(d, 12) : Math.min(d, 90), ga = camGZ(S.ball.x + Math.sin(yaw) * look, S.ball.y + Math.cos(yaw) * look);
+  const tilt = look > 1 ? Math.atan2(ga - gb, look) * (putt ? .8 : .55) : 0;
+  return { x: cx, y: cy, z: Math.max(gb + hgt, camGZ(cx, cy) + .9), yaw, pitch: pitch - tilt, k: S.state === 'aim' ? 2.6 : 5 };
 }
 function updateCam3(dt) {
   const t = camTarget(), k = snapV ? 1 : 1 - Math.exp(-t.k * dt);
   V.x = lerp(V.x, t.x, k); V.y = lerp(V.y, t.y, k); V.z = lerp(V.z, t.z, k);
   V.yaw += angWrap(t.yaw - V.yaw) * k; V.pitch = lerp(V.pitch, t.pitch, k); snapV = false;
+  V.z = Math.max(V.z, camGZ(V.x, V.y) + .6); // never below the ground
 }
 
 // ---------------- 3D drawing ----------------
@@ -2113,7 +2231,7 @@ function drawLabels3() {
 }
 function render3dG() {
   const h = S.hole; ctx.clearRect(0, 0, W, H);
-  G3D.setHole(h, TH, LK, terrainFor); if (window.__camOv) Object.assign(V, window.__camOv);
+  buildTerrain(h); G3D.setHole(h, TH, LK, terrainFor); if (window.__camOv) Object.assign(V, window.__camOv);
   const st = S.state, b = S.flying, c = curClub(), bp = ballPos(), R = S.react && S.react.hole === S.hi ? S.react : null;
   G3D.frame({ W, H, DPR, F: Fx(), cy: CYv(), V, time: S.time, dt: Math.min(.05, S.dt3 || .016), wind: S.wind, ball: bp, focus: st === 'flight' ? bp : S.ball,
     pin: h.targets ? null : { x: h.px, y: h.py }, state: st, putter: !!c.putter, club: c.id, back: S.meter ? (st === 'acc' ? S.meter.pw : S.meter.v) : 0,
@@ -2519,12 +2637,19 @@ function doSwing(pw, e, tq, tempo = null, timingMiss = 0) {
   if (lk === 'sand') { puff(S.ball.x, S.ball.y, '#e8d49a', 14); sfx.sand(); } else if (!c.putter) puff(S.ball.x, S.ball.y, '#2d7a37', 6);
   if (clean && !c.putter) setTimeout(() => sfx.perfect(), 160);
 }
+// downhill pull on a rolling ball: the designed green break on greens, the terrain slope everywhere else (5/7 g for a rolling sphere)
+function rollSlope(h, x, y, sf) {
+  if (sf === 'green') return slopeAt(h, x, y);
+  if (h.hf && h.hf.flat) return null;
+  const g = hfGrad(h, x, y); return { x: -PH.G * 0.714 * g.x, y: -PH.G * 0.714 * g.y };
+}
 function stepBall(b, dt) {
   const h = S.hole; b.ox = b.x; b.oy = b.y; b.oz = b.z;
   b.t += dt; b.n++;
   const sx = b.x - b.start.x, sy = b.y - b.start.y;
   if (!b.roll) {
     hkSteer(b, dt); airStep(b, dt, S.wind);
+    b.z -= hfAt(h, b.x, b.y) - hfAt(h, b.ox, b.oy); // b.z stays height above the ground under the ball
     if (b.z > b.apex) b.apex = b.z;
     if (b.n % 4 === 0) { b.trail.push([b.x, b.y, b.z]); b.side.push([sx * b.hx + sy * b.hy, b.z]); }
     if (b.z < .4 && b.vz < 0 && Math.hypot(b.x - h.px, b.y - h.py) < (hk('magnet') ? 1.7 : .45) && Math.hypot(b.vx, b.vy) < (hk('magnet') ? 60 : 14) && terrain(b.x, b.y) === 'green') { b.done = 'holed'; return; }
@@ -2534,14 +2659,14 @@ function stepBall(b, dt) {
       const sf = terrain(b.x, b.y);
       if (b.firstLand === undefined) { b.firstLand = true; b.carry = Math.hypot(sx, sy); b.landSf = sf; b.lx = b.x; b.ly = b.y; }
       if (sf === 'water') { b.done = 'water'; return; }
-      const vn = -b.vz; bounce(b, sf);
+      const vn = -b.vz; bounce(b, sf, h.hf && h.hf.flat ? null : hfGrad(h, b.x, b.y));
       if (S.particles.length < 120) puff(b.x, b.y, sf === 'sand' ? '#e8d49a' : sf === 'green' ? '#bff0a0' : '#4a9b45', sf === 'sand' ? 12 : 5);
       sfx.bounce(vn); if (sf === 'sand') sfx.sand();
     }
   } else {
     const sf = terrain(b.x, b.y);
     if (b.firstLand === undefined) { b.firstLand = true; b.carry = 0; b.landSf = sf; }
-    const st = rollStep(b, dt, sf, sf === 'green' ? slopeAt(h, b.x, b.y) : null, { x: h.px, y: h.py });
+    const st = rollStep(b, dt, sf, rollSlope(h, b.x, b.y, sf), { x: h.px, y: h.py });
     if (b.n % 4 === 0) { b.trail.push([b.x, b.y, 0]); b.side.push([sx * b.hx + sy * b.hy, 0]); }
     if (st === 'holed') b.done = 'holed'; else if (st === 'water') b.done = 'water'; else if (st === 'rest') b.done = 'rest';
     if (b.t > 40) b.done = 'rest';
@@ -2800,16 +2925,25 @@ function drawPad() {
 // ---------------- HUD ----------------
 function drawInset() {
   const w = 250, h = 100; ictx.setTransform(DPR, 0, 0, DPR, 0, 0); ictx.clearRect(0, 0, w, h);
-  const pv = S.preview, b = S.flying; let side = null, flying = false;
-  if (S.state === 'flight' && b) { side = b.side.concat([[(b.x - b.start.x) * b.hx + (b.y - b.start.y) * b.hy, Math.max(0, b.z)]]); flying = true; }
-  else if (pv && !pv.putt && S.assist < 2) side = pv.side;
-  ictx.fillStyle = 'rgba(120,200,120,.55)'; ictx.fillRect(0, h - 14, w, 14); ictx.fillStyle = 'rgba(255,255,255,.7)'; ictx.font = '10px Fredoka,sans-serif'; ictx.fillText('SIDE VIEW', 8, 12);
-  if (!side || side.length < 2) return;
-  const ref = S.flightRef || pv, maxX = Math.max(60, (ref ? ref.carry : 100) * 1.15), maxZ = Math.max(18, (ref ? ref.apex : 20) * 1.25);
-  const px = p => 8 + p[0] / maxX * (w - 16), py = p => h - 14 - p[1] / maxZ * (h - 34);
-  ictx.beginPath(); side.forEach((p, i) => i ? ictx.lineTo(px(p), py(p)) : ictx.moveTo(px(p), py(p)));
+  const pv = S.preview, b = S.flying; let side = null, flying = false, st, dx, dy;
+  if (S.state === 'flight' && b) { side = b.side.concat([[(b.x - b.start.x) * b.hx + (b.y - b.start.y) * b.hy, Math.max(0, b.z)]]); flying = true; st = b.start; dx = b.hx; dy = b.hy; }
+  else if (pv && !pv.putt && S.assist < 2) { side = pv.side; st = S.ball; dx = Math.sin(S.aim * RAD); dy = Math.cos(S.aim * RAD); }
+  ictx.fillStyle = 'rgba(255,255,255,.7)'; ictx.font = '10px Fredoka,sans-serif'; ictx.fillText('SIDE VIEW', 8, 12);
+  if (!side || side.length < 2) { ictx.fillStyle = 'rgba(120,200,120,.55)'; ictx.fillRect(0, h - 14, w, 14); return; }
+  const ref = S.flightRef || pv, maxX = Math.max(60, (ref ? ref.carry : 100) * 1.15);
+  // ground profile along the shot line, relative to the ball's starting point (heights in yards)
+  const g0 = groundZ(st.x, st.y), gAt = a => groundZ(st.x + dx * a, st.y + dy * a) - g0, prof = [];
+  for (let k = 0; k <= 40; k++) { const a = k / 40 * maxX; prof.push([a, gAt(a)]); }
+  const lo = Math.min(0, ...prof.map(q => q[1])), hiT = Math.max(0, ...prof.map(q => q[1]));
+  const pts = side.map(q => [q[0], q[1] + gAt(q[0])]);
+  const maxZ = Math.max(18, (ref ? ref.apex : 20) * 1.25, ...pts.map(q => q[1])) - lo + 1;
+  const px = p => 8 + p[0] / maxX * (w - 16), py = p => h - 8 - (p[1] - lo) / maxZ * (h - 28);
+  ictx.beginPath(); ictx.moveTo(px([0]), h); prof.forEach(q => ictx.lineTo(px(q), py(q))); ictx.lineTo(px([maxX]), h); ictx.closePath();
+  ictx.fillStyle = 'rgba(120,200,120,.55)'; ictx.fill();
+  if (hiT - lo > 1.5) { const e = gAt(ref ? ref.carry : maxX / 1.15); ictx.fillStyle = 'rgba(255,255,255,.75)'; ictx.textAlign = 'right'; ictx.fillText((e >= 0 ? '▲ ' : '▼ ') + Math.abs(e * 3).toFixed(0) + ' ft', w - 8, 12); ictx.textAlign = 'left'; }
+  ictx.beginPath(); pts.forEach((p, i) => i ? ictx.lineTo(px(p), py(p)) : ictx.moveTo(px(p), py(p)));
   ictx.strokeStyle = flying ? '#fff' : 'rgba(255,230,120,.9)'; ictx.lineWidth = 2; ictx.setLineDash(flying ? [] : [2, 5]); ictx.stroke(); ictx.setLineDash([]);
-  const last = side[side.length - 1]; ictx.fillStyle = '#fff'; ictx.beginPath(); ictx.arc(clamp(px(last), 4, w - 4), py(last), 4, 0, 7); ictx.fill();
+  const last = pts[pts.length - 1]; ictx.fillStyle = '#fff'; ictx.beginPath(); ictx.arc(clamp(px(last), 4, w - 4), py(last), 4, 0, 7); ictx.fill();
 }
 function drawWind() {
   wctx.setTransform(DPR, 0, 0, DPR, 0, 0); wctx.clearRect(0, 0, 56, 56);
@@ -4237,7 +4371,7 @@ if (HOLIDAY) {
   giftSync();
 }
 
-window.__golf = { terrain, newShot, dailyStart, dailyOpen, DCUR, UN, unSave, dailyScore, S, applyLook, WX, TIMES, LIVE, liveLoad, COURSES, HK, ITEMS, APPAREL, APPAREL_BY, apparelAttr, SAVE, MOD, SHOTS, renderShots, applyShot, PH, finalCard, rtgNew, rtgSim, rtgFinish, rtgOpen, rtgRating, rtgOffers, rtgEndYear, rtgPro, rtgPlay, RTG_HS, RTG_COLLEGES, rtgRoster, rtgSeason, BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, get LK() { return LK; } };
+window.__golf = { terrain, newShot, stepBall, hfAt, hfGrad, buildTerrain, rollSlope, makeHole: (typeof makeHole !== 'undefined' ? makeHole : null), dailyStart, dailyOpen, DCUR, UN, unSave, dailyScore, S, applyLook, WX, TIMES, LIVE, liveLoad, COURSES, HK, ITEMS, APPAREL, APPAREL_BY, apparelAttr, SAVE, MOD, SHOTS, renderShots, applyShot, PH, finalCard, rtgNew, rtgSim, rtgFinish, rtgOpen, rtgRating, rtgOffers, rtgEndYear, rtgPro, rtgPlay, RTG_HS, RTG_COLLEGES, rtgRoster, rtgSeason, BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, get LK() { return LK; } };
 })();
 
 

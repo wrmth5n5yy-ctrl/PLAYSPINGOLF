@@ -8,7 +8,7 @@ function flightSim(c, pw, aim, ctl, lk, pos, wind, rec, err) {
   const b = makeBall(c, pw, aim, err || 0, lieMod(lk), ctl, pos), h = S.hole;
   const pts = rec ? [[b.x, b.y, 0]] : null, side = rec ? [[0, 0]] : null; let apex = 0, end = 'land';
   for (let i = 1; i < 2800; i++) {
-    airStep(b, 1 / 120, wind); if (b.z > apex) apex = b.z;
+    const ox = b.x, oy = b.y; airStep(b, 1 / 120, wind); b.z -= hfAt(h, b.x, b.y) - hfAt(h, ox, oy); if (b.z > apex) apex = b.z;
     if (rec && i % 5 === 0) { pts.push([b.x, b.y, b.z]); side.push([(b.x - pos.x) * b.hx + (b.y - pos.y) * b.hy, b.z]); }
     if (treeHit(b, h)) { end = 'tree'; break; }
     if (b.z <= 0 && b.vz < 0) break;
@@ -23,7 +23,7 @@ function puttSim(pw, aim, pos, withBreak) {
   const pts = [[b.x, b.y, 0]]; let i = 0;
   for (; i < 2400; i++) {
     const sf = terrainFor(h, b.x, b.y);
-    const st = rollStep(b, 1 / 120, sf === 'green' || !withBreak ? 'green' : sf, withBreak ? slopeAt(h, b.x, b.y) : null, null);
+    const st = rollStep(b, 1 / 120, sf === 'green' || !withBreak ? 'green' : sf, withBreak ? rollSlope(h, b.x, b.y, sf === 'green' ? 'green' : sf) : null, null);
     if (i % 4 === 0) pts.push([b.x, b.y, 0]);
     if (st !== 'rolling') break;
   }

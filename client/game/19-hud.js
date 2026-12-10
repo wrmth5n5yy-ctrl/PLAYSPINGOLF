@@ -1,16 +1,25 @@
 // ---------------- HUD ----------------
 function drawInset() {
   const w = 250, h = 100; ictx.setTransform(DPR, 0, 0, DPR, 0, 0); ictx.clearRect(0, 0, w, h);
-  const pv = S.preview, b = S.flying; let side = null, flying = false;
-  if (S.state === 'flight' && b) { side = b.side.concat([[(b.x - b.start.x) * b.hx + (b.y - b.start.y) * b.hy, Math.max(0, b.z)]]); flying = true; }
-  else if (pv && !pv.putt && S.assist < 2) side = pv.side;
-  ictx.fillStyle = 'rgba(120,200,120,.55)'; ictx.fillRect(0, h - 14, w, 14); ictx.fillStyle = 'rgba(255,255,255,.7)'; ictx.font = '10px Fredoka,sans-serif'; ictx.fillText('SIDE VIEW', 8, 12);
-  if (!side || side.length < 2) return;
-  const ref = S.flightRef || pv, maxX = Math.max(60, (ref ? ref.carry : 100) * 1.15), maxZ = Math.max(18, (ref ? ref.apex : 20) * 1.25);
-  const px = p => 8 + p[0] / maxX * (w - 16), py = p => h - 14 - p[1] / maxZ * (h - 34);
-  ictx.beginPath(); side.forEach((p, i) => i ? ictx.lineTo(px(p), py(p)) : ictx.moveTo(px(p), py(p)));
+  const pv = S.preview, b = S.flying; let side = null, flying = false, st, dx, dy;
+  if (S.state === 'flight' && b) { side = b.side.concat([[(b.x - b.start.x) * b.hx + (b.y - b.start.y) * b.hy, Math.max(0, b.z)]]); flying = true; st = b.start; dx = b.hx; dy = b.hy; }
+  else if (pv && !pv.putt && S.assist < 2) { side = pv.side; st = S.ball; dx = Math.sin(S.aim * RAD); dy = Math.cos(S.aim * RAD); }
+  ictx.fillStyle = 'rgba(255,255,255,.7)'; ictx.font = '10px Fredoka,sans-serif'; ictx.fillText('SIDE VIEW', 8, 12);
+  if (!side || side.length < 2) { ictx.fillStyle = 'rgba(120,200,120,.55)'; ictx.fillRect(0, h - 14, w, 14); return; }
+  const ref = S.flightRef || pv, maxX = Math.max(60, (ref ? ref.carry : 100) * 1.15);
+  // ground profile along the shot line, relative to the ball's starting point (heights in yards)
+  const g0 = groundZ(st.x, st.y), gAt = a => groundZ(st.x + dx * a, st.y + dy * a) - g0, prof = [];
+  for (let k = 0; k <= 40; k++) { const a = k / 40 * maxX; prof.push([a, gAt(a)]); }
+  const lo = Math.min(0, ...prof.map(q => q[1])), hiT = Math.max(0, ...prof.map(q => q[1]));
+  const pts = side.map(q => [q[0], q[1] + gAt(q[0])]);
+  const maxZ = Math.max(18, (ref ? ref.apex : 20) * 1.25, ...pts.map(q => q[1])) - lo + 1;
+  const px = p => 8 + p[0] / maxX * (w - 16), py = p => h - 8 - (p[1] - lo) / maxZ * (h - 28);
+  ictx.beginPath(); ictx.moveTo(px([0]), h); prof.forEach(q => ictx.lineTo(px(q), py(q))); ictx.lineTo(px([maxX]), h); ictx.closePath();
+  ictx.fillStyle = 'rgba(120,200,120,.55)'; ictx.fill();
+  if (hiT - lo > 1.5) { const e = gAt(ref ? ref.carry : maxX / 1.15); ictx.fillStyle = 'rgba(255,255,255,.75)'; ictx.textAlign = 'right'; ictx.fillText((e >= 0 ? '▲ ' : '▼ ') + Math.abs(e * 3).toFixed(0) + ' ft', w - 8, 12); ictx.textAlign = 'left'; }
+  ictx.beginPath(); pts.forEach((p, i) => i ? ictx.lineTo(px(p), py(p)) : ictx.moveTo(px(p), py(p)));
   ictx.strokeStyle = flying ? '#fff' : 'rgba(255,230,120,.9)'; ictx.lineWidth = 2; ictx.setLineDash(flying ? [] : [2, 5]); ictx.stroke(); ictx.setLineDash([]);
-  const last = side[side.length - 1]; ictx.fillStyle = '#fff'; ictx.beginPath(); ictx.arc(clamp(px(last), 4, w - 4), py(last), 4, 0, 7); ictx.fill();
+  const last = pts[pts.length - 1]; ictx.fillStyle = '#fff'; ictx.beginPath(); ictx.arc(clamp(px(last), 4, w - 4), py(last), 4, 0, 7); ictx.fill();
 }
 function drawWind() {
   wctx.setTransform(DPR, 0, 0, DPR, 0, 0); wctx.clearRect(0, 0, 56, 56);

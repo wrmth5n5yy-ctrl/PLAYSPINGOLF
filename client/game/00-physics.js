@@ -38,42 +38,55 @@ function airStep(b, dt, wind) {
   b.wx *= dec; b.wy *= dec; b.wz *= dec;
 }
 
-// Ball hits the ground on surface `sf`. Returns 'bounce' | 'roll' | 'stop'
-function bounce(b, sf) {
+// Ball hits the ground on surface `sf`. g = terrain gradient {x, y} at the contact point (rise per yard), or null on flat ground.
+// The impact is resolved against the surface normal, so a ball landing on an upslope checks up and one on a downslope runs on.
+// Returns 'bounce' | 'roll' | 'stop'
+function bounce(b, sf, g) {
   const S = SURF[sf] || SURF.rough;
   b.z = 0;
-  const vn = -b.vz;
-  const vh = Math.hypot(b.vx, b.vy);
-  if (sf === 'sand') { b.vx *= 0.06; b.vy *= 0.06; b.vz = 0; b.roll = true; return 'roll'; }
+  const gx = g ? g.x : 0, gy = g ? g.y : 0, nl = Math.hypot(gx, gy, 1), nx = -gx / nl, ny = -gy / nl, nz = 1 / nl;
+  const vdot = b.vx * nx + b.vy * ny + b.vz * nz;           // < 0 when moving into the ground
+  const vn = Math.max(0, -vdot);
+  // tangential part of the velocity (along the slope)
+  let tx = b.vx - vdot * nx, ty = b.vy - vdot * ny, tz = b.vz - vdot * nz;
+  if (sf === 'sand') { tx *= 0.06; ty *= 0.06; b.vx = tx; b.vy = ty; b.vz = 0; b.roll = true; return 'roll'; }
+  const vh = Math.hypot(tx, ty, tz);
   if (vh > 0.01) {
-    const fx = b.vx / vh, fy = b.vy / vh, rx = fy, ry = -fx;
+    const hl = Math.hypot(tx, ty) || 1, fx = tx / hl, fy = ty / hl, rx = fy, ry = -fx;
     const back = (b.wx * rx + b.wy * ry) / PH.K;      // rpm, + = backspin
     const side = -b.wz / PH.K;                         // rpm, + = right
     const nv = Math.min(1, vn / 18);
     const u = vh * S.t - back * S.grip * (0.45 + 0.55 * nv);
     const sk = side * S.grip * 0.35 * nv;
-    b.vx = fx * u + rx * sk; b.vy = fy * u + ry * sk;
+    const sc = u / vh;
+    tx = tx * sc + rx * sk; ty = ty * sc + ry * sk; tz = tz * sc;
   }
   b.wx *= 0.4; b.wy *= 0.4; b.wz *= 0.4;
   b.bounces = (b.bounces || 0) + 1;
   const nvz = vn * S.e;
-  if (nvz < 1.3) { b.vz = 0; b.roll = true; return 'roll'; }
-  b.vz = nvz; b.z = 0.001; return 'bounce';
+  if (nvz < 1.3) { b.vx = tx; b.vy = ty; b.vz = 0; b.roll = true; return 'roll'; }
+  b.vx = tx + nx * nvz; b.vy = ty + ny * nvz; b.vz = tz + nz * nvz; b.z = 0.001; return 'bounce';
 }
 
-// One rolling step. Returns 'rolling' | 'rest' | 'holed' | 'water'
+// One rolling step. slope = downhill acceleration {x, y} in yd/s^2 (green break on greens, terrain slope elsewhere), or null.
+// Returns 'rolling' | 'rest' | 'holed' | 'water'
 function rollStep(b, dt, sf, slope, pin) {
   if (sf === 'water') return 'water';
   const sp0 = Math.hypot(b.vx, b.vy);
   if (sf === 'green' && pin) {
     const d = Math.hypot(b.x - pin.x, b.y - pin.y);
     if (d < 0.5 && sp0 < 6.5) { b.x = pin.x; b.y = pin.y; b.vx = b.vy = 0; return 'holed'; }
-    if (slope) { b.vx += slope.x * dt; b.vy += slope.y * dt; }
   }
+  if (slope && sf !== 'sand') { b.vx += slope.x * dt; b.vy += slope.y * dt; }
   const S = SURF[sf] || SURF.rough;
   const sp = Math.hypot(b.vx, b.vy);
   const ns = sp - S.roll * dt;
-  if (ns <= 0) { b.vx = b.vy = 0; return 'rest'; }
+  if (ns <= 0) {
+    // on a slope steeper than the grass can hold, the ball keeps creeping downhill instead of stopping
+    const sa = slope ? Math.hypot(slope.x, slope.y) : 0;
+    if (sa > S.roll * 1.15 && sf !== 'sand') { b.vx = slope.x / sa * 0.15; b.vy = slope.y / sa * 0.15; b.x += b.vx * dt; b.y += b.vy * dt; b.creep = (b.creep || 0) + dt; if (b.creep < 6) return 'rolling'; }
+    b.vx = b.vy = 0; return 'rest';
+  }
   const f = ns / sp; b.vx *= f; b.vy *= f;
   b.x += b.vx * dt; b.y += b.vy * dt;
   return 'rolling';

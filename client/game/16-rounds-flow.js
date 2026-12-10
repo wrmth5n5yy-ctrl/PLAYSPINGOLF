@@ -78,12 +78,19 @@ function doSwing(pw, e, tq, tempo = null, timingMiss = 0) {
   if (lk === 'sand') { puff(S.ball.x, S.ball.y, '#e8d49a', 14); sfx.sand(); } else if (!c.putter) puff(S.ball.x, S.ball.y, '#2d7a37', 6);
   if (clean && !c.putter) setTimeout(() => sfx.perfect(), 160);
 }
+// downhill pull on a rolling ball: the designed green break on greens, the terrain slope everywhere else (5/7 g for a rolling sphere)
+function rollSlope(h, x, y, sf) {
+  if (sf === 'green') return slopeAt(h, x, y);
+  if (h.hf && h.hf.flat) return null;
+  const g = hfGrad(h, x, y); return { x: -PH.G * 0.714 * g.x, y: -PH.G * 0.714 * g.y };
+}
 function stepBall(b, dt) {
   const h = S.hole; b.ox = b.x; b.oy = b.y; b.oz = b.z;
   b.t += dt; b.n++;
   const sx = b.x - b.start.x, sy = b.y - b.start.y;
   if (!b.roll) {
     hkSteer(b, dt); airStep(b, dt, S.wind);
+    b.z -= hfAt(h, b.x, b.y) - hfAt(h, b.ox, b.oy); // b.z stays height above the ground under the ball
     if (b.z > b.apex) b.apex = b.z;
     if (b.n % 4 === 0) { b.trail.push([b.x, b.y, b.z]); b.side.push([sx * b.hx + sy * b.hy, b.z]); }
     if (b.z < .4 && b.vz < 0 && Math.hypot(b.x - h.px, b.y - h.py) < (hk('magnet') ? 1.7 : .45) && Math.hypot(b.vx, b.vy) < (hk('magnet') ? 60 : 14) && terrain(b.x, b.y) === 'green') { b.done = 'holed'; return; }
@@ -93,14 +100,14 @@ function stepBall(b, dt) {
       const sf = terrain(b.x, b.y);
       if (b.firstLand === undefined) { b.firstLand = true; b.carry = Math.hypot(sx, sy); b.landSf = sf; b.lx = b.x; b.ly = b.y; }
       if (sf === 'water') { b.done = 'water'; return; }
-      const vn = -b.vz; bounce(b, sf);
+      const vn = -b.vz; bounce(b, sf, h.hf && h.hf.flat ? null : hfGrad(h, b.x, b.y));
       if (S.particles.length < 120) puff(b.x, b.y, sf === 'sand' ? '#e8d49a' : sf === 'green' ? '#bff0a0' : '#4a9b45', sf === 'sand' ? 12 : 5);
       sfx.bounce(vn); if (sf === 'sand') sfx.sand();
     }
   } else {
     const sf = terrain(b.x, b.y);
     if (b.firstLand === undefined) { b.firstLand = true; b.carry = 0; b.landSf = sf; }
-    const st = rollStep(b, dt, sf, sf === 'green' ? slopeAt(h, b.x, b.y) : null, { x: h.px, y: h.py });
+    const st = rollStep(b, dt, sf, rollSlope(h, b.x, b.y, sf), { x: h.px, y: h.py });
     if (b.n % 4 === 0) { b.trail.push([b.x, b.y, 0]); b.side.push([sx * b.hx + sy * b.hy, 0]); }
     if (st === 'holed') b.done = 'holed'; else if (st === 'water') b.done = 'water'; else if (st === 'rest') b.done = 'rest';
     if (b.t > 40) b.done = 'rest';

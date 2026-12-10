@@ -63,7 +63,7 @@ function makeHole(course, o) {
   h.px = h.gx + Math.cos(pa) * pr; h.py = h.gy + Math.sin(pa) * pr;
   const sa = R() * Math.PI * 2, sm = 0.1 + R() * 0.24;
   h.slx = Math.cos(sa) * sm; h.sly = Math.sin(sa) * sm; h.ph1 = R() * 6.28; h.ph2 = R() * 6.28;
-  if (o.range) { h.slx = h.sly = 0; }
+  if (o.range) { h.slx = h.sly = 0; h.range = true; }
   const at = t => { const k = Math.round(t * (path.length - 1)), a = path[Math.max(0, k - 1)], b = path[Math.min(path.length - 1, k + 1)]; const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return { x: path[k][0], y: path[k][1], nx: dy / l, ny: -dx / l }; };
   let minX = 1e9, maxX = -1e9; for (const p of path) { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); }
   if (g.sea && !o.noHaz) { const s = R() < .5 ? -1 : 1; h.sea = { side: s, x: s > 0 ? maxX + h.fw / 2 + 20 + R() * 26 : minX - h.fw / 2 - 20 - R() * 26 }; }

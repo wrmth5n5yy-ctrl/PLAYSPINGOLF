@@ -368,7 +368,7 @@ function drawLabels3() {
 }
 function render3dG() {
   const h = S.hole; ctx.clearRect(0, 0, W, H);
-  G3D.setHole(h, TH, LK, terrainFor); if (window.__camOv) Object.assign(V, window.__camOv);
+  buildTerrain(h); G3D.setHole(h, TH, LK, terrainFor); if (window.__camOv) Object.assign(V, window.__camOv);
   const st = S.state, b = S.flying, c = curClub(), bp = ballPos(), R = S.react && S.react.hole === S.hi ? S.react : null;
   G3D.frame({ W, H, DPR, F: Fx(), cy: CYv(), V, time: S.time, dt: Math.min(.05, S.dt3 || .016), wind: S.wind, ball: bp, focus: st === 'flight' ? bp : S.ball,
     pin: h.targets ? null : { x: h.px, y: h.py }, state: st, putter: !!c.putter, club: c.id, back: S.meter ? (st === 'acc' ? S.meter.pw : S.meter.v) : 0,

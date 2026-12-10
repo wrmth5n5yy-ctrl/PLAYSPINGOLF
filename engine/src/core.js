@@ -2348,7 +2348,7 @@ function Wv(i, e, t) {
             .replace(
               "#include <begin_vertex>",
               `#include <begin_vertex>
-        if (uHasMask > .5) { vec4 wp0 = modelMatrix * vec4(transformed, 1.); vec2 mu = vec2((wp0.x - uRect.x) / uRect.z, (-wp0.z - uRect.y) / uRect.w); transformed.y += texture2D(tMask, mu).a * 4. - 2.; }`,
+        /* ground height is baked into the geometry */`,
             )
             .replace(
               "#include <worldpos_vertex>",
@@ -2456,6 +2456,7 @@ function Iv(i, e, t) {
         N = -0.42 * Math.min(1, h[R] * 1.25) + 0.07 * f[R] + j(e.x0 + Y, e.y0 + Z) * 0.55 * T;
       ((N += 0.12 * Math.max(0, h[R] - p[R]) * (1 - o[R])),
         (N -= 0.55 * sn((m[R] - 0.45) / 0.5, 0, 1)),
+        i.heightAt && (N = i.heightAt(e.x0 + Y + 0.5, e.y0 + Z + 0.5)),
         (b[R] = N),
         (v[R * 4] = Math.min(255, p[R] * 255)),
         (v[R * 4 + 1] = Math.min(255, k(a, R) * 255)),
@@ -2496,10 +2497,15 @@ function Nv(i, e, t) {
   ((p.colorSpace = zt), (p.anisotropy = xt.capabilities.getMaxAnisotropy()), (p.generateMipmaps = !0), (p.minFilter = en));
   let h = lt(t.rough),
     f = Iv(e, { x0: a, x1: u, y0: c, y1: l }, Re.terrainFor);
-  ((f.sandCol = lt(t.sand[1]).lerp(lt(t.sand[0]), 0.35)), (Re.heightAt = f.heightAt));
+  ((f.sandCol = lt(t.sand[1]).lerp(lt(t.sand[0]), 0.35)), (Re.heightAt = e.heightAt || f.heightAt));
   let z = Wv(p, h, f),
     y = new Dn(r, o, Math.ceil(r / 1.2), Math.ceil(o / 1.2));
   y.rotateX(-Math.PI / 2);
+  { // shape the ground from the shared height map (game coords: x = cx + px, y = cy - pz)
+    const cx = (a + u) / 2, cy = (c + l) / 2, P = y.attributes.position;
+    for (let k = 0; k < P.count; k++) P.setY(k, Re.heightAt(cx + P.getX(k), cy - P.getZ(k)));
+    P.needsUpdate = !0; y.computeVertexNormals();
+  }
   let m = new Pe(y, z);
   (m.position.copy(nn((a + u) / 2, (c + l) / 2, 0)), (m.receiveShadow = !0), (m.userData.disp = [z, p, f.mask]), i.add(m));
   let d = (c + l) / 2;
@@ -2515,7 +2521,7 @@ function Nv(i, e, t) {
     let x = Zp(t, !1);
     for (let j of e.water) {
       let v = new Pe(new vs(j.r - 0.4, 56), x);
-      ((v.userData.disp = [x]), (v.rotation.x = -Math.PI / 2), v.position.copy(nn(j.x, j.y, 0.025)), (v.receiveShadow = !0), i.add(v));
+      ((v.userData.disp = [x]), (v.rotation.x = -Math.PI / 2), v.position.copy(nn(j.x, j.y, j.z !== undefined ? j.z : 0.025)), (v.receiveShadow = !0), i.add(v));
     }
   }
   return { x0: a, x1: u, y0: c, y1: l };
