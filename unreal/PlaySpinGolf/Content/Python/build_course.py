@@ -10,10 +10,11 @@ EAL, ELL = unreal.EditorAssetLibrary, unreal.EditorLevelLibrary
 def log(m): unreal.log('PlaySpin Golf: ' + m)
 
 def spawn(cls, loc=(0, 0, 0), rot=(0, 0, 0)):
-    return ELL.spawn_actor_from_class(cls, unreal.Vector(*loc), unreal.Rotator(*rot))
+    # rot is (pitch, yaw, roll); unreal.Rotator's positional order is (roll, pitch, yaw), so pass by name
+    return ELL.spawn_actor_from_class(cls, unreal.Vector(*loc), unreal.Rotator(pitch=rot[0], yaw=rot[1], roll=rot[2]))
 
 def add_environment():
-    sun = spawn(unreal.DirectionalLight, (0, 0, 2000), (0, -38, 35))   # pitch -38: late-morning sun
+    sun = spawn(unreal.DirectionalLight, (0, 0, 2000), (-38, 35, 0))   # pitch -38: late-morning sun
     lc = sun.get_component_by_class(unreal.DirectionalLightComponent)
     lc.set_editor_property('intensity', 10.0); lc.set_editor_property('atmosphere_sun_light', True)
     spawn(unreal.SkyAtmosphere)
@@ -22,6 +23,13 @@ def add_environment():
     for name in ('VolumetricCloud', 'ExponentialHeightFog'):
         cls = getattr(unreal, name, None)
         if cls: spawn(cls)
+    # everything lit live by Lumen: movable lights and no baked lighting, so the editor never asks for a lighting rebuild
+    for a in (sun, sl): a.root_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+    try:
+        ws = ELL.get_editor_world().get_world_settings()
+        ws.set_editor_property('force_no_precomputed_lighting', True)
+    except Exception as e:
+        log('world settings: %s' % e)
 
 def import_scene(glb, dest):
     """Import a glTF as actors in the open level (keeps every object's transform); fall back to a plain mesh import."""

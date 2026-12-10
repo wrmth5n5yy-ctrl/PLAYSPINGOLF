@@ -135,8 +135,8 @@ The swing is turned into an impact, and the launch comes from the impact:
 
 ## Not done yet (in priority order)
 1. Owner review of the Dec 10 changes: the new main menu layout, the 3D golfer's look, forward tees and the fairway start.
-2. Unreal: open `unreal/PlaySpinGolf` on the owner's PC (never opened in Unreal yet, so `build_course.py` is untested
-   there); gameplay in C++ once Visual Studio 2022 is installed; other courses via `dump_course.mjs` + `build_holes.py`.
+2. Unreal: opened and verified on the owner's PC on Dec 10 (all 3 levels build, Play starts on the tee facing the pin;
+   fixed rotator order roll/pitch/yaw, movable lights, no baked lighting, auto exposure). Next: gameplay in C++ once Visual Studio 2022 is installed; other courses via `dump_course.mjs` + `build_holes.py`.
 3. Golfer extras (optional): face detail / hair styles, other players' golfers in co-op.
 
 ## Decisions
@@ -153,6 +153,7 @@ The swing is turned into an impact, and the launch comes from the impact:
   timing-based) and passed on rerun. If it fails again, rerun before treating it as a bug.
 
 ## Log
+- Dec 10 2026: Unreal project opened and verified on the owner's PC; rotation and lighting fixes.
 - Dec 10 2026 (late night): main menu restructure; forward tees + fairway start; spruce/fir + species in the
   background forest; golfer glances at the target at address; Unreal: dump tool, textured holes, all 18 Meadow holes.
 - Dec 10 2026 (night): 3D golfer with a procedural swing driven by the input and the shot; `tests/golfer-swing.mjs`,
