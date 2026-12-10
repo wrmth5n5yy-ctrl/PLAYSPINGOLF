@@ -22,6 +22,8 @@ Never redo a finished item. Add to the log at the bottom when you finish somethi
 - `node tests/browser-modes.mjs [url] [shotDir]`: all six modes start and swing with no page errors (~1 min per mode).
 - `node tests/surface-edges.mjs [url]`: the exact edge distances (`terrainFor.sd`) agree with `terrainFor` on holes from
   every course, the ball tees up on the tee box, tee heights are finite.
+- `node tests/stats-profile.mjs [url] [shotDir]`: plays a 3-hole stroke round and range shots through the real flow,
+  checks the lifetime statistics and renders every Profile & stats tab.
 - Server flows (daily challenge, leaderboard, usernames, bans): `npx wrangler dev`.
 
 ## Done
@@ -42,6 +44,7 @@ Never redo a finished item. Add to the log at the bottom when you finish somethi
 | Swing pad feedback: path arrow, face line, strike point; range face-vs-path chart | `18-swing-pad.js` `drawImpact` | |
 | Sloping lies (uphill/downhill/ball above or below feet), in HUD, panel and aim preview | `00-physics.js`, `08-sims.js` `lieSlope` | |
 | Crisp mown edges + first-cut band from signed-distance fields | `engine/src/edges.js`, ground shader in `core.js` | |
+| **Profile & statistics screen** (Dec 10) | `30b-stats-profile.js`, `#prof` in `index.html` | menu button 📊 Profile & stats |
 | **Course look** (Dec 10): real tee boxes, bunker lips + rake marks, exact edges, more tree species | see below | |
 
 ### Course look (Dec 10)
@@ -53,6 +56,15 @@ Never redo a finished item. Add to the log at the bottom when you finish somethi
   and the tee have no half-yard stair steps. The edge texture's alpha is now the bunker distance. ~100 ms per hole load.
 - Bunkers: crisp sand edge, a band of darker longer grass (the lip) outside, a cut-earth line and a shaded sand face
   under the lip inside, rake marks in swaths (colour + normal) that fade out with distance so they never shimmer.
+### Profile & statistics (Dec 10)
+- Main menu button **📊 Profile & stats** opens four tabs: Profile (name, Pass level, tokens earned, rounds, holes,
+  average per 18 after 9+ holes, best 18, attributes, career line), Statistics (fairways, GIR, putts per hole, average
+  and longest drive, holes in one, scoring / ball-striking / shot-shape bars, water and tree counts), Clubs (shots, average
+  and longest carry on full swings, club speed, smash, pure %), Records (personal bests from the existing `sg2:best:*`
+  keys, last 15 rounds, reset button).
+- Lifetime numbers live in localStorage `sg3:stats` (separate from the save; this device only, not synced). Recorded by
+  `statStart` (startRound), `statShot` (finishShot, all modes incl. range), `statHole` (holeOut), `statRound` (finalCard,
+  once per round). Statistics start from zero for existing players (nothing was recorded before).
 - Trees: species per tree (`TREE_SP`, `pickSpecies` in `core.js`, stable from its position). Broadleaf courses mix oak,
   ash and aspen (white bark, lighter crown); conifer courses add some aspen among the pines, with their own proportions.
   Medium/Low keep three species groups, so no extra draw calls there; High/Ultra get six. A course can limit species
@@ -74,7 +86,8 @@ The swing is turned into an impact, and the launch comes from the impact:
 - Shot panel shows shape, club speed, smash, face, path, face-to-path, attack, dynamic loft, spin axis, strike location.
 
 ## Not done yet (in priority order)
-1. Menus: restructure, statistics and player profile screens.
+1. Menus: restructure the main menu (statistics and player profile screens are done). Needs the owner's direction on
+   the layout first: it is the screen every player sees, and the run that built the stats screen left it as it was.
 2. Player character swing animation tied to the impact numbers (needs a rigged model: build in Blender, export GLB).
 3. Course look, next steps: fairway starts in a round cap right at the tee (a real course has rough/forward tees between),
    background forest (`Uv`) still uses one species, more conifer species (spruce/fir) would need new presets.
@@ -97,6 +110,8 @@ The swing is turned into an impact, and the launch comes from the impact:
 - Swiftshader tests run at ~5 fps, so timing-based tests need long waits.
 
 ## Log
+- Dec 10 2026 (later): Profile & stats screen (profile, statistics, clubs, records tabs) with lifetime stats in
+  `sg3:stats`; `tests/stats-profile.mjs`.
 - Dec 10 2026: course look: rectangular raised tee boxes, exact stair-free edges, bunker lips + rake marks, oak/ash/aspen
   tree species; `tests/browser-modes.mjs`, `tests/surface-edges.mjs`.
 - Dec 9 2026 (late): Unreal project scaffold + Blender-built holes 1-3; `window.__golf.terrainFor` test hook.

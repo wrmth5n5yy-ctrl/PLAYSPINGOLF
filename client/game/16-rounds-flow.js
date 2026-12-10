@@ -20,6 +20,7 @@ function startRound() {
   S.careerDone = 0; S.earn = { total: 0, items: [], xp: 0 }; S.rangeAw = 0; S.field = S.mode === 'tour' ? makeField(holes) : null;
   S.round = { holes }; S.scores = []; S.points = []; S.stats = { fw: 0, fwN: 0, gir: 0, putts: 0, drive: 0 }; S.match = { up: 0, cpu: [] }; S.shots = 0;
   S.menu = false; document.body.classList.remove('menu'); $('menu').classList.remove('show'); S.view = '3d'; $('btnView').classList.remove('on');
+  statStart(S.mode);
   startHole(0);
 }
 function startHole(i) { S.lastImp = null;
@@ -132,6 +133,7 @@ function finishShot() {
   const b = S.flying, h = S.hole, total = Math.hypot(b.x - b.start.x, b.y - b.start.y);
   S.lastTrail = b.trail.concat([[b.x, b.y, 0]]); S.trailA = 1;
   const holed = b.done === 'holed', water = b.done === 'water';
+  statShot(b, total, water);
   S.react = holed && b.club.putter ? { k: 'victory', t: 0, hole: S.hi, pos: { x: b.start.x, y: b.start.y }, aim: S.aim } : water ? { k: 'bad', t: 0, hole: S.hi, pos: { x: b.start.x, y: b.start.y }, aim: S.aim } : null;
   if (holed) sfx.cup(); if (water) { sfx.splash(); splash(b.x, b.y); }
   if (!b.club.putter && !water) showShotData(b, total);
@@ -166,7 +168,7 @@ function finishShot() {
 }
 function cpuScore(par) { const mean = [1.0, .5, 0][S.cpu], u = Math.random() + Math.random() + Math.random() - 1.5; return clamp(par + Math.round(mean + u * 1.4), par - 2, par + 3); }
 function holeOut(pickup) {
-  S.state = 'holeover'; const h = S.hole, d = S.strokes - h.par; S.scores[S.hi] = S.strokes; coReport(S.hi, S.strokes);
+  S.state = 'holeover'; const h = S.hole, d = S.strokes - h.par; S.scores[S.hi] = S.strokes; coReport(S.hi, S.strokes); statHole(h.par, S.strokes, pickup);
   let title = S.strokes === 1 ? 'HOLE IN ONE!' : d <= -3 ? 'Albatross!' : d === -2 ? 'Eagle!' : d === -1 ? 'Birdie!' : d === 0 ? 'Par' : d === 1 ? 'Bogey' : d === 2 ? 'Double bogey' : `+${d}`;
   const hb = S.strokes === 1 ? 250 : d <= -3 ? 120 : d === -2 ? 60 : d === -1 ? 25 : d === 0 ? 12 : d === 1 ? 5 : d === 2 ? 2 : 0;
   if (hb && !pickup) award(hb, S.strokes === 1 ? 'Hole in one' : d <= -3 ? 'Albatross' : d === -2 ? 'Eagle' : d === -1 ? 'Birdie' : d === 0 ? 'Par' : d === 1 ? 'Bogey' : 'Double bogey');
@@ -185,6 +187,7 @@ function earnBlock() {
 }
 function finalCard() {
   const hs = S.round.holes, md = S.mode; let html = '', carHtml = '';
+  statRound();
   { if (isRnd(md)) { const tp0 = hs.reduce((a, h) => a + h.par, 0), ts0 = S.scores.reduce((a, b) => a + b, 0); award(20, 'Round complete'); if (ts0 < tp0) award(40, 'Under par'); if (md === 'match' && S.match.up > 0) award(50, 'Match win'); }
     else if (md === 'ctp' && S.points.reduce((a, b) => a + b, 0) >= 400) award(40, 'Laser-guided'); else if (md === 'drive' && Math.max(0, ...S.points) >= 300) award(40, 'Long-ball king'); }
   if (isRnd(md)) {
