@@ -1,0 +1,9 @@
+{
+  "name": "playspingolf-engine",
+  "private": true,
+  "version": "2.0.0",
+  "description": "PLAYSPINGOLF 3D engine (Three.js). Built into ../public/engine.js by ../build.mjs.",
+  "scripts": { "build": "node ../build.mjs" },
+  "dependencies": { "three": "0.187.0" },
+  "devDependencies": { "esbuild": "^0.28.2" }
+}

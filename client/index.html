@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PlaySpinGolf">
+<meta name="theme-color" content="#0b3d24">
+<meta name="mobile-web-app-capable" content="yes">
+<title>PLAYSPINGOLF</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>/*@@CSS@@*/</style>
+</head>
+<body>
+<canvas id="cv3"></canvas><canvas id="cv"></canvas>
+<div id="topbar">
+  <div class="card" id="holeCard"><div class="big" id="hTitle"></div><div class="sm" id="hLine"></div></div>
+  <div class="card" id="pinCard"><div class="sm">To pin</div><div class="v"><span id="dPin">0</span> <span class="sm">yd</span></div><div id="plays"></div><div class="sm" id="lie">Tee box</div></div>
+  <div class="card" id="menuBtns"><button class="ib" id="btnPause" title="Menu (Esc)">☰</button><button class="ib" id="btnMod" style="display:none">🛡 Mod</button><button class="ib" id="btnView" title="Toggle map view (Tab)">Map</button><button class="ib" id="btnAssist" title="Cycle assist (G)">Assist: Pro</button><button class="ib" id="btnSound" title="Mute (M)">🔊</button><button class="ib tok" id="btnTok" title="Pro Shop">⛁ <b id="tokN">0</b></button></div>
+  <div class="card" id="windCard"><canvas id="windc"></canvas><div><div class="sm">Wind (mph)</div><div id="windSpd">0</div><div class="sm" id="windTxt"></div><div class="sm" id="wxTxt"></div></div></div>
+</div>
+<canvas id="mini"></canvas><div id="shotdata"></div>
+<canvas id="inset"></canvas>
+<div id="toast"></div><div id="tokpop"></div><div id="big"></div>
+<div id="panel">
+  <div class="sec" id="clubSec"><h4>Club</h4><div id="clubs"></div></div>
+  <div class="sec" id="shotSec"><h4>Shot <span id="shotInfo"></span></h4><div id="shots"></div></div>
+  <div class="sec" id="spinSec"><h4>Spin <button class="ib" id="resetSpin" style="padding:1px 7px;font-size:11px;margin-left:6px">reset</button></h4>
+    <div class="spinrow"><canvas id="spinball"></canvas>
+      <div class="sliders">
+        <label class="sl"><span>Top</span><input type="range" id="sBack" min="-100" max="100" value="0"><span id="vBack">Normal</span></label>
+        <label class="sl"><span>Draw</span><input type="range" id="sSide" min="-100" max="100" value="0"><span id="vSide">Straight</span></label>
+      </div></div>
+    <div class="sm" style="display:flex;justify-content:space-between;margin-top:-2px"><span>◂ topspin · more roll</span><span>backspin · stops / spins back ▸</span></div>
+  </div>
+  <div class="sec" id="swingSec"><h4>Swing</h4>
+    <div class="swrow"><canvas id="pad"></canvas>
+      <div class="swside"><button id="swing" style="padding:8px 10px;font-size:15px">TAP SWING</button><button class="ib" id="btnCaddie">Caddie aim</button><div id="mhint" class="sm"></div></div></div>
+  </div>
+  <div id="help" class="sec" style="flex:1 1 100%">Drag the pad down then flick up (or Space ×3) · ←/→ or drag screen = aim · ↑/↓ back/top spin · A/D draw/fade · Q/E club · C caddie aim · Tab map · G assist · Esc cancel</div>
+</div>
+<div id="loading"><div class="spinner"></div><div>Preparing the course…</div></div>
+<div id="pause"><div class="pcard"><h2>Paused</h2><div class="sm" id="pTitle"></div>
+  <div class="orow"><label>Assist</label><div class="seg seg-assist"></div></div>
+  <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div>
+  <div class="orow"><label>Sound</label><div class="seg seg-sound"></div></div>
+  <details class="pdiff"><summary>Difficulty <span class="dmult"></span></summary><div class="diffbox"></div></details>
+  <div class="pbtns"><button class="ib on big" id="pResume">Resume</button><button class="ib big" id="pShop">⛁ Pro Shop</button><button class="ib big" id="pPass">🎖 Pass</button><button class="ib big" id="pRestart">Restart</button><button class="ib big" id="pQuit">Main menu</button></div></div></div>
+<div id="menu"><div class="mwrap">
+
+  <h1><img class="mlogo" src="/favicon.svg" alt="">PLAYSPIN<span>GOLF</span></h1><div class="tag">Pick a mode and a course, then tee it up.</div>
+  <div class="mtop"><button id="mShop" class="shopbtn">⛁ <b id="mTok">0</b> tokens · Pro Shop</button>
+  <button id="mPass" class="shopbtn">🎖 Fairway Pass · Lv <b id="mPassN">0</b></button>
+  <button id="mCareer" class="shopbtn"><span id="mCareerT">🏆 Career mode</span></button>
+  <button id="mRtg" class="shopbtn"><span id="mRtgT">🏈 Road to Glory</span></button>
+  <button id="mDaily" class="shopbtn dailybtn"><span id="mDailyT">📅 Daily Challenge</span></button>
+  <button id="mGift" class="shopbtn giftbtn" style="display:none">🎁 Open today's present</button>
+  <button id="mCoop" class="shopbtn">👥 Play with friends</button></div>
+  <h3>Game mode</h3><div id="modeCards" class="cards"></div>
+  <h3>Course</h3><div id="courseCards" class="cards"></div>
+  <div class="opts">
+    <div class="orow" id="optHoles"><label>Holes</label><div class="seg seg-holes"></div></div>
+    <div class="orow" id="optCpu"><label>CPU skill</label><div class="seg seg-cpu"></div></div>
+    <div class="orow"><label>Assist</label><div class="seg seg-assist"></div></div>
+    <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div>
+    <div class="orow"><label>Sound</label><div class="seg seg-sound"></div></div>
+  </div>
+  <h3>Conditions</h3>
+  <div class="opts" style="margin-top:6px"><div class="orow"><label>Weather</label><div class="seg seg-wx"></div></div><div class="orow"><label>Time</label><div class="seg seg-tm"></div></div></div>
+  <h3>Difficulty <span class="dmult"></span></h3>
+  <div class="diffbox"></div>
+  <button id="startBtn">TEE OFF ▸</button><div id="mBest" class="sm"></div>
+  <div class="sm" style="margin-top:6px;opacity:.7">Drag the swing pad down, then flick up. Spin and shape every shot.</div>
+</div></div>
+<div id="shop"><div class="scard">
+  <div class="shead"><h2>Pro Shop</h2><div class="tokbig">⛁ <b id="shTok">0</b></div><div class="stabs"><button class="ib on" id="tabClubs">Clubs</button><button class="ib" id="tabPlayer">Player</button><button class="ib" id="tabApparel">👕 Apparel</button><button class="ib" id="tabCourses">Courses</button><button class="ib" id="tabStore">💳 Store</button></div><button class="ib" id="shClose">Close ✕</button></div>
+  <div class="sm" style="margin:2px 0 8px">Earn tokens by playing: pars, birdies, fairways, greens, long putts and bad weather all pay. Spend them on better clubs, new courses, or train your golfer.</div>
+  <div id="shBody"></div></div></div>
+<div id="caddie"><div class="ch"><span>🧢 Caddie</span><button id="cToggle">–</button></div><div id="cBody"></div><button id="cTake">Take advice <small>(V)</small></button></div>
+<div id="coop"><div class="ch">👥 Live leaderboard <button id="coopMod" class="ib" style="display:none;float:right;padding:1px 8px;font-size:11px">🛡 Mod</button></div><div id="coopBody"></div></div>
+<div id="pass"><div class="pcard"><button id="pClose" class="x">✕</button><div id="pBody"></div></div></div>
+<div id="lobby"><div class="lcard"><button id="coClose" class="x">✕</button><h2>👥 Play with friends</h2>
+  <div id="coStart"><label class="fl">Your name <input id="coName" maxlength="14" placeholder="Player"></label>
+   <div class="cosplit"><div><h3>Host a game</h3><p>Create a room and share the code.</p><button id="coHostBtn" class="bigb">Create room</button></div>
+   <div><h3>Join a game</h3><p>Got a code from a friend?</p><input id="coCode" maxlength="5" placeholder="CODE" autocomplete="off"><button id="coJoinBtn" class="bigb">Join</button></div></div></div>
+  <div id="coRoom" style="display:none"><div class="codebox">Room code<b id="coCodeBig"></b><button id="coCopy" class="ib">Copy</button></div>
+   <div id="coPlayers"></div><div id="coInfo" class="sm"></div>
+   <div id="coCfg"><label>Course <select id="coCourse"></select></label><label>Holes <select id="coHoles"><option>3</option><option>6</option><option>9</option><option>18</option></select></label></div>
+   <button id="coGo" class="bigb"></button><button id="coModBtn" class="ib" style="display:none;margin:6px 0">🛡 Owner console</button><button id="coOwn" class="ib" style="display:none;margin:6px 0">🔑 Owner login</button><div id="coWait" class="sm">Waiting for the host to start…</div><button id="coLeave" class="ib">Leave room</button></div>
+  <div id="coMsg" class="sm err"></div><div class="sm">Everyone plays the same holes and weather at their own pace. Scores update live, and your team's best-ball score counts too.</div></div></div>
+<div id="modp"><div class="lcard" style="width:min(1120px,100%);max-height:92vh;overflow:auto"><button id="modClose" class="x">✕</button><h2>🛡 Owner Control Center</h2><div id="modBody"></div></div></div>
+<div id="career"><div class="pcard ccwrap"><button id="carClose" class="x">✕</button><div id="carHead" class="carhead"></div>
+  <div id="carTabs" class="cartabs"><button data-t="home">🏠 Home</button><button data-t="sched">📅 Schedule</button><button data-t="stand">📊 Standings</button><button data-t="gear">🏌️ Gear</button><button data-t="skills">🎓 Skills</button><button data-t="spons">🤝 Sponsors</button></div>
+  <div id="carBody"></div></div></div>
+<div id="daily"><div class="pcard ccwrap dcard"><button id="dailyClose" class="x">✕</button><div id="dailyBody"></div></div></div>
+<div id="rtg"><div class="pcard ccwrap"><button id="rtgClose" class="x">✕</button><div id="rtgHead" class="carhead"></div>
+  <div id="rtgTabs" class="cartabs"></div>
+  <div id="rtgBody"></div></div></div>
+<div id="dev"><div class="lcard"><button id="devClose" class="x">✕</button><h2>🛠 Owner tools</h2><div id="devBody"></div><div id="devMsg" class="sm"></div></div></div>
+<div id="overlay"><div id="ocard"></div></div>
+<script src="/engine.js"></script>
+<script>/*@@GAME@@*/</script>
+</body>
+</html>
