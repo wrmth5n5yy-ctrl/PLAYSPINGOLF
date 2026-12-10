@@ -10,6 +10,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ext } from "./ext.js";
 import { buildGrass, grassInfo } from "./grass.js";
 import { buildWater } from "./water.js";
+import { buildProps } from "./props.js";
 import { setupPost, applyLevel, usePost } from "./post.js";
 import { detectTier, QUALITY_LEVEL, LEVEL_NAME } from "./quality.js";
 
@@ -2809,7 +2810,7 @@ function Jv(i, e, t, n) {
     Sn &&
       (ot.remove(Sn),
       Sn.traverse((l) => {
-        (l.geometry && !Object.values(Fs).some((c) => c.trunkG === l.geometry || c.canopyG === l.geometry) && l.geometry.dispose(),
+        (l.geometry && !l.geometry.userData.keep && !Object.values(Fs).some((c) => c.trunkG === l.geometry || c.canopyG === l.geometry) && l.geometry.dispose(),
           l.userData.disp && l.userData.disp.forEach((c) => c.dispose()));
       })),
     (Sn = new Ct()),
@@ -2823,6 +2824,7 @@ function Jv(i, e, t, n) {
     Uv(Sn, i, e, a),
     Ov(Sn, i),
     i.targets || Pv(Sn),
+    buildProps({ group: Sn, hole: i, theme: e, level: Ar(), heightAt: Re.heightAt, toWorld: nn, terrainFor: n }),
     (Re.h = i),
     (Re.th = e),
     (Re.terrainFor = n),

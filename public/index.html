@@ -597,7 +597,7 @@ body.xmas .mwrap h1 span{color:#ff6b6b}
   <div id="rtgBody"></div></div></div>
 <div id="dev"><div class="lcard"><button id="devClose" class="x">✕</button><h2>🛠 Owner tools</h2><div id="devBody"></div><div id="devMsg" class="sm"></div></div></div>
 <div id="overlay"><div id="ocard"></div></div>
-<script src="/engine.js?v=4c3d65dd31"></script>
+<script src="/engine.js?v=76540b2658"></script>
 <script>
 // ---------- Physics (units: yards, seconds) ----------
 const PH = { G: 10.72, KD: 0.00437, CD: 0.25, CLK: 1.6, CLMAX: 0.27, RB: 0.0233, K: 0.10472 };
@@ -2757,7 +2757,7 @@ function startRound() {
   startHole(0);
 }
 function startHole(i) {
-  const h = S.round.holes[i]; S.state = 'loading';
+  const h = S.round.holes[i]; h.num = i + 1; S.state = 'loading';
   const go = () => {
     applyLook(h.th, h.wx || 'clear', h.tm || 'day'); applyWeatherPhys(); S.hi = i; S.hole = h; S.strokes = 0; S.ball = { x: 0, y: 0 }; S.last = { x: 0, y: 0 }; S.particles = []; S.flying = null; S.lastTrail = null; S.girDone = false;
     const old = S.round.holes[i - 2]; if (old) old.tex = null;

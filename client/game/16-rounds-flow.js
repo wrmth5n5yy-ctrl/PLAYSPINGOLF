@@ -23,7 +23,7 @@ function startRound() {
   startHole(0);
 }
 function startHole(i) {
-  const h = S.round.holes[i]; S.state = 'loading';
+  const h = S.round.holes[i]; h.num = i + 1; S.state = 'loading';
   const go = () => {
     applyLook(h.th, h.wx || 'clear', h.tm || 'day'); applyWeatherPhys(); S.hi = i; S.hole = h; S.strokes = 0; S.ball = { x: 0, y: 0 }; S.last = { x: 0, y: 0 }; S.particles = []; S.flying = null; S.lastTrail = null; S.girDone = false;
     const old = S.round.holes[i - 2]; if (old) old.tex = null;
