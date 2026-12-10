@@ -488,3 +488,5 @@ body.xmas .mwrap h1 span{color:#ff6b6b}
 .ccard.xmas{border-color:rgba(255,110,110,.55)}
 @media (prefers-reduced-motion:reduce){#snowfx{display:none}body.xmas .mwrap::before{animation:none}}
 @media(max-width:700px){.dhero h2{font-size:21px}.dhero .dic{font-size:34px}.dstat b{font-size:18px}.mtop .giftbtn,.mtop .dailybtn{grid-column:1/-1}}
+
+#ocard tr.sub th{background:rgba(255,255,255,.06);color:var(--acc)}

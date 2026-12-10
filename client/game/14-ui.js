@@ -64,6 +64,7 @@ function showShotData(b, total) {
 // segmented controls (menu + pause share them)
 // Graphics: button order -> saved value. Saved values 0 Auto, 1 Ultra, 2 Classic predate the presets and keep their meaning.
 const GFX_OPTS = [0, 3, 4, 5, 1, 2];
+function gfxOpts() { if (window.G3D && G3D.setOptions) G3D.setOptions({ grass: S.grassMul, res: S.resMul }); }
 function gfxLabel() { // "Auto · Medium" shows what Auto picked for this device right now
   const t = window.G3D && G3D.tier && G3D.tier(); if (!t) return;
   for (const el of document.querySelectorAll('.seg-gfx')) { const b = el.children[0]; if (b) b.textContent = 'Auto · ' + (S.quality === 0 ? t.active : t.name); }
@@ -71,6 +72,10 @@ function gfxLabel() { // "Auto · Medium" shows what Auto picked for this device
 const SEGS = [
   { cls: 'seg-assist', opts: ASSIST, get: () => S.assist, set: v => { S.assist = v; } },
   { cls: 'seg-gfx', opts: ['Auto', 'Low', 'Medium', 'High', 'Ultra', 'Classic'], get: () => GFX_OPTS.indexOf(S.quality), set: v => { S.quality = GFX_OPTS[v]; gsAuto = 1.5; resize(); gfxLabel(); } },
+  { cls: 'seg-vol', opts: ['25%', '50%', '75%', '100%'], get: () => [.25, .5, .75, 1].indexOf(S.vol), set: v => { S.vol = [.25, .5, .75, 1][v]; out(); } },
+  { cls: 'seg-sens', opts: ['Low', 'Normal', 'High'], get: () => [.6, 1, 1.6].indexOf(S.sens), set: v => { S.sens = [.6, 1, 1.6][v]; } },
+  { cls: 'seg-grass', opts: ['Off', 'Less', 'Normal', 'More'], get: () => [0, .5, 1, 1.4].indexOf(S.grassMul), set: v => { S.grassMul = [0, .5, 1, 1.4][v]; gfxOpts(); } },
+  { cls: 'seg-res', opts: ['Sharp', 'Balanced', 'Fast'], get: () => [1, .85, .7].indexOf(S.resMul), set: v => { S.resMul = [1, .85, .7][v]; gfxOpts(); } },
   { cls: 'seg-fly', opts: ['On', 'Off'], get: () => S.flyOn === false ? 1 : 0, set: v => { S.flyOn = v === 0; } },
   { cls: 'seg-sound', opts: ['On', 'Off'], get: () => S.sound ? 0 : 1, set: v => { S.sound = v === 0; } },
   { cls: 'seg-holes', opts: ['3', '6', '9', '18'], get: () => [3, 6, 9, 18].indexOf(S.nHoles), set: v => { S.nHoles = [3, 6, 9, 18][v]; } },

@@ -1345,7 +1345,7 @@ function fv(i, e, t) {
     ((n.mapping = Ys), (bc[i] = n), t(n));
   });
 }
-var Re = { ok: !1, quality: 0, mobile: !1 },
+var Re = { ok: !1, quality: 0, mobile: !1, opt: { grass: 1, res: 1 } },
   xt,
   ot,
   Ft,
@@ -2581,7 +2581,7 @@ function Zp(i, e) {
 // near-field grass (see grass.js). i = hole, e/t = focus point in yards, n = terrainFor, s = theme
 function Fv(i, e, t, n, s) {
   Qr = null;
-  Os = buildGrass({ scene: ot, hole: i, fx: e, fy: t, terrainFor: n, theme: s, level: Ar(), mobile: Re.mobile, toWorld: nn, heightAt: Re.heightAt, colorOf: lt, patchFog: Js }) || { x: e, y: t };
+  Os = buildGrass({ scene: ot, hole: i, fx: e, fy: t, terrainFor: n, theme: s, level: Ar(), mobile: Re.mobile, mul: Re.opt.grass, toWorld: nn, heightAt: Re.heightAt, colorOf: lt, patchFog: Js }) || { x: e, y: t };
 }
 var Ev = ["#e8443a", "#2f6fd8", "#f4c430", "#ffffff", "#3aa660", "#ff8a3d", "#8a5ad8", "#1a2a44", "#f06aa8", "#30c0c8"];
 function Ov(i, e) {
@@ -2848,7 +2848,7 @@ function Kv(i) {
   let { W: e, H: t, DPR: n, F: s, cy: r, V: o } = i;
   Qv(i.dt || 0.016);
   let a = Ar(),
-    l = Math.min(n, a < 0 ? 2 : a >= 2 ? 0.85 : a === 1 ? 1 : Re.mobile ? 1.25 : 1.5);
+    l = Math.min(n, a < 0 ? 2 : a >= 2 ? 0.85 : a === 1 ? 1 : Re.mobile ? 1.25 : 1.5) * Re.opt.res;
   xt.getPixelRatio() !== l && xt.setPixelRatio(l);
   let c = xt.getSize(Lr);
   ((c.x !== e || c.y !== t) && (xt.setSize(e, t, !1), Es.setSize(e, t), Es.setPixelRatio(l)),
@@ -2903,6 +2903,8 @@ var Av = () => null;
 export const G3D = {
   tier: () => (Re.tier ? { ...Re.tier, active: LEVEL_NAME[Ar()] } : null),
   grass: grassInfo,
+  // player options: grass density multiplier (0 = off) and render resolution scale
+  setOptions: (o) => { const g = o.grass != null ? o.grass : Re.opt.grass, r = o.res != null ? o.res : Re.opt.res; if (g !== Re.opt.grass) Os = null; Re.opt = { grass: g, res: r }; },
   _golfer: Av,
   frame: Kv,
   heightAt: kv,

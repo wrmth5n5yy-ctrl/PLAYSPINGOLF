@@ -76,7 +76,7 @@ function doSwing(pw, e, tq, tempo = null, timingMiss = 0) {
   S.flash = { text: [b.strike.split(' ')[0].toUpperCase(), tempo ? tempo.toUpperCase() : null].filter(Boolean).join(' · '), t: 1.6, col: clean ? '#7ee081' : b.strike.startsWith('Mishit') ? '#ff8a6a' : '#ffd54a' };
   if (c.putter && lk === 'green') S.stats.putts++;
   if (usedShot) { S.flash.text = usedShot.n.toUpperCase(); S.flash.col = '#9fd0ff'; S.shot = 'std'; renderShots(); }
-  sfx.swing(); setTimeout(() => sfx.hit(pw), 90);
+  sfx.swing(); setTimeout(() => sfx.strike(c, pw, !String(b.strike || '').startsWith('Mishit')), 90);
   if (lk === 'sand') { puff(S.ball.x, S.ball.y, '#e8d49a', 14); sfx.sand(); } else if (!c.putter) puff(S.ball.x, S.ball.y, '#2d7a37', 6);
   if (clean && !c.putter) setTimeout(() => sfx.perfect(), 160);
 }
@@ -104,7 +104,7 @@ function stepBall(b, dt) {
       if (sf === 'water') { b.done = 'water'; return; }
       const vn = -b.vz; bounce(b, sf, h.hf && h.hf.flat ? null : hfGrad(h, b.x, b.y));
       if (S.particles.length < 120) puff(b.x, b.y, sf === 'sand' ? '#e8d49a' : sf === 'green' ? '#bff0a0' : '#4a9b45', sf === 'sand' ? 12 : 5);
-      sfx.bounce(vn); if (sf === 'sand') sfx.sand();
+      sfx.land(sf, vn);
     }
   } else {
     const sf = terrain(b.x, b.y);
@@ -188,7 +188,10 @@ function finalCard() {
     const key = bestKey(), prev = store.get(key, null); let rec = '';
     if (md === 'stroke') { if (prev === null || ts < prev) { store.set(key, ts); rec = prev === null ? '' : ' 🏅 New record!'; } }
     const rating = d <= -4 ? 'Tour pro! 🏆' : d <= -1 ? 'Under par — sensational!' : d === 0 ? 'Even par. Solid!' : d <= 5 ? 'Nice round!' : d <= 12 ? 'Decent — the hazards got you.' : 'Keep swinging, champ!';
-    const rows = hs.map((h, i) => `<tr><td>${i + 1}</td><td>${h.par}</td><td class="${S.scores[i] < h.par ? 'under' : S.scores[i] > h.par ? 'over' : ''}">${S.scores[i]}</td>${md === 'match' ? `<td>${S.match.cpu[i]}</td>` : ''}</tr>`).join('');
+    // 18-hole rounds get Out (front nine) and In (back nine) subtotals like a real scorecard
+    const sub = (lbl, a, b) => { const P = hs.slice(a, b).reduce((t, h) => t + h.par, 0), Y = S.scores.slice(a, b).reduce((t, v) => t + v, 0), C = md === 'match' ? S.match.cpu.slice(a, b).reduce((t, v) => t + v, 0) : 0;
+      return `<tr class="sub"><th>${lbl}</th><th>${P}</th><th>${Y}</th>${md === 'match' ? `<th>${C}</th>` : ''}</tr>`; };
+    const rows = hs.map((h, i) => `<tr><td>${i + 1}</td><td>${h.par}</td><td class="${S.scores[i] < h.par ? 'under' : S.scores[i] > h.par ? 'over' : ''}">${S.scores[i]}</td>${md === 'match' ? `<td>${S.match.cpu[i]}</td>` : ''}</tr>` + (hs.length === 18 && i === 8 ? sub('Out', 0, 9) : hs.length === 18 && i === 17 ? sub('In', 9, 18) : '')).join('');
     let head = rating + rec;
     if (md === 'tour') { const bd = tourBoard(hs.length), y = bd.find(r => r.you), p = y.pos; head = p === 1 ? (y.tie ? 'Tied for the title! 🏆' : 'TOURNAMENT CHAMPION! 🏆') : `Finished ${y.tie ? 'T' : ''}${p}`; const pz = p === 1 && !y.tie ? 600 : p <= 3 ? 300 : p <= 10 ? 120 : 0; if (pz) award(pz, p === 1 ? 'Champion prize' : 'Prize money', true); if (S.career && SAVE.car && !S.careerDone) { S.careerDone = 1; carHtml = carFinish(bd, y, S.scores.reduce((t, v, i) => t + (v < hs[i].par ? 1 : 0), 0), false); } else if (S.rtg && SAVE.rtg && !S.careerDone) { S.careerDone = 1; carHtml = rtgFinish(bd, y, S.scores.reduce((t, v, i) => t + (v < hs[i].par ? 1 : 0), 0), false); } const bk = store.get(key, null); if (bk === null || p < bk) store.set(key, p); }
     if (md === 'match') { const u = S.match.up; head = u > 0 ? `You beat the CPU, ${u} UP! 🏆` : u < 0 ? `CPU wins, ${-u} DOWN` : 'Match halved'; const w = store.get(key, 0); if (u > 0) store.set(key, w + 1); }

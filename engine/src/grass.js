@@ -67,7 +67,8 @@ export function buildGrass(ctx) {
   if (mesh) { scene.remove(mesh); mesh.dispose && mesh.dispose(); mesh = null; }
   const b = level >= 2 ? null : BUDGET[level];
   if (!b) return null;
-  const n = mobile ? Math.round(b.n * 0.3) : b.n, R = mobile ? b.r * 0.8 : b.r;
+  const mul = ctx.mul == null ? 1 : ctx.mul; if (mul <= 0) return null;
+  const n = Math.round((mobile ? b.n * 0.3 : b.n) * mul), R = (mobile ? b.r * 0.8 : b.r) * Math.sqrt(Math.min(1.3, mul));
   geo = geo || bladeGeometry();
   mat = mat || material(null, ctx.patchFog);
   mat.userData.radius.value = R;

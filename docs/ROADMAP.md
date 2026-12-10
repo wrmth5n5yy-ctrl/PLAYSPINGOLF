@@ -42,7 +42,7 @@ Goal: a browser golf simulator that looks and plays like a premium golf game, on
 - Post-processing (`engine/src/post.js`): colour grading (tames the lime green, filmic contrast, vignette) on Medium+,
   ground-truth ambient occlusion on Ultra. Bloom is built but off: the HDR sky makes it haze the frame.
 
-### Stage 2: real terrain (next)
+### Stage 2: real terrain (done)
 One heightfield shared by the renderer and the physics, so what you see is what the ball does.
 - `terrain.js` heightfield per hole: rolling fairways, mounds in the rough, elevated and tiered greens, bunker faces
   and lips, tee boxes raised, water sunk below its banks. Built from the existing hole data (path, greens, bunkers, water).
@@ -52,21 +52,32 @@ One heightfield shared by the renderer and the physics, so what you see is what 
 - Putting view: slope grid driven by the heightfield; green camera.
 - Edge cases to test: ball in water, sand, out of bounds, steep slopes, rolling off greens, ball stuck, restarting a hole.
 
-### Stage 3: course look
+### Stage 3: course look (partly done)
+Done: shoreline-following water with depth shading, shallows and foam; distant tree canopies no longer vanish; per-tree colour variation.
+Still to do:
 - Mown edges and stripes with crisp transitions (signed-distance mask instead of a blurred texture), first cut, collars.
 - Bunker sand with lips and rakes marks; water shader with reflections, waves, shoreline foam and depth colour.
 - Tree variety: more species, scale/colour/rotation variation, clustering, undergrowth, shrubs, rocks, flowers.
 - Course furniture: cart paths, bridges, tee markers, signage, distance plates.
 - Sky and light: per-time-of-day grading presets, cloud shadows.
 
-### Stage 4: camera
+### Stage 4: camera (done)
+Done: hole flyover (skippable, setting), green-reading view (B / 👁), free camera (F / 🎥) with ground and tree collision, hole-out orbit, every camera kept out of trees and terrain.
+Original plan:
 Address camera with adjustment, ball-follow flight camera with landing-zone framing, green camera, cinematic
 replay angles on holes-out, free camera with terrain collision. All damped, no snapping.
 
-### Stage 5: interface and audio
+### Stage 5: interface and audio (partly done)
+Done: Out/In subtotals on 18-hole scorecards; working settings for grass density, render resolution, volume, aim sensitivity, hole flyover; club- and contact-specific strike sounds, landing sounds by surface, rolling sound, wind/bird/water ambience.
+Still to do: menu restructure, statistics/profile screens, mown-edge masks, course furniture.
+Original plan:
 Menu restructure (Play, Practice, Courses, Settings, Profile, Statistics), HUD pass (club, distance to pin/target,
 lie, wind), full 18-hole scorecard with front/back nine, settings for grass density, shadows, resolution, sensitivities, volume.
 Audio by event: strike by club and quality, landing by surface, roll, cup, wind and birds ambience, water.
+
+### Unreal Engine and Blender
+Unreal can no longer export to the web (HTML5 export was removed in UE 4.24), so an Unreal build would be a separate desktop game, not this website.
+Blender can make better course assets (trees, clubhouse, bridges, carts, signage) exported as glTF and loaded by the engine; it needs the owner's PC online with the Blender connection.
 
 ### Stage 6: golfer and animation
 The 3D golfer was removed at the owner's request. If it returns: modular skeletal rig (Mixamo-compatible) with address,

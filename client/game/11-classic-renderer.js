@@ -355,7 +355,7 @@ const G3 = { tried: false, on: false };
 function use3D() {
   if (!G3.tried) { G3.tried = true; try { G3.on = !window.__noGL && !!window.G3D && G3D.init($('cv3'), { mobile: matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) < 600 }); } catch (e) { G3.on = false; } }
   if (G3.on && S.quality === 0 && !G3.fellBack && G3D.perf().slow) { G3.fellBack = true; toast('Switched to Classic graphics so the game runs smoothly on this device. You can change it under Graphics.', 5000); }
-  if (G3.on) G3D.setQuality(S.quality); if (G3.on && !G3.labeled) { G3.labeled = true; gfxLabel(); }
+  if (G3.on) G3D.setQuality(S.quality); if (G3.on && !G3.labeled) { G3.labeled = true; gfxLabel(); gfxOpts(); }
   const on = G3.on && S.quality !== 2 && !(G3.fellBack && S.quality === 0); document.body.classList.toggle('g3', on); window.__g3on = on; return on;
 }
 function outfit3() { if (!G3.on) return; try { const w = SAVE.wear || {}, it = s => { const a = APPAREL_BY[w[s]]; return a && SAVE.owned[a.id] ? a : null; }, c = s => it(s) ? it(s).c : null, tone = SKIN_TONES[(SAVE.look || {}).skin ?? 1] || SKIN_TONES[1]; G3D.setOutfit({ hat: c('hat'), hatKind: it('hat') ? it('hat').kind || 'cap' : 'cap', polo: c('polo'), polo2: it('polo') ? it('polo').c2 : null, pat: it('polo') ? it('polo').pat || '' : '', pants: c('pants'), shoes: c('shoes'), glove: c('glove'), skin: tone[1], headTint: tone[2] }); } catch (e) { } }

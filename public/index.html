@@ -506,6 +506,8 @@ body.xmas .mwrap h1 span{color:#ff6b6b}
 .ccard.xmas{border-color:rgba(255,110,110,.55)}
 @media (prefers-reduced-motion:reduce){#snowfx{display:none}body.xmas .mwrap::before{animation:none}}
 @media(max-width:700px){.dhero h2{font-size:21px}.dhero .dic{font-size:34px}.dstat b{font-size:18px}.mtop .giftbtn,.mtop .dailybtn{grid-column:1/-1}}
+
+#ocard tr.sub th{background:rgba(255,255,255,.06);color:var(--acc)}
 </style>
 </head>
 <body>
@@ -539,7 +541,7 @@ body.xmas .mwrap h1 span{color:#ff6b6b}
 <div id="loading"><div class="spinner"></div><div>Preparing the course…</div></div>
 <div id="pause"><div class="pcard"><h2>Paused</h2><div class="sm" id="pTitle"></div>
   <div class="orow"><label>Assist</label><div class="seg seg-assist"></div></div>
-  <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div><div class="orow"><label>Hole flyover</label><div class="seg seg-fly"></div></div>
+  <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div><div class="orow"><label>Hole flyover</label><div class="seg seg-fly"></div></div><div class="orow"><label>Grass</label><div class="seg seg-grass"></div></div><div class="orow"><label>Resolution</label><div class="seg seg-res"></div></div><div class="orow"><label>Volume</label><div class="seg seg-vol"></div></div><div class="orow"><label>Aim sensitivity</label><div class="seg seg-sens"></div></div>
   <div class="orow"><label>Sound</label><div class="seg seg-sound"></div></div>
   <details class="pdiff"><summary>Difficulty <span class="dmult"></span></summary><div class="diffbox"></div></details>
   <div class="pbtns"><button class="ib on big" id="pResume">Resume</button><button class="ib big" id="pShop">⛁ Pro Shop</button><button class="ib big" id="pPass">🎖 Pass</button><button class="ib big" id="pRestart">Restart</button><button class="ib big" id="pQuit">Main menu</button></div></div></div>
@@ -559,7 +561,7 @@ body.xmas .mwrap h1 span{color:#ff6b6b}
     <div class="orow" id="optHoles"><label>Holes</label><div class="seg seg-holes"></div></div>
     <div class="orow" id="optCpu"><label>CPU skill</label><div class="seg seg-cpu"></div></div>
     <div class="orow"><label>Assist</label><div class="seg seg-assist"></div></div>
-    <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div><div class="orow"><label>Hole flyover</label><div class="seg seg-fly"></div></div>
+    <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div><div class="orow"><label>Hole flyover</label><div class="seg seg-fly"></div></div><div class="orow"><label>Grass</label><div class="seg seg-grass"></div></div><div class="orow"><label>Resolution</label><div class="seg seg-res"></div></div><div class="orow"><label>Volume</label><div class="seg seg-vol"></div></div><div class="orow"><label>Aim sensitivity</label><div class="seg seg-sens"></div></div>
     <div class="orow"><label>Sound</label><div class="seg seg-sound"></div></div>
   </div>
   <h3>Conditions</h3>
@@ -595,7 +597,7 @@ body.xmas .mwrap h1 span{color:#ff6b6b}
   <div id="rtgBody"></div></div></div>
 <div id="dev"><div class="lcard"><button id="devClose" class="x">✕</button><h2>🛠 Owner tools</h2><div id="devBody"></div><div id="devMsg" class="sm"></div></div></div>
 <div id="overlay"><div id="ocard"></div></div>
-<script src="/engine.js"></script>
+<script src="/engine.js?v=4c3d65dd31"></script>
 <script>
 // ---------- Physics (units: yards, seconds) ----------
 const PH = { G: 10.72, KD: 0.00437, CD: 0.25, CLK: 1.6, CLMAX: 0.27, RB: 0.0233, K: 0.10472 };
@@ -1436,15 +1438,18 @@ function pickWx(courseId, rnd) { const w = WX_W[courseId] || WX_W.meadow; let r 
 
 // ---------------- audio ----------------
 let AC = null;
+// master volume: every sound goes through one gain node (Settings > Volume)
+let MASTER = null;
+function out() { const a = ac(); if (!a) return null; if (!MASTER) { MASTER = a.createGain(); MASTER.connect(a.destination); } MASTER.gain.value = S.vol == null ? 1 : S.vol; return MASTER; }
 function ac() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { } return AC; }
 function tone(f, d, type = 'sine', vol = .15, f2 = null, delay = 0) {
   if (!S.sound) return; const a = ac(); if (!a) return;
-  try { const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + .02); } catch (e) { }
+  try { const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(out()); o.start(t); o.stop(t + d + .02); } catch (e) { }
 }
 function noise(d, vol = .2, freq = 2000, type = 'bandpass', delay = 0) {
   if (!S.sound) return; const a = ac(); if (!a) return;
   try { const n = Math.floor(a.sampleRate * d), buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
-    const s = a.createBufferSource(); s.buffer = buf; const f = a.createBiquadFilter(); f.type = type; f.frequency.value = freq; const g = a.createGain(); g.gain.value = vol; s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + delay); } catch (e) { }
+    const s = a.createBufferSource(); s.buffer = buf; const f = a.createBiquadFilter(); f.type = type; f.frequency.value = freq; const g = a.createGain(); g.gain.value = vol; s.connect(f).connect(g).connect(out()); s.start(a.currentTime + delay); } catch (e) { }
 }
 const rainSnd = {
   src: null, g: null,
@@ -1453,7 +1458,7 @@ const rainSnd = {
     if (!this.src) {
       const len = a.sampleRate * 2, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       const src = a.createBufferSource(); src.buffer = buf; src.loop = true; const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3400; f.Q.value = .45;
-      const g = a.createGain(); g.gain.value = 0; src.connect(f); f.connect(g); g.connect(a.destination); src.start(); this.src = src; this.g = g;
+      const g = a.createGain(); g.gain.value = 0; src.connect(f); f.connect(g); g.connect(out()); src.start(); this.src = src; this.g = g;
     }
     this.g.gain.setTargetAtTime(S.sound && !S.menu ? level * .07 : 0, a.currentTime, .35);
   },
@@ -1472,6 +1477,65 @@ const sfx = {
   perfect: () => tone(1200, .15, 'sine', .12, 1800),
 };
 
+// ---- strikes, landings, rolling and course ambience (all synthesised, no audio files) ----
+// strike: driver "crack", iron "click" with a turf thump, wedge softer, putter "tock"; a mishit sounds dull
+sfx.strike = (club, p, clean) => {
+  const id = club && club.id || '7I', dull = clean ? 1 : .55;
+  if (club && club.putter) { tone(700, .05, 'triangle', .14 * (.5 + p), 520); noise(.03, .08, 2600); return; }
+  if (id === 'DR' || id === '3W') { noise(.06, .32 * dull, clean ? 4200 : 2200, 'highpass'); tone(clean ? 1250 : 700, .05, 'square', .08 * dull, 380); noise(.12, .1, 900, 'lowpass', .02); return; }
+  const wedge = id === 'PW' || id === 'SW';
+  noise(.05, .26 * dull, clean ? (wedge ? 2400 : 3200) : 1600); tone(wedge ? 760 : 980, .045, 'square', .07 * dull, 320);
+  noise(.16, wedge ? .2 : .14, 500, 'lowpass', .03); // turf
+};
+// landing sound by surface
+sfx.land = (sf, v) => {
+  const k = clamp(v / 22, .15, 1);
+  if (sf === 'green') { tone(160, .07, 'sine', .14 * k, 90); noise(.05, .06 * k, 1400, 'lowpass'); }
+  else if (sf === 'rough') { noise(.18, .16 * k, 700, 'lowpass'); }
+  else if (sf === 'sand') { noise(.3, .2 * k, 850, 'lowpass'); }
+  else { tone(120, .09, 'sine', .2 * k, 65); noise(.08, .1 * k, 1100, 'lowpass'); } // fairway, fringe, tee
+};
+// rolling: a soft looped noise whose level and tone follow the ball's speed and the surface
+const rollSnd = {
+  src: null, g: null, f: null,
+  set(speed, sf) {
+    const a = ac(); if (!a || !S.sound) { if (this.g) this.g.gain.value = 0; return; }
+    if (!this.src) {
+      const len = a.sampleRate * 2, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0); let last = 0; for (let i = 0; i < len; i++) { last = last * .97 + (Math.random() * 2 - 1) * .03; d[i] = last * 6; }
+      const src = a.createBufferSource(); src.buffer = buf; src.loop = true; const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600;
+      const g = a.createGain(); g.gain.value = 0; src.connect(f); f.connect(g); g.connect(out()); src.start(); this.src = src; this.g = g; this.f = f;
+    }
+    const lvl = speed <= 0 ? 0 : clamp(speed / 14, 0, 1) * (sf === 'green' ? .5 : sf === 'rough' ? .35 : .28);
+    this.f.frequency.setTargetAtTime(sf === 'green' ? 900 : sf === 'rough' ? 1800 : 650, a.currentTime, .05);
+    this.g.gain.setTargetAtTime(lvl, a.currentTime, .06);
+  },
+};
+// ambience: wind that follows the wind speed, birdsong in fair weather, lapping water near ponds
+const ambSnd = {
+  src: null, g: null, f: null, wg: null, birdT: 2,
+  update(dt) {
+    const a = AC; if (!a || a.state !== 'running') return;
+    const on = S.sound && !S.menu && S.hole;
+    if (!this.src) {
+      const len = a.sampleRate * 3, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0); let l = 0; for (let i = 0; i < len; i++) { l = l * .995 + (Math.random() * 2 - 1) * .05; d[i] = l * 3; }
+      const src = a.createBufferSource(); src.buffer = buf; src.loop = true;
+      const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = .7; const g = a.createGain(); g.gain.value = 0;
+      const wf = a.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 1300; wf.Q.value = 2; const wg = a.createGain(); wg.gain.value = 0;
+      src.connect(f); f.connect(g); g.connect(out()); src.connect(wf); wf.connect(wg); wg.connect(out()); src.start(); Object.assign(this, { src, g, f, wg });
+    }
+    const mph = S.mph || 0, wet = LK && LK.wx ? LK.wx.rain || 0 : 0;
+    this.g.gain.setTargetAtTime(on ? clamp(.012 + mph * .0045, 0, .1) : 0, a.currentTime, .8);
+    this.f.frequency.setTargetAtTime(300 + mph * 22, a.currentTime, .8);
+    let wd = 1e9; if (S.hole) for (const w of S.hole.water) wd = Math.min(wd, Math.hypot(w.x - V.x, w.y - V.y) - w.r);
+    this.wg.gain.setTargetAtTime(on ? clamp(1 - wd / 45, 0, 1) * .05 : 0, a.currentTime, .6);
+    this.birdT -= dt;
+    if (on && this.birdT <= 0) {
+      this.birdT = 2.5 + Math.random() * 6;
+      const night = LK && LK.tm && (LK.tm.id === 'dusk'), calm = mph < 14 && !wet && !(LK && LK.wx && LK.wx.snow);
+      if (calm && !night) { const f0 = 2600 + Math.random() * 1800, n = 2 + (Math.random() * 4 | 0); for (let i = 0; i < n; i++) tone(f0 * (1 + (Math.random() - .5) * .2), .07 + Math.random() * .05, 'sine', .018, f0 * (1.25 + Math.random() * .3), i * (.09 + Math.random() * .05)); }
+    }
+  },
+};
 // ---------------- sims (caddie / preview) ----------------
 function treeHit(b, h) {
   if (b.z > 20) return null;
@@ -2323,7 +2387,7 @@ const G3 = { tried: false, on: false };
 function use3D() {
   if (!G3.tried) { G3.tried = true; try { G3.on = !window.__noGL && !!window.G3D && G3D.init($('cv3'), { mobile: matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) < 600 }); } catch (e) { G3.on = false; } }
   if (G3.on && S.quality === 0 && !G3.fellBack && G3D.perf().slow) { G3.fellBack = true; toast('Switched to Classic graphics so the game runs smoothly on this device. You can change it under Graphics.', 5000); }
-  if (G3.on) G3D.setQuality(S.quality); if (G3.on && !G3.labeled) { G3.labeled = true; gfxLabel(); }
+  if (G3.on) G3D.setQuality(S.quality); if (G3.on && !G3.labeled) { G3.labeled = true; gfxLabel(); gfxOpts(); }
   const on = G3.on && S.quality !== 2 && !(G3.fellBack && S.quality === 0); document.body.classList.toggle('g3', on); window.__g3on = on; return on;
 }
 function outfit3() { if (!G3.on) return; try { const w = SAVE.wear || {}, it = s => { const a = APPAREL_BY[w[s]]; return a && SAVE.owned[a.id] ? a : null; }, c = s => it(s) ? it(s).c : null, tone = SKIN_TONES[(SAVE.look || {}).skin ?? 1] || SKIN_TONES[1]; G3D.setOutfit({ hat: c('hat'), hatKind: it('hat') ? it('hat').kind || 'cap' : 'cap', polo: c('polo'), polo2: it('polo') ? it('polo').c2 : null, pat: it('polo') ? it('polo').pat || '' : '', pants: c('pants'), shoes: c('shoes'), glove: c('glove'), skin: tone[1], headTint: tone[2] }); } catch (e) { } }
@@ -2465,9 +2529,9 @@ function drawDecor(it, t) {
 
 // ---------------- settings ----------------
 const SET = store.get('sg2:set', {});
-S.flyOn = SET.flyOn ?? true; S.assist = SET.assist ?? 1; S.sound = SET.sound ?? true; S.quality = SET.quality ?? 0; S.mode = SET.mode || 'stroke'; S.course = SET.course ?? 0; S.nHoles = SET.nHoles || 9; S.cpu = SET.cpu ?? 1; if (SET.diff) Object.assign(DIFF, SET.diff); S.wxSel = SET.wxSel ?? 0; S.tmSel = SET.tmSel ?? 0;
+S.flyOn = SET.flyOn ?? true; S.vol = SET.vol ?? 1; S.sens = SET.sens ?? 1; S.grassMul = SET.grassMul ?? 1; S.resMul = SET.resMul ?? 1; S.assist = SET.assist ?? 1; S.sound = SET.sound ?? true; S.quality = SET.quality ?? 0; S.mode = SET.mode || 'stroke'; S.course = SET.course ?? 0; S.nHoles = SET.nHoles || 9; S.cpu = SET.cpu ?? 1; if (SET.diff) Object.assign(DIFF, SET.diff); S.wxSel = SET.wxSel ?? 0; S.tmSel = SET.tmSel ?? 0;
 let DIFFBK = null;
-const saveSet = () => store.set('sg2:set', { flyOn: S.flyOn, name: SET.name, pid: SET.pid, did: SET.did, assist: S.assist, sound: S.sound, quality: S.quality, mode: S.mode, course: S.course, nHoles: S.nHoles, cpu: S.cpu, wxSel: S.wxSel, tmSel: S.tmSel, diff: { ...(DIFFBK || DIFF) } });
+const saveSet = () => store.set('sg2:set', { flyOn: S.flyOn, vol: S.vol, sens: S.sens, grassMul: S.grassMul, resMul: S.resMul, name: SET.name, pid: SET.pid, did: SET.did, assist: S.assist, sound: S.sound, quality: S.quality, mode: S.mode, course: S.course, nHoles: S.nHoles, cpu: S.cpu, wxSel: S.wxSel, tmSel: S.tmSel, diff: { ...(DIFFBK || DIFF) } });
 
 const isRnd = m => m === 'stroke' || m === 'match' || m === 'tour';
 const MODES = [
@@ -2545,6 +2609,7 @@ function showShotData(b, total) {
 // segmented controls (menu + pause share them)
 // Graphics: button order -> saved value. Saved values 0 Auto, 1 Ultra, 2 Classic predate the presets and keep their meaning.
 const GFX_OPTS = [0, 3, 4, 5, 1, 2];
+function gfxOpts() { if (window.G3D && G3D.setOptions) G3D.setOptions({ grass: S.grassMul, res: S.resMul }); }
 function gfxLabel() { // "Auto · Medium" shows what Auto picked for this device right now
   const t = window.G3D && G3D.tier && G3D.tier(); if (!t) return;
   for (const el of document.querySelectorAll('.seg-gfx')) { const b = el.children[0]; if (b) b.textContent = 'Auto · ' + (S.quality === 0 ? t.active : t.name); }
@@ -2552,6 +2617,10 @@ function gfxLabel() { // "Auto · Medium" shows what Auto picked for this device
 const SEGS = [
   { cls: 'seg-assist', opts: ASSIST, get: () => S.assist, set: v => { S.assist = v; } },
   { cls: 'seg-gfx', opts: ['Auto', 'Low', 'Medium', 'High', 'Ultra', 'Classic'], get: () => GFX_OPTS.indexOf(S.quality), set: v => { S.quality = GFX_OPTS[v]; gsAuto = 1.5; resize(); gfxLabel(); } },
+  { cls: 'seg-vol', opts: ['25%', '50%', '75%', '100%'], get: () => [.25, .5, .75, 1].indexOf(S.vol), set: v => { S.vol = [.25, .5, .75, 1][v]; out(); } },
+  { cls: 'seg-sens', opts: ['Low', 'Normal', 'High'], get: () => [.6, 1, 1.6].indexOf(S.sens), set: v => { S.sens = [.6, 1, 1.6][v]; } },
+  { cls: 'seg-grass', opts: ['Off', 'Less', 'Normal', 'More'], get: () => [0, .5, 1, 1.4].indexOf(S.grassMul), set: v => { S.grassMul = [0, .5, 1, 1.4][v]; gfxOpts(); } },
+  { cls: 'seg-res', opts: ['Sharp', 'Balanced', 'Fast'], get: () => [1, .85, .7].indexOf(S.resMul), set: v => { S.resMul = [1, .85, .7][v]; gfxOpts(); } },
   { cls: 'seg-fly', opts: ['On', 'Off'], get: () => S.flyOn === false ? 1 : 0, set: v => { S.flyOn = v === 0; } },
   { cls: 'seg-sound', opts: ['On', 'Off'], get: () => S.sound ? 0 : 1, set: v => { S.sound = v === 0; } },
   { cls: 'seg-holes', opts: ['3', '6', '9', '18'], get: () => [3, 6, 9, 18].indexOf(S.nHoles), set: v => { S.nHoles = [3, 6, 9, 18][v]; } },
@@ -2741,7 +2810,7 @@ function doSwing(pw, e, tq, tempo = null, timingMiss = 0) {
   S.flash = { text: [b.strike.split(' ')[0].toUpperCase(), tempo ? tempo.toUpperCase() : null].filter(Boolean).join(' · '), t: 1.6, col: clean ? '#7ee081' : b.strike.startsWith('Mishit') ? '#ff8a6a' : '#ffd54a' };
   if (c.putter && lk === 'green') S.stats.putts++;
   if (usedShot) { S.flash.text = usedShot.n.toUpperCase(); S.flash.col = '#9fd0ff'; S.shot = 'std'; renderShots(); }
-  sfx.swing(); setTimeout(() => sfx.hit(pw), 90);
+  sfx.swing(); setTimeout(() => sfx.strike(c, pw, !String(b.strike || '').startsWith('Mishit')), 90);
   if (lk === 'sand') { puff(S.ball.x, S.ball.y, '#e8d49a', 14); sfx.sand(); } else if (!c.putter) puff(S.ball.x, S.ball.y, '#2d7a37', 6);
   if (clean && !c.putter) setTimeout(() => sfx.perfect(), 160);
 }
@@ -2769,7 +2838,7 @@ function stepBall(b, dt) {
       if (sf === 'water') { b.done = 'water'; return; }
       const vn = -b.vz; bounce(b, sf, h.hf && h.hf.flat ? null : hfGrad(h, b.x, b.y));
       if (S.particles.length < 120) puff(b.x, b.y, sf === 'sand' ? '#e8d49a' : sf === 'green' ? '#bff0a0' : '#4a9b45', sf === 'sand' ? 12 : 5);
-      sfx.bounce(vn); if (sf === 'sand') sfx.sand();
+      sfx.land(sf, vn);
     }
   } else {
     const sf = terrain(b.x, b.y);
@@ -2853,7 +2922,10 @@ function finalCard() {
     const key = bestKey(), prev = store.get(key, null); let rec = '';
     if (md === 'stroke') { if (prev === null || ts < prev) { store.set(key, ts); rec = prev === null ? '' : ' 🏅 New record!'; } }
     const rating = d <= -4 ? 'Tour pro! 🏆' : d <= -1 ? 'Under par — sensational!' : d === 0 ? 'Even par. Solid!' : d <= 5 ? 'Nice round!' : d <= 12 ? 'Decent — the hazards got you.' : 'Keep swinging, champ!';
-    const rows = hs.map((h, i) => `<tr><td>${i + 1}</td><td>${h.par}</td><td class="${S.scores[i] < h.par ? 'under' : S.scores[i] > h.par ? 'over' : ''}">${S.scores[i]}</td>${md === 'match' ? `<td>${S.match.cpu[i]}</td>` : ''}</tr>`).join('');
+    // 18-hole rounds get Out (front nine) and In (back nine) subtotals like a real scorecard
+    const sub = (lbl, a, b) => { const P = hs.slice(a, b).reduce((t, h) => t + h.par, 0), Y = S.scores.slice(a, b).reduce((t, v) => t + v, 0), C = md === 'match' ? S.match.cpu.slice(a, b).reduce((t, v) => t + v, 0) : 0;
+      return `<tr class="sub"><th>${lbl}</th><th>${P}</th><th>${Y}</th>${md === 'match' ? `<th>${C}</th>` : ''}</tr>`; };
+    const rows = hs.map((h, i) => `<tr><td>${i + 1}</td><td>${h.par}</td><td class="${S.scores[i] < h.par ? 'under' : S.scores[i] > h.par ? 'over' : ''}">${S.scores[i]}</td>${md === 'match' ? `<td>${S.match.cpu[i]}</td>` : ''}</tr>` + (hs.length === 18 && i === 8 ? sub('Out', 0, 9) : hs.length === 18 && i === 17 ? sub('In', 9, 18) : '')).join('');
     let head = rating + rec;
     if (md === 'tour') { const bd = tourBoard(hs.length), y = bd.find(r => r.you), p = y.pos; head = p === 1 ? (y.tie ? 'Tied for the title! 🏆' : 'TOURNAMENT CHAMPION! 🏆') : `Finished ${y.tie ? 'T' : ''}${p}`; const pz = p === 1 && !y.tie ? 600 : p <= 3 ? 300 : p <= 10 ? 120 : 0; if (pz) award(pz, p === 1 ? 'Champion prize' : 'Prize money', true); if (S.career && SAVE.car && !S.careerDone) { S.careerDone = 1; carHtml = carFinish(bd, y, S.scores.reduce((t, v, i) => t + (v < hs[i].par ? 1 : 0), 0), false); } else if (S.rtg && SAVE.rtg && !S.careerDone) { S.careerDone = 1; carHtml = rtgFinish(bd, y, S.scores.reduce((t, v, i) => t + (v < hs[i].par ? 1 : 0), 0), false); } const bk = store.get(key, null); if (bk === null || p < bk) store.set(key, p); }
     if (md === 'match') { const u = S.match.up; head = u > 0 ? `You beat the CPU, ${u} UP! 🏆` : u < 0 ? `CPU wins, ${-u} DOWN` : 'Match halved'; const w = store.get(key, 0); if (u > 0) store.set(key, w + 1); }
@@ -3106,6 +3178,7 @@ function frame(now) {
 }
 let wxT = 0;
 function update(dt) {
+  ambSnd.update(dt); { const fb = S.state === 'flight' && S.flying; rollSnd.set(fb && fb.roll && !fb.done ? Math.hypot(fb.vx, fb.vy) : 0, fb ? terrain(fb.x, fb.y) : 'fairway'); }
   wxT -= dt; if (wxT <= 0) { wxT = .5; if (LK && (AC || LK.wx.rain)) rainSnd.set(LK.wx.rain); }
   if (S.menu) { menuCam(); S.trailA = 0; return; }
   if (S.state === 'loading') return;
@@ -3142,7 +3215,7 @@ function render(dt) {
 // ---------------- input ----------------
 let dragging = false, lastX = 0, lastY = 0;
 cv.addEventListener('pointerdown', e => { if (S.menu || S.paused) return; if (CAM.mode === 'fly') { camEnd(); return; } ac(); dragging = true; lastX = e.clientX; lastY = e.clientY; cv.setPointerCapture(e.pointerId); if (S.view === 'map') aimFromPointer(e); });
-cv.addEventListener('pointermove', e => { if (dragging && CAM.mode === 'free') { CAM.free.yaw += (e.clientX - lastX) * .005; CAM.free.pitch = clamp(CAM.free.pitch + (e.clientY - lastY) * .004, -1, 1.35); lastX = e.clientX; lastY = e.clientY; return; } if (!dragging || S.state !== 'aim') return; if (S.view === 'map') aimFromPointer(e); else { S.aim += (e.clientX - lastX) * .09; lastX = e.clientX; } });
+cv.addEventListener('pointermove', e => { if (dragging && CAM.mode === 'free') { CAM.free.yaw += (e.clientX - lastX) * .005 * (S.sens || 1); CAM.free.pitch = clamp(CAM.free.pitch + (e.clientY - lastY) * .004 * (S.sens || 1), -1, 1.35); lastX = e.clientX; lastY = e.clientY; return; } if (!dragging || S.state !== 'aim') return; if (S.view === 'map') aimFromPointer(e); else { S.aim += (e.clientX - lastX) * .09 * (S.sens || 1); lastX = e.clientX; } });
 cv.addEventListener('pointerup', () => dragging = false);
 function aimFromPointer(e) {
   if (S.state !== 'aim') return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;

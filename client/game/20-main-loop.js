@@ -12,6 +12,7 @@ function frame(now) {
 }
 let wxT = 0;
 function update(dt) {
+  ambSnd.update(dt); { const fb = S.state === 'flight' && S.flying; rollSnd.set(fb && fb.roll && !fb.done ? Math.hypot(fb.vx, fb.vy) : 0, fb ? terrain(fb.x, fb.y) : 'fairway'); }
   wxT -= dt; if (wxT <= 0) { wxT = .5; if (LK && (AC || LK.wx.rain)) rainSnd.set(LK.wx.rain); }
   if (S.menu) { menuCam(); S.trailA = 0; return; }
   if (S.state === 'loading') return;
@@ -48,7 +49,7 @@ function render(dt) {
 // ---------------- input ----------------
 let dragging = false, lastX = 0, lastY = 0;
 cv.addEventListener('pointerdown', e => { if (S.menu || S.paused) return; if (CAM.mode === 'fly') { camEnd(); return; } ac(); dragging = true; lastX = e.clientX; lastY = e.clientY; cv.setPointerCapture(e.pointerId); if (S.view === 'map') aimFromPointer(e); });
-cv.addEventListener('pointermove', e => { if (dragging && CAM.mode === 'free') { CAM.free.yaw += (e.clientX - lastX) * .005; CAM.free.pitch = clamp(CAM.free.pitch + (e.clientY - lastY) * .004, -1, 1.35); lastX = e.clientX; lastY = e.clientY; return; } if (!dragging || S.state !== 'aim') return; if (S.view === 'map') aimFromPointer(e); else { S.aim += (e.clientX - lastX) * .09; lastX = e.clientX; } });
+cv.addEventListener('pointermove', e => { if (dragging && CAM.mode === 'free') { CAM.free.yaw += (e.clientX - lastX) * .005 * (S.sens || 1); CAM.free.pitch = clamp(CAM.free.pitch + (e.clientY - lastY) * .004 * (S.sens || 1), -1, 1.35); lastX = e.clientX; lastY = e.clientY; return; } if (!dragging || S.state !== 'aim') return; if (S.view === 'map') aimFromPointer(e); else { S.aim += (e.clientX - lastX) * .09 * (S.sens || 1); lastX = e.clientX; } });
 cv.addEventListener('pointerup', () => dragging = false);
 function aimFromPointer(e) {
   if (S.state !== 'aim') return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
