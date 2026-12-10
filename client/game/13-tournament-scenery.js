@@ -40,9 +40,9 @@ function drawDecor(it, t) {
 
 // ---------------- settings ----------------
 const SET = store.get('sg2:set', {});
-S.flyOn = SET.flyOn ?? true; S.vol = SET.vol ?? 1; S.sens = SET.sens ?? 1; S.grassMul = SET.grassMul ?? 1; S.resMul = SET.resMul ?? 1; S.assist = SET.assist ?? 1; S.sound = SET.sound ?? true; S.quality = SET.quality ?? 0; S.mode = SET.mode || 'stroke'; S.course = SET.course ?? 0; S.nHoles = SET.nHoles || 9; S.cpu = SET.cpu ?? 1; if (SET.diff) Object.assign(DIFF, SET.diff); S.wxSel = SET.wxSel ?? 0; S.tmSel = SET.tmSel ?? 0;
+S.flyOn = SET.flyOn ?? true; S.golferOn = SET.golferOn ?? true; S.vol = SET.vol ?? 1; S.sens = SET.sens ?? 1; S.grassMul = SET.grassMul ?? 1; S.resMul = SET.resMul ?? 1; S.assist = SET.assist ?? 1; S.sound = SET.sound ?? true; S.quality = SET.quality ?? 0; S.mode = SET.mode || 'stroke'; S.course = SET.course ?? 0; S.nHoles = SET.nHoles || 9; S.cpu = SET.cpu ?? 1; if (SET.diff) Object.assign(DIFF, SET.diff); S.wxSel = SET.wxSel ?? 0; S.tmSel = SET.tmSel ?? 0;
 let DIFFBK = null;
-const saveSet = () => store.set('sg2:set', { flyOn: S.flyOn, vol: S.vol, sens: S.sens, grassMul: S.grassMul, resMul: S.resMul, name: SET.name, pid: SET.pid, did: SET.did, assist: S.assist, sound: S.sound, quality: S.quality, mode: S.mode, course: S.course, nHoles: S.nHoles, cpu: S.cpu, wxSel: S.wxSel, tmSel: S.tmSel, diff: { ...(DIFFBK || DIFF) } });
+const saveSet = () => store.set('sg2:set', { flyOn: S.flyOn, golferOn: S.golferOn, vol: S.vol, sens: S.sens, grassMul: S.grassMul, resMul: S.resMul, name: SET.name, pid: SET.pid, did: SET.did, assist: S.assist, sound: S.sound, quality: S.quality, mode: S.mode, course: S.course, nHoles: S.nHoles, cpu: S.cpu, wxSel: S.wxSel, tmSel: S.tmSel, diff: { ...(DIFFBK || DIFF) } });
 
 const isRnd = m => m === 'stroke' || m === 'match' || m === 'tour';
 const MODES = [

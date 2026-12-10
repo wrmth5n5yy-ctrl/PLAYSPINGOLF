@@ -358,7 +358,12 @@ function use3D() {
   if (G3.on) G3D.setQuality(S.quality); if (G3.on && !G3.labeled) { G3.labeled = true; gfxLabel(); gfxOpts(); }
   const on = G3.on && S.quality !== 2 && !(G3.fellBack && S.quality === 0); document.body.classList.toggle('g3', on); window.__g3on = on; return on;
 }
-function outfit3() { if (!G3.on) return; try { const w = SAVE.wear || {}, it = s => { const a = APPAREL_BY[w[s]]; return a && SAVE.owned[a.id] ? a : null; }, c = s => it(s) ? it(s).c : null, tone = SKIN_TONES[(SAVE.look || {}).skin ?? 1] || SKIN_TONES[1]; G3D.setOutfit({ hat: c('hat'), hatKind: it('hat') ? it('hat').kind || 'cap' : 'cap', polo: c('polo'), polo2: it('polo') ? it('polo').c2 : null, pat: it('polo') ? it('polo').pat || '' : '', pants: c('pants'), shoes: c('shoes'), glove: c('glove'), skin: tone[1], headTint: tone[2] }); } catch (e) { } }
+function outfit3() { if (!G3.on) return; try { const w = SAVE.wear || {}, it = s => { const a = APPAREL_BY[w[s]]; return a && SAVE.owned[a.id] ? a : null; }, c = s => it(s) ? it(s).c : null, tone = SKIN_TONES[(SAVE.look || {}).skin ?? 1] || SKIN_TONES[1]; G3D.setOutfit({ hat: c('hat'), hatKind: it('hat') ? it('hat').kind || 'cap' : 'cap', polo: c('polo'), polo2: it('polo') ? it('polo').c2 : null, pat: it('polo') ? it('polo').pat || '' : '', pants: c('pants'), shorts: !!(it('pants') && it('pants').id === 'ap:pants3'), hat2: it('hat') ? it('hat').c2 : null, shoes: c('shoes'), glove: c('glove'), skin: tone[1], headTint: tone[2] }); } catch (e) { } }
+// the 3D golfer at the ball (engine/src/golfer.js poses it from the swing state and the last shot)
+function golfer3(st, c) {
+  if (S.golferOn === false || S.menu || !S.ball || !S.hole || !['aim', 'power', 'acc', 'flight', 'holeover', 'wait'].includes(st)) return null;
+  return { show: true, x: S.ball.x, y: S.ball.y, aim: S.aim * RAD, club: c.id, state: st, v: S.meter ? S.meter.v : 0, pw: S.meter ? S.meter.pw : 0, tap: S.swingMode === 'tap', swing: S.swingFx || null };
+}
 function drawLabels3() {
   const h = S.hole;
   if (h.targets) for (const t of h.targets) { const q = P3(t.x, t.y, 3.2); if (q[2] < 1) continue; const txt = String(t.d); ctx.font = '600 14px Fredoka,sans-serif'; ctx.textAlign = 'center'; const tw = ctx.measureText(txt).width + 12, ty = q[1] - 8; ctx.fillStyle = 'rgba(10,30,20,.78)'; ctx.beginPath(); ctx.roundRect(q[0] - tw / 2, ty - 14, tw, 22, 11); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(txt, q[0], ty + 2); }
@@ -372,7 +377,7 @@ function render3dG() {
   const st = S.state, b = S.flying, c = curClub(), bp = ballPos(), R = S.react && S.react.hole === S.hi ? S.react : null;
   G3D.frame({ W, H, DPR, F: Fx(), cy: CYv(), V, time: S.time, dt: Math.min(.05, S.dt3 || .016), wind: S.wind, ball: bp, focus: st === 'flight' ? bp : S.ball,
     pin: h.targets ? null : { x: h.px, y: h.py }, state: st, putter: !!c.putter, club: c.id, back: S.meter ? (st === 'acc' ? S.meter.pw : S.meter.v) : 0,
-    golfer: null });
+    golfer: golfer3(st, c) });
   if (R && st === 'power') S.react = null;
 }
 let last3 = 0;

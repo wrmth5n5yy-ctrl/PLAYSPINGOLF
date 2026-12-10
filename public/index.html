@@ -554,7 +554,7 @@ body.xmas .mwrap h1 span{color:#ff6b6b}
 <div id="loading"><div class="spinner"></div><div>Preparing the course…</div></div>
 <div id="pause"><div class="pcard"><h2>Paused</h2><div class="sm" id="pTitle"></div>
   <div class="orow"><label>Assist</label><div class="seg seg-assist"></div></div>
-  <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div><div class="orow"><label>Hole flyover</label><div class="seg seg-fly"></div></div><div class="orow"><label>Grass</label><div class="seg seg-grass"></div></div><div class="orow"><label>Resolution</label><div class="seg seg-res"></div></div><div class="orow"><label>Volume</label><div class="seg seg-vol"></div></div><div class="orow"><label>Aim sensitivity</label><div class="seg seg-sens"></div></div>
+  <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div><div class="orow"><label>Hole flyover</label><div class="seg seg-fly"></div></div><div class="orow"><label>Golfer</label><div class="seg seg-golfer"></div></div><div class="orow"><label>Grass</label><div class="seg seg-grass"></div></div><div class="orow"><label>Resolution</label><div class="seg seg-res"></div></div><div class="orow"><label>Volume</label><div class="seg seg-vol"></div></div><div class="orow"><label>Aim sensitivity</label><div class="seg seg-sens"></div></div>
   <div class="orow"><label>Sound</label><div class="seg seg-sound"></div></div>
   <details class="pdiff"><summary>Difficulty <span class="dmult"></span></summary><div class="diffbox"></div></details>
   <div class="pbtns"><button class="ib on big" id="pResume">Resume</button><button class="ib big" id="pShop">⛁ Pro Shop</button><button class="ib big" id="pPass">🎖 Pass</button><button class="ib big" id="pRestart">Restart</button><button class="ib big" id="pQuit">Main menu</button></div></div></div>
@@ -575,7 +575,7 @@ body.xmas .mwrap h1 span{color:#ff6b6b}
     <div class="orow" id="optHoles"><label>Holes</label><div class="seg seg-holes"></div></div>
     <div class="orow" id="optCpu"><label>CPU skill</label><div class="seg seg-cpu"></div></div>
     <div class="orow"><label>Assist</label><div class="seg seg-assist"></div></div>
-    <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div><div class="orow"><label>Hole flyover</label><div class="seg seg-fly"></div></div><div class="orow"><label>Grass</label><div class="seg seg-grass"></div></div><div class="orow"><label>Resolution</label><div class="seg seg-res"></div></div><div class="orow"><label>Volume</label><div class="seg seg-vol"></div></div><div class="orow"><label>Aim sensitivity</label><div class="seg seg-sens"></div></div>
+    <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div><div class="orow"><label>Hole flyover</label><div class="seg seg-fly"></div></div><div class="orow"><label>Golfer</label><div class="seg seg-golfer"></div></div><div class="orow"><label>Grass</label><div class="seg seg-grass"></div></div><div class="orow"><label>Resolution</label><div class="seg seg-res"></div></div><div class="orow"><label>Volume</label><div class="seg seg-vol"></div></div><div class="orow"><label>Aim sensitivity</label><div class="seg seg-sens"></div></div>
     <div class="orow"><label>Sound</label><div class="seg seg-sound"></div></div>
   </div>
   <h3>Conditions</h3>
@@ -612,7 +612,7 @@ body.xmas .mwrap h1 span{color:#ff6b6b}
   <div id="rtgBody"></div></div></div>
 <div id="dev"><div class="lcard"><button id="devClose" class="x">✕</button><h2>🛠 Owner tools</h2><div id="devBody"></div><div id="devMsg" class="sm"></div></div></div>
 <div id="overlay"><div id="ocard"></div></div>
-<script src="/engine.js?v=99ffe34471"></script>
+<script src="/engine.js?v=9443e4669f"></script>
 <script>
 // ---------- Physics (units: yards, seconds) ----------
 const PH = { G: 10.72, KD: 0.00437, CD: 0.25, CLK: 1.6, CLMAX: 0.27, RB: 0.0233, K: 0.10472 };
@@ -2507,7 +2507,12 @@ function use3D() {
   if (G3.on) G3D.setQuality(S.quality); if (G3.on && !G3.labeled) { G3.labeled = true; gfxLabel(); gfxOpts(); }
   const on = G3.on && S.quality !== 2 && !(G3.fellBack && S.quality === 0); document.body.classList.toggle('g3', on); window.__g3on = on; return on;
 }
-function outfit3() { if (!G3.on) return; try { const w = SAVE.wear || {}, it = s => { const a = APPAREL_BY[w[s]]; return a && SAVE.owned[a.id] ? a : null; }, c = s => it(s) ? it(s).c : null, tone = SKIN_TONES[(SAVE.look || {}).skin ?? 1] || SKIN_TONES[1]; G3D.setOutfit({ hat: c('hat'), hatKind: it('hat') ? it('hat').kind || 'cap' : 'cap', polo: c('polo'), polo2: it('polo') ? it('polo').c2 : null, pat: it('polo') ? it('polo').pat || '' : '', pants: c('pants'), shoes: c('shoes'), glove: c('glove'), skin: tone[1], headTint: tone[2] }); } catch (e) { } }
+function outfit3() { if (!G3.on) return; try { const w = SAVE.wear || {}, it = s => { const a = APPAREL_BY[w[s]]; return a && SAVE.owned[a.id] ? a : null; }, c = s => it(s) ? it(s).c : null, tone = SKIN_TONES[(SAVE.look || {}).skin ?? 1] || SKIN_TONES[1]; G3D.setOutfit({ hat: c('hat'), hatKind: it('hat') ? it('hat').kind || 'cap' : 'cap', polo: c('polo'), polo2: it('polo') ? it('polo').c2 : null, pat: it('polo') ? it('polo').pat || '' : '', pants: c('pants'), shorts: !!(it('pants') && it('pants').id === 'ap:pants3'), hat2: it('hat') ? it('hat').c2 : null, shoes: c('shoes'), glove: c('glove'), skin: tone[1], headTint: tone[2] }); } catch (e) { } }
+// the 3D golfer at the ball (engine/src/golfer.js poses it from the swing state and the last shot)
+function golfer3(st, c) {
+  if (S.golferOn === false || S.menu || !S.ball || !S.hole || !['aim', 'power', 'acc', 'flight', 'holeover', 'wait'].includes(st)) return null;
+  return { show: true, x: S.ball.x, y: S.ball.y, aim: S.aim * RAD, club: c.id, state: st, v: S.meter ? S.meter.v : 0, pw: S.meter ? S.meter.pw : 0, tap: S.swingMode === 'tap', swing: S.swingFx || null };
+}
 function drawLabels3() {
   const h = S.hole;
   if (h.targets) for (const t of h.targets) { const q = P3(t.x, t.y, 3.2); if (q[2] < 1) continue; const txt = String(t.d); ctx.font = '600 14px Fredoka,sans-serif'; ctx.textAlign = 'center'; const tw = ctx.measureText(txt).width + 12, ty = q[1] - 8; ctx.fillStyle = 'rgba(10,30,20,.78)'; ctx.beginPath(); ctx.roundRect(q[0] - tw / 2, ty - 14, tw, 22, 11); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(txt, q[0], ty + 2); }
@@ -2521,7 +2526,7 @@ function render3dG() {
   const st = S.state, b = S.flying, c = curClub(), bp = ballPos(), R = S.react && S.react.hole === S.hi ? S.react : null;
   G3D.frame({ W, H, DPR, F: Fx(), cy: CYv(), V, time: S.time, dt: Math.min(.05, S.dt3 || .016), wind: S.wind, ball: bp, focus: st === 'flight' ? bp : S.ball,
     pin: h.targets ? null : { x: h.px, y: h.py }, state: st, putter: !!c.putter, club: c.id, back: S.meter ? (st === 'acc' ? S.meter.pw : S.meter.v) : 0,
-    golfer: null });
+    golfer: golfer3(st, c) });
   if (R && st === 'power') S.react = null;
 }
 let last3 = 0;
@@ -2646,9 +2651,9 @@ function drawDecor(it, t) {
 
 // ---------------- settings ----------------
 const SET = store.get('sg2:set', {});
-S.flyOn = SET.flyOn ?? true; S.vol = SET.vol ?? 1; S.sens = SET.sens ?? 1; S.grassMul = SET.grassMul ?? 1; S.resMul = SET.resMul ?? 1; S.assist = SET.assist ?? 1; S.sound = SET.sound ?? true; S.quality = SET.quality ?? 0; S.mode = SET.mode || 'stroke'; S.course = SET.course ?? 0; S.nHoles = SET.nHoles || 9; S.cpu = SET.cpu ?? 1; if (SET.diff) Object.assign(DIFF, SET.diff); S.wxSel = SET.wxSel ?? 0; S.tmSel = SET.tmSel ?? 0;
+S.flyOn = SET.flyOn ?? true; S.golferOn = SET.golferOn ?? true; S.vol = SET.vol ?? 1; S.sens = SET.sens ?? 1; S.grassMul = SET.grassMul ?? 1; S.resMul = SET.resMul ?? 1; S.assist = SET.assist ?? 1; S.sound = SET.sound ?? true; S.quality = SET.quality ?? 0; S.mode = SET.mode || 'stroke'; S.course = SET.course ?? 0; S.nHoles = SET.nHoles || 9; S.cpu = SET.cpu ?? 1; if (SET.diff) Object.assign(DIFF, SET.diff); S.wxSel = SET.wxSel ?? 0; S.tmSel = SET.tmSel ?? 0;
 let DIFFBK = null;
-const saveSet = () => store.set('sg2:set', { flyOn: S.flyOn, vol: S.vol, sens: S.sens, grassMul: S.grassMul, resMul: S.resMul, name: SET.name, pid: SET.pid, did: SET.did, assist: S.assist, sound: S.sound, quality: S.quality, mode: S.mode, course: S.course, nHoles: S.nHoles, cpu: S.cpu, wxSel: S.wxSel, tmSel: S.tmSel, diff: { ...(DIFFBK || DIFF) } });
+const saveSet = () => store.set('sg2:set', { flyOn: S.flyOn, golferOn: S.golferOn, vol: S.vol, sens: S.sens, grassMul: S.grassMul, resMul: S.resMul, name: SET.name, pid: SET.pid, did: SET.did, assist: S.assist, sound: S.sound, quality: S.quality, mode: S.mode, course: S.course, nHoles: S.nHoles, cpu: S.cpu, wxSel: S.wxSel, tmSel: S.tmSel, diff: { ...(DIFFBK || DIFF) } });
 
 const isRnd = m => m === 'stroke' || m === 'match' || m === 'tour';
 const MODES = [
@@ -2753,6 +2758,7 @@ const SEGS = [
   { cls: 'seg-grass', opts: ['Off', 'Less', 'Normal', 'More'], get: () => [0, .5, 1, 1.4].indexOf(S.grassMul), set: v => { S.grassMul = [0, .5, 1, 1.4][v]; gfxOpts(); } },
   { cls: 'seg-res', opts: ['Sharp', 'Balanced', 'Fast'], get: () => [1, .85, .7].indexOf(S.resMul), set: v => { S.resMul = [1, .85, .7][v]; gfxOpts(); } },
   { cls: 'seg-fly', opts: ['On', 'Off'], get: () => S.flyOn === false ? 1 : 0, set: v => { S.flyOn = v === 0; } },
+  { cls: 'seg-golfer', opts: ['Show', 'Hide'], get: () => S.golferOn === false ? 1 : 0, set: v => { S.golferOn = v === 0; } },
   { cls: 'seg-sound', opts: ['On', 'Off'], get: () => S.sound ? 0 : 1, set: v => { S.sound = v === 0; } },
   { cls: 'seg-holes', opts: ['3', '6', '9', '18'], get: () => [3, 6, 9, 18].indexOf(S.nHoles), set: v => { S.nHoles = [3, 6, 9, 18][v]; } },
   { cls: 'seg-cpu', opts: ['Easy', 'Medium', 'Hard'], get: () => S.cpu, set: v => { S.cpu = v; } },
@@ -2941,6 +2947,7 @@ function doSwing(pw, e, tq, tempo = null, timingMiss = 0, imp = null) {
   b.strike = clean ? 'Pure' : (ee < .15 && tqe > .65 && offA < .55) ? 'Solid' : (ee < .3 && tqe > .4 && offA < .85) ? 'Okay' : 'Mishit';
   if (b.imp && !c.putter && !clean) { const oh = b.imp.offH, ov = b.imp.offV; if (Math.abs(ov) > .45 && ov < 0) b.where = 'Thin'; else if (Math.abs(oh) > .35) b.where = oh > 0 ? 'Toe' : 'Heel'; }
   if (lk === 'rough' && !c.putter) b.strike += ' (rough)';
+  S.swingFx = { id: (S.swingFx ? S.swingFx.id : 0) + 1, pw, face: b.imp ? b.imp.face : 0, path: b.imp ? b.imp.path : 0, qual: { Pure: 1, Solid: .75, Okay: .45 }[String(b.strike).split(' ')[0]] ?? .15, tempo: tempo === 'Quick' ? 1.25 : tempo === 'Slow' ? .8 : 1 };
   if (b.imp) { S.lastImp = Object.assign({ putt: !!c.putter }, b.imp); if (S.mode === 'range') { (S.impHist = S.impHist || []).push(S.lastImp); if (S.impHist.length > 12) S.impHist.shift(); } }
   S.strokes++; S.shots++; S.last = { x: S.ball.x, y: S.ball.y }; S.flying = b; S.state = 'flight'; S.acc = 0; S.lastTrail = null; padActive = false;
   S.flash = { text: [b.strike.split(' ')[0].toUpperCase(), tempo ? tempo.toUpperCase() : null].filter(Boolean).join(' · '), t: 1.6, col: clean ? '#7ee081' : b.strike.startsWith('Mishit') ? '#ff8a6a' : '#ffd54a' };
