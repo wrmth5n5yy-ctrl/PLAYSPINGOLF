@@ -53,8 +53,13 @@ def build_hole(n, info):
     level = '/Game/Maps/Hole%d' % n
     if EAL.does_asset_exist(level): EAL.delete_asset(level)
     unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
+    # replace this hole's previously imported models (e.g. after the trees were remodelled)
+    if EAL.does_directory_exist('/Game/Holes/Hole%d' % n): EAL.delete_directory('/Game/Holes/Hole%d' % n)
     add_environment()
-    import_scene(os.path.join(IMPORT, 'PSG_Hole%d.glb' % n), '/Game/Holes/Hole%d' % n)
+    # newest models first: Import/Pines holds the holes rebuilt with pine trees
+    glb = os.path.join(IMPORT, 'Pines', 'PSG_Hole%d.glb' % n)
+    if not os.path.exists(glb): glb = os.path.join(IMPORT, 'PSG_Hole%d.glb' % n)
+    import_scene(glb, '/Game/Holes/Hole%d' % n)
     # Blender metres -> Unreal centimetres; Unreal's Y axis is Blender's Y mirrored
     tee, pin = info['tee'], info['pin']
     to_ue = lambda p: (p[0] * 100.0, -p[1] * 100.0, p[2] * 100.0)

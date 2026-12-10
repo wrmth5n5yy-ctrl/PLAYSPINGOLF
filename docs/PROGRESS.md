@@ -157,8 +157,10 @@ clubhouse at dusk. Plan, in order:
    Also `build_course.fix_materials()` marks course materials for Nanite (SM6 is on; without the flag the default
    material shows in game). Run: `py import importlib, build_course, look_dev; build_course.fix_materials(); look_dev.apply_all()`
 2. Pines: DONE in Blender (`unreal/blender/pines.py`, 3 variants ~4.6k tris, wired into `build_holes.py`: 70% pine /
-   30% broadleaf). 18 holes rebuilt in the cloud (dump step 2) but NOT yet copied into `unreal/PlaySpinGolf/Import` or
-   re-imported in Unreal (rebuild: dump_course.mjs ... 18 2, then build_holes.py, copy GLBs, run build_course.build_all()).
+   30% broadleaf). 18 holes rebuilt in `Import/Pines/` (copied to the owner's PC Dec 10 11:16); `build_course.py` prefers
+   `Import/Pines` and clears `/Game/Holes/HoleN` before importing. NOT yet re-imported in Unreal: run
+   `py import importlib, build_course, look_dev; importlib.reload(build_course); build_course.build_all(); look_dev.apply_all()`
+   (build_all ends with fix_materials). The C++ build with wind/clubs/deep rough IS on the PC (DLL 10:34).
 3. Grass: Nanite/instanced blade clumps per surface (fairway short + stripes, rough long, green very short), wind sway.
 4. Bunkers: rake-pattern height + normal textures, lips; sand material with sparkle/roughness variation.
 5. Terrain material: per-surface PBR (fairway/rough/fringe/green) instead of the painted ground texture; mowing stripes.
