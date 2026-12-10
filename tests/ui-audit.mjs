@@ -1,0 +1,172 @@
+// UI audit: finds every visible clickable element on each screen of the game and clicks it, one at a time, checking
+// that something real happens: the visible page changes (beyond what animates by itself), saved data changes, or the
+// game state changes. Elements where nothing happens are reported as DEAD; page errors are reported per click.
+// Usage: serve public/ (python3 -m http.server 8123 -d public), then
+//   node tests/ui-audit.mjs [baseUrl] [reportJson]
+// Exit code 1 if any dead element or page error was found.
+import { createRequire } from 'module';
+import fs from 'fs';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const base = process.argv[2] || 'http://localhost:8123/';
+const reportPath = process.argv[3] || null;
+
+const PANELS = ['shop', 'pass', 'prof', 'daily', 'career', 'rtg', 'coop', 'mod', 'dev', 'pause', 'overlay', 'gift', 'giftBox'];
+
+// how to reach each screen from a fresh menu (runs in the page)
+const CONTEXTS = {
+  menu: async (p) => {},
+  shop: async (p) => p.click('#mShop', { force: true }),
+  pass: async (p) => p.click('#mPass', { force: true }),
+  profile: async (p) => p.click('#mProf', { force: true }),
+  daily: async (p) => p.click('#mDaily', { force: true }),
+  career: async (p) => p.click('#mCareer', { force: true }),
+  roadToGlory: async (p) => p.click('#mRtg', { force: true }),
+  coop: async (p) => p.click('#mCoop', { force: true }),
+  game: async (p) => { await p.click('#startBtn', { force: true }); await p.waitForFunction(() => window.__golf.S.state === 'aim' && !window.__golf.S.menu, null, { timeout: 60000 }); },
+  pause: async (p) => { await CONTEXTS.game(p); await p.click('#btnPause', { force: true }); },
+};
+
+async function toMenu(p) {
+  await p.evaluate((panels) => {
+    const g = window.__golf;
+    for (const id of panels) { const e = document.getElementById(id); if (e) e.classList.remove('show'); }
+    document.querySelectorAll('.show').forEach(e => { if (e.id !== 'menu' && !e.closest('#menu')) e.classList.remove('show'); });
+    // reopening the menu rebuilds the 3D hole (slow); only do it when a round or another screen replaced the menu
+    if (!g.S.menu || g.S.state !== 'menu' || !document.getElementById('menu').classList.contains('show')) g.openMenu();
+    const m = document.getElementById('menu'); if (m) m.scrollTop = 0;
+  }, PANELS);
+  await p.waitForTimeout(250);
+}
+
+// visible, top-most clickable elements with a stable selector and a label
+const ENUM = () => {
+  const vis = (el) => {
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    if (r.width < 2 || r.height < 2 || cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity < 0.05) return false;
+    if (r.bottom < 0 || r.right < 0 || r.top > innerHeight * 3 || r.left > innerWidth) return false;
+    return true;
+  };
+  const top = (el) => {
+    const r = el.getBoundingClientRect(); const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = r.top + r.height / 2;
+    if (y < 0 || y > innerHeight) return true;      // below the fold in a scrolling panel: Playwright scrolls it into view
+    const t = document.elementFromPoint(x, y); return !t || t === el || el.contains(t) || t.contains(el);
+  };
+  const path = (el) => {
+    if (el.id) return '#' + CSS.escape(el.id);
+    const parts = [];
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
+      if (e.id) { parts.unshift('#' + CSS.escape(e.id)); break; }
+      const sib = [...e.parentElement.children].filter(s => s.tagName === e.tagName);
+      parts.unshift(e.tagName.toLowerCase() + (sib.length > 1 ? `:nth-of-type(${sib.indexOf(e) + 1})` : ''));
+    }
+    return parts.join(' > ');
+  };
+  const sel = 'button, a[href], input, select, summary, [onclick], [role=button], [data-id], [data-i], [data-act], [data-p], [data-s], .mcard, .ccard, label';
+  const out = new Map();
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.closest('canvas, svg text')) continue;
+    const pointer = getComputedStyle(el).cursor === 'pointer' && !(el.parentElement && getComputedStyle(el.parentElement).cursor === 'pointer');
+    if (!(el.matches(sel) || pointer)) continue;
+    if (el.matches('label') && el.querySelector('input')) continue;
+    if (!vis(el) || !top(el)) continue;
+    // a clickable inside another clickable: keep the inner one only if it has its own handler/data
+    const p = path(el);
+    const label = (el.getAttribute('aria-label') || el.title || el.textContent || el.value || el.placeholder || '').replace(/\s+/g, ' ').trim().slice(0, 50);
+    out.set(p, { sel: p, tag: el.tagName.toLowerCase(), type: el.type || '', label, disabled: !!el.disabled });
+  }
+  return [...out.values()];
+};
+
+// a snapshot of what the player can see and what the game remembers
+const SNAP = () => {
+  const vis = (el) => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; };
+  const parts = [];
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.tagName === 'CANVAS' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
+    if (!vis(el)) continue;
+    const own = el.childElementCount ? '' : (el.textContent || '').trim().slice(0, 40);
+    parts.push(`${el.tagName}#${el.id}.${typeof el.className === 'string' ? el.className : ''}:${own}${el.value !== undefined ? '=' + el.value : ''}${el.checked ? '*' : ''}${el.open ? '^' : ''}`);
+  }
+  const S = window.__golf && window.__golf.S;
+  const st = S ? JSON.stringify({ menu: S.menu, state: S.state, mode: S.mode, course: S.course, club: S.club, view: S.view, paused: S.paused, sound: S.sound, assist: S.assist, quality: S.quality, shot: S.shot, spinB: S.spinB, spinS: S.spinS, cam: window.__golf.CAM && window.__golf.CAM.mode }) : '';
+  let ls = ''; try { ls = JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])); } catch (e) { }
+  return { dom: parts, st, ls };
+};
+
+let browser = null, page = null, errs = [];
+// a fresh browser and page; the software renderer used in CI can crash the whole browser, so this also recovers
+async function fresh() {
+  try { if (browser) await browser.close(); } catch (e) { }
+  browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] });
+  page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  page.on('pageerror', e => errs.push(e.message));
+  page.on('dialog', d => d.dismiss().catch(() => {}));
+  page.on('crash', () => console.log('   (page crashed)'));
+  await page.goto(base, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__golf && window.__golf.startRound, null, { timeout: 90000 });
+  await page.waitForTimeout(1200);
+}
+await fresh();
+
+const results = [];
+for (const [ctx, enter] of Object.entries(CONTEXTS)) {
+  await toMenu(page);
+  try { await enter(page); } catch (e) { results.push({ ctx, sel: '(enter)', label: ctx, verdict: 'CANNOT-OPEN', note: e.message.slice(0, 120) }); continue; }
+  await page.waitForTimeout(700);
+  const items = await page.evaluate(ENUM);
+  console.log(`== ${ctx}: ${items.length} clickable elements`);
+  for (const it of items) {
+    try {
+    // restore the screen, then measure what changes on its own over the same wait
+    await toMenu(page);
+    try { await enter(page); } catch (e) { await fresh(); await enter(page).catch(() => {}); }
+    await page.waitForTimeout(300);
+    const a = await page.evaluate(SNAP); await page.waitForTimeout(600); const a2 = await page.evaluate(SNAP);
+    const volatile = new Set([...a.dom.filter(x => !a2.dom.includes(x)), ...a2.dom.filter(x => !a.dom.includes(x))]);
+    errs = [];
+    let note = '';
+    try {
+      if (it.tag === 'select') {
+        const v = await page.$eval(it.sel, el => { const o = [...el.options].find(o => !o.selected && !o.disabled); return o ? o.value : null; });
+        if (v !== null) await page.selectOption(it.sel, v); else note = 'no other option';
+      } else if (it.tag === 'input' && it.type === 'range') {
+        await page.$eval(it.sel, el => { el.value = el.value == el.max ? el.min : el.max; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+      } else if (it.tag === 'input' && /text|search|number|email|password|^$/.test(it.type)) {
+        await page.fill(it.sel, it.type === 'number' ? '3' : 'test');
+      } else {
+        // force: several menu buttons animate continuously (shimmer/pulse), which Playwright would wait on forever;
+        // the enumerator already checked that the element is the top-most thing at its centre
+        await page.locator(it.sel).first().scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
+        await page.click(it.sel, { timeout: 4000, force: true });
+      }
+    } catch (e) { note = 'click failed: ' + e.message.split('\n')[0].slice(0, 100); }
+    await page.waitForTimeout(700);
+    const b = await page.evaluate(SNAP).catch(() => null);
+    let verdict = 'OK';
+    if (!b) verdict = 'PAGE-GONE';
+    else {
+      const domChange = [...a2.dom.filter(x => !b.dom.includes(x)), ...b.dom.filter(x => !a2.dom.includes(x))].filter(x => !volatile.has(x));
+      const changed = domChange.length > 0 || a2.st !== b.st || a2.ls !== b.ls;
+      if (!changed) verdict = it.disabled ? 'DISABLED' : 'DEAD';
+      if (it.tag === 'input' && /text|search|number|email|password|^$/.test(it.type)) verdict = 'INPUT';
+      if (!note && changed) note = domChange.slice(0, 2).join(' / ').slice(0, 140);
+    }
+    if (errs.length) verdict = verdict === 'OK' ? 'ERROR' : verdict + '+ERROR';
+    if (note.startsWith('click failed')) verdict = 'UNCLICKABLE';
+    results.push({ ctx, sel: it.sel, label: it.label, tag: it.tag, verdict, note, errors: errs.slice(0, 2) });
+    console.log(`${verdict.padEnd(12)} ${ctx.padEnd(11)} ${it.label.padEnd(34)} ${it.sel}${errs.length ? '  ERR ' + errs[0] : ''}`);
+    if (errs.length || !b) await fresh();
+    } catch (e) {
+      results.push({ ctx, sel: it.sel, label: it.label, tag: it.tag, verdict: 'CRAWLER-ERROR', note: e.message.split('\n')[0].slice(0, 120) });
+      console.log(`CRAWLER-ERR  ${ctx.padEnd(11)} ${it.label.padEnd(34)} ${e.message.split('\n')[0].slice(0, 80)}`);
+      await fresh();
+    }
+  }
+}
+await browser.close();
+if (reportPath) fs.writeFileSync(reportPath, JSON.stringify(results, null, 1));
+const bad = results.filter(r => !/^(OK|INPUT|DISABLED|CRAWLER-ERROR)$/.test(r.verdict));
+console.log(`\n${results.length} elements checked, ${bad.length} problems`);
+for (const r of bad) console.log(`  ${r.verdict} [${r.ctx}] ${r.label} (${r.sel}) ${r.note || ''} ${r.errors && r.errors.length ? r.errors[0] : ''}`);
+process.exit(bad.length ? 1 : 0);

@@ -59,7 +59,7 @@ function aimFromPointer(e) {
 window.addEventListener('keydown', e => {
   const k = e.key, fine = e.shiftKey ? .25 : 1;
   if (shopOpen) { if (k === 'Escape') closeShop(); return; }
-  if (S.menu) { if (k === 'Enter') { e.preventDefault(); $('startBtn').click(); } return; }
+  if (S.menu) { if (k === 'Enter' && document.body.classList.contains('fe-setup') && !(e.target && e.target.closest && e.target.closest('button,input,select'))) { e.preventDefault(); $('startBtn').click(); } return; }
   if (!S.paused && camKey(e, true)) return;
   if (k === 'Escape') { if (S.paused) closePause(); else if (S.state === 'power' || S.state === 'acc') cancelSwing(); else openPause(); return; }
   if (S.paused) return;

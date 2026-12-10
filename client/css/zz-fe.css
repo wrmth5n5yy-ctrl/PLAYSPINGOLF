@@ -1,0 +1,138 @@
+/* ---------- front end: boot, title, hub (15b-frontend.js) ---------- */
+#fe{position:fixed;inset:0;z-index:22;pointer-events:none;font-family:Fredoka,system-ui,sans-serif;color:var(--ink)}
+body:not(.fe-on) #fe>*:not(.fe-modal){display:none}
+body.fe-on #menu{display:none!important}
+body.fe-on #loading{z-index:23}
+#feFade{position:absolute;inset:0;background:#03100a;opacity:0;transition:opacity .25s linear}
+body.fe-boot #feFade{opacity:1!important;transition:none}
+
+/* letterbox bars: full on the title, thin in the hub */
+#feBars i{position:absolute;left:0;right:0;height:0;background:#000;transition:height .9s cubic-bezier(.6,0,.2,1)}
+#feBars i:first-child{top:0}#feBars i:last-child{bottom:0}
+body.fe-title #feBars i{height:9vh}
+body.fe-hub #feBars i{height:0}
+
+#feBoot,#feTitle,#feHub{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s linear .6s}
+body.fe-boot #feBoot,body.fe-title #feTitle,body.fe-hub #feHub{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .6s ease}
+
+/* ---- logo ---- */
+.fe-logo{display:flex;align-items:center;gap:clamp(14px,2vw,26px)}
+.fe-mark{width:clamp(84px,11vw,148px);height:auto;filter:drop-shadow(0 10px 26px rgba(0,0,0,.45))}
+.fe-word{display:flex;flex-direction:column;line-height:.86;letter-spacing:.01em}
+.fe-word b{font-weight:700;font-size:clamp(46px,7.4vw,112px);color:#fff;text-shadow:0 4px 0 #0b3a22,0 14px 34px rgba(0,0,0,.5)}
+.fe-word em{font-style:normal;font-weight:600;font-size:clamp(24px,3.6vw,54px);color:var(--acc);letter-spacing:.42em;margin-left:.12em;text-shadow:0 3px 0 #5a3d06,0 10px 24px rgba(0,0,0,.45)}
+
+/* ---- boot: the mark assembles itself ---- */
+#feBoot{display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+.fe-studio{position:absolute;font-size:clamp(16px,1.6vw,22px);font-weight:500;color:var(--dim);letter-spacing:.06em;animation:feStudio 1.9s ease both}
+.fe-studio span{color:#7fa58a;font-weight:400}
+@keyframes feStudio{0%{opacity:0;transform:translateY(6px)}25%,70%{opacity:1;transform:none}100%{opacity:0}}
+.fe-logo-boot{opacity:0;animation:feIn .01s linear 1.9s forwards}
+.fe-logo-boot .fe-tile{transform-origin:256px 256px;animation:fePop .6s cubic-bezier(.3,1.5,.5,1) 1.9s both}
+.fe-logo-boot .fe-swirl{stroke-dasharray:560;stroke-dashoffset:560;animation:feDraw .75s cubic-bezier(.6,0,.3,1) 2.25s forwards}
+.fe-logo-boot .fe-swirl2{stroke-dasharray:300;stroke-dashoffset:300;animation:feDraw .5s ease-out 2.75s forwards}
+.fe-logo-boot .fe-arrow{opacity:0;animation:feIn .2s ease 2.9s forwards}
+.fe-logo-boot .fe-ball{animation:feDrop .7s cubic-bezier(.3,0,.4,1) 2.4s both}
+.fe-logo-boot .fe-flag{transform-origin:256px 154px;animation:feRise .45s cubic-bezier(.3,1.6,.5,1) 3.05s both}
+.fe-logo-boot .fe-word b{animation:feSlide .55s cubic-bezier(.2,.8,.2,1) 3.1s both}
+.fe-logo-boot .fe-word em{animation:feSlide .55s cubic-bezier(.2,.8,.2,1) 3.3s both}
+.fe-skip{position:absolute;bottom:6vh;font-size:14px;color:#7fa58a;opacity:0;animation:feIn .5s ease 1s forwards}
+/* returning players get a shorter boot */
+body.fe-short .fe-studio{animation-duration:.9s}
+body.fe-short .fe-logo-boot,body.fe-short .fe-logo-boot *{animation-delay:0s!important;animation-duration:.45s!important}
+@keyframes feIn{to{opacity:1}}
+@keyframes fePop{from{transform:scale(.2);opacity:0}}
+@keyframes feDraw{to{stroke-dashoffset:0}}
+@keyframes feDrop{0%{transform:translateY(-340px)}70%{transform:translateY(0)}82%{transform:translateY(-26px)}100%{transform:none}}
+@keyframes feRise{from{transform:scaleY(0)}}
+@keyframes feSlide{from{opacity:0;transform:translateX(-24px)}}
+
+/* ---- title ---- */
+#feTitle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;cursor:pointer;
+  background:radial-gradient(ellipse 70% 55% at 50% 46%,rgba(3,16,10,.42),rgba(3,16,10,0) 70%)}
+#feTitle .fe-logo{transform:translateY(-4vh)}
+body.fe-title #feTitle .fe-logo{animation:feFloat 9s ease-in-out infinite}
+@keyframes feFloat{0%,100%{transform:translateY(-4vh)}50%{transform:translateY(calc(-4vh - 6px))}}
+.fe-tag{font-size:clamp(16px,1.5vw,21px);font-weight:500;color:#e5f3e4;text-shadow:0 2px 10px rgba(0,0,0,.6);transform:translateY(-3vh)}
+.fe-press{margin-top:3vh;font:600 clamp(17px,1.5vw,21px) Fredoka,sans-serif;color:#10240f;background:var(--acc);border:0;border-radius:999px;padding:.7em 1.7em;cursor:pointer;
+  box-shadow:0 0 0 0 rgba(255,213,74,.55),0 8px 24px rgba(0,0,0,.35);animation:fePulse 2.4s ease-out infinite}
+.fe-press:hover,.fe-press:focus-visible{background:#ffe27a;outline:none}
+@keyframes fePulse{0%{box-shadow:0 0 0 0 rgba(255,213,74,.5),0 8px 24px rgba(0,0,0,.35)}70%,100%{box-shadow:0 0 0 18px rgba(255,213,74,0),0 8px 24px rgba(0,0,0,.35)}}
+.fe-cap{position:absolute;left:4vw;bottom:calc(9vh + 22px);display:flex;flex-direction:column;gap:2px;max-width:42ch;border-left:3px solid var(--acc);padding-left:14px}
+.fe-cap b{font-size:20px;font-weight:600}.fe-cap span{font-size:14px;color:var(--dim)}
+.fe-ver{position:absolute;right:4vw;bottom:calc(9vh + 22px);font-size:13px;color:#93b69a}
+
+/* ---- hub ---- */
+#feHub{display:grid;grid-template-columns:minmax(300px,380px) 1fr minmax(280px,360px);grid-template-rows:auto 1fr auto;
+  padding:clamp(18px,3.2vh,36px) clamp(20px,3.4vw,56px);gap:14px 28px;
+  background:linear-gradient(90deg,rgba(3,16,10,.86),rgba(3,16,10,.5) 30%,rgba(3,16,10,0) 52%,rgba(3,16,10,0) 64%,rgba(3,16,10,.55))}
+.fe-hublogo{grid-column:1;grid-row:1}
+.fe-hublogo .fe-mark{width:56px}
+.fe-hublogo .fe-word b{font-size:38px;text-shadow:0 3px 0 #0b3a22}
+.fe-hublogo .fe-word em{font-size:18px;text-shadow:none}
+#feNav{grid-column:1;grid-row:2;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:0}
+.fe-item{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;align-self:flex-start;padding-right:14px;padding-top:7px;padding-bottom:7px;padding-left:22px;cursor:pointer;
+  opacity:0;transform:translateX(-14px)}
+body.fe-hub .fe-item{animation:feItem .42s cubic-bezier(.2,.8,.2,1) calc(.08s + var(--i) * .045s) forwards}
+@keyframes feItem{to{opacity:1;transform:none}}
+.fe-item b{font-size:clamp(22px,2.6vh,30px);font-weight:600;color:#d4e8d4;transition:color .15s,transform .2s;transform-origin:left center}
+.fe-item span{font-size:13.5px;color:#8fb196;max-height:0;overflow:hidden;opacity:0;transition:max-height .25s,opacity .2s}
+.fe-item::before{content:'';position:absolute;left:0;top:50%;width:5px;height:0;border-radius:3px;background:var(--acc);transform:translateY(-50%);transition:height .2s cubic-bezier(.2,.8,.2,1)}
+.fe-item.on b{color:#fff;transform:scale(1.06)}
+.fe-item.on span{max-height:20px;opacity:1}
+.fe-item.on::before{height:70%}
+.fe-item:focus-visible{outline:2px solid rgba(255,213,74,.6);outline-offset:2px;border-radius:6px}
+#feClub{grid-column:1/3;grid-row:3;display:flex;flex-wrap:wrap;gap:8px}
+.fe-club{font:500 14.5px Fredoka,sans-serif;color:#d4e8d4;background:rgba(6,30,18,.62);border:1px solid rgba(160,220,170,.18);border-radius:10px;padding:9px 15px;cursor:pointer;backdrop-filter:blur(6px);transition:background .15s,border-color .15s,color .15s}
+.fe-club:hover,.fe-club.on{background:rgba(18,64,38,.85);border-color:rgba(255,213,74,.6);color:#fff}
+.fe-club:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#fePrev{grid-column:3;grid-row:2;align-self:center;background:rgba(5,24,15,.74);border:1px solid rgba(160,220,170,.16);border-radius:18px;padding:22px 22px 20px;backdrop-filter:blur(10px);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#fePrev.swap{animation:fePrev .28s ease-out}
+@keyframes fePrev{from{opacity:.35;transform:translateY(6px)}}
+.fe-pk{font-size:13px;font-weight:500;color:var(--acc)}
+#fePrev h2{margin:2px 0 8px;font-size:28px;font-weight:600;line-height:1.1}
+#fePrev p{margin:0 0 10px;font-size:15px;line-height:1.45;color:#cfe4cf}
+#fePrev ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+#fePrev li{font-size:13.5px;color:#a9cbae;padding-left:14px;position:relative}
+#fePrev li::before{content:'';position:absolute;left:0;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--g)}
+.fe-course{display:flex;align-items:center;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(160,220,170,.15)}
+.fe-course>div{flex:1;display:flex;flex-direction:column;min-width:0}
+.fe-course b{font-size:17px;font-weight:600}.fe-course span{font-size:12.5px;color:#93b69a;line-height:1.35}
+.fe-course button{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid rgba(160,220,170,.25);background:rgba(255,255,255,.06);color:#fff;font:600 22px/1 Fredoka,sans-serif;cursor:pointer;transition:background .15s}
+.fe-course button:hover{background:rgba(255,213,74,.25)}
+#feChip{grid-column:3;grid-row:1;justify-self:end;align-self:start;white-space:nowrap;display:flex;align-items:center;gap:10px;font-size:14px;color:#cfe4cf;background:rgba(5,24,15,.7);border-radius:999px;padding:8px 16px;backdrop-filter:blur(6px)}
+#feChip b{color:var(--acc);font-weight:600}
+#feChip i{width:1px;height:14px;background:rgba(255,255,255,.2)}
+#feChip button{font:600 13px Fredoka,sans-serif;color:#10240f;background:var(--g);border:0;border-radius:999px;padding:5px 12px;cursor:pointer}
+
+/* ---- modals ---- */
+.fe-modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,10,5,.6);backdrop-filter:blur(5px);pointer-events:auto;z-index:2}
+.fe-modal.show{display:flex;animation:feIn .2s ease both;opacity:0}
+.fe-mcard{position:relative;width:min(560px,92vw);max-height:88vh;overflow:auto;background:var(--panel);border:1px solid rgba(160,220,170,.2);border-radius:20px;padding:24px 26px;box-shadow:0 30px 80px rgba(0,0,0,.5);animation:feCard .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes feCard{from{transform:translateY(14px) scale(.98)}}
+.fe-mcard h2{margin:0;font-size:26px;font-weight:600}
+.fe-msub{margin:4px 0 16px;font-size:14px;color:var(--dim)}
+.fe-x{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#fff;font-size:15px;cursor:pointer}
+.fe-x:hover{background:rgba(255,255,255,.18)}
+.fe-done{margin-top:18px;width:100%;font:600 17px Fredoka,sans-serif;color:#10240f;background:var(--acc);border:0;border-radius:12px;padding:11px;cursor:pointer}
+.fe-chals{display:flex;flex-direction:column;gap:10px}
+.fe-chals button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(160,220,170,.16);cursor:pointer;transition:background .15s,border-color .15s}
+.fe-chals button:hover,.fe-chals button:focus-visible{background:rgba(255,213,74,.1);border-color:rgba(255,213,74,.55)}
+.fe-chals b{font-size:18px;font-weight:600}.fe-chals span{font-size:13.5px;color:var(--dim)}
+
+/* back to the hub from the round setup screen */
+.fe-back{position:sticky;top:10px;align-self:flex-start;margin:12px 0 0 14px;z-index:3;font:600 15px Fredoka,sans-serif;color:#fff;background:rgba(5,24,15,.8);border:1px solid rgba(160,220,170,.25);border-radius:999px;padding:8px 16px;cursor:pointer}
+.fe-back:hover{border-color:var(--acc)}
+
+/* small and portrait screens: stack the hub */
+@media (max-width:900px),(max-height:520px){
+  #feHub{grid-template-columns:1fr;grid-template-rows:auto auto auto auto;overflow:auto;align-content:start;background:rgba(3,16,10,.7)}
+  .fe-hublogo,#feNav,#feClub,#fePrev,#feChip{grid-column:1}
+  #feChip{grid-row:auto;justify-self:start}
+  #fePrev{grid-row:auto}
+  .fe-item span{display:none}
+  .fe-cap,.fe-ver{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  #fe *,#fe *::before{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}
+}

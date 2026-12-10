@@ -77,7 +77,7 @@ const ambSnd = {
   src: null, g: null, f: null, wg: null, birdT: 2,
   update(dt) {
     const a = AC; if (!a || a.state !== 'running') return;
-    const on = S.sound && !S.menu && S.hole;
+    const on = S.sound && S.hole && (!S.menu || (typeof FE !== 'undefined' && FE.amb));
     if (!this.src) {
       const len = a.sampleRate * 3, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0); let l = 0; for (let i = 0; i < len; i++) { l = l * .995 + (Math.random() * 2 - 1) * .05; d[i] = l * 3; }
       const src = a.createBufferSource(); src.buffer = buf; src.loop = true;

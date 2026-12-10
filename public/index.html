@@ -522,6 +522,145 @@ body.xmas .mwrap h1 span{color:#ff6b6b}
 .pfscroll{overflow-x:auto}table.pftab{max-width:none;font-size:13px;border-collapse:collapse}table.pftab th{font-weight:500;color:var(--dim);font-size:11.5px;text-align:left;padding:3px 6px}table.pftab td{padding:4px 6px;border-top:1px solid var(--line);white-space:nowrap}
 @media(max-width:700px){.pfrow4{grid-template-columns:repeat(2,1fr)}.pfattrs{grid-template-columns:1fr}.pfattr{grid-template-columns:110px 1fr 18px}}
 
+/* ---------- front end: boot, title, hub (15b-frontend.js) ---------- */
+#fe{position:fixed;inset:0;z-index:22;pointer-events:none;font-family:Fredoka,system-ui,sans-serif;color:var(--ink)}
+body:not(.fe-on) #fe>*:not(.fe-modal){display:none}
+body.fe-on #menu{display:none!important}
+body.fe-on #loading{z-index:23}
+#feFade{position:absolute;inset:0;background:#03100a;opacity:0;transition:opacity .25s linear}
+body.fe-boot #feFade{opacity:1!important;transition:none}
+
+/* letterbox bars: full on the title, thin in the hub */
+#feBars i{position:absolute;left:0;right:0;height:0;background:#000;transition:height .9s cubic-bezier(.6,0,.2,1)}
+#feBars i:first-child{top:0}#feBars i:last-child{bottom:0}
+body.fe-title #feBars i{height:9vh}
+body.fe-hub #feBars i{height:0}
+
+#feBoot,#feTitle,#feHub{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s linear .6s}
+body.fe-boot #feBoot,body.fe-title #feTitle,body.fe-hub #feHub{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .6s ease}
+
+/* ---- logo ---- */
+.fe-logo{display:flex;align-items:center;gap:clamp(14px,2vw,26px)}
+.fe-mark{width:clamp(84px,11vw,148px);height:auto;filter:drop-shadow(0 10px 26px rgba(0,0,0,.45))}
+.fe-word{display:flex;flex-direction:column;line-height:.86;letter-spacing:.01em}
+.fe-word b{font-weight:700;font-size:clamp(46px,7.4vw,112px);color:#fff;text-shadow:0 4px 0 #0b3a22,0 14px 34px rgba(0,0,0,.5)}
+.fe-word em{font-style:normal;font-weight:600;font-size:clamp(24px,3.6vw,54px);color:var(--acc);letter-spacing:.42em;margin-left:.12em;text-shadow:0 3px 0 #5a3d06,0 10px 24px rgba(0,0,0,.45)}
+
+/* ---- boot: the mark assembles itself ---- */
+#feBoot{display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+.fe-studio{position:absolute;font-size:clamp(16px,1.6vw,22px);font-weight:500;color:var(--dim);letter-spacing:.06em;animation:feStudio 1.9s ease both}
+.fe-studio span{color:#7fa58a;font-weight:400}
+@keyframes feStudio{0%{opacity:0;transform:translateY(6px)}25%,70%{opacity:1;transform:none}100%{opacity:0}}
+.fe-logo-boot{opacity:0;animation:feIn .01s linear 1.9s forwards}
+.fe-logo-boot .fe-tile{transform-origin:256px 256px;animation:fePop .6s cubic-bezier(.3,1.5,.5,1) 1.9s both}
+.fe-logo-boot .fe-swirl{stroke-dasharray:560;stroke-dashoffset:560;animation:feDraw .75s cubic-bezier(.6,0,.3,1) 2.25s forwards}
+.fe-logo-boot .fe-swirl2{stroke-dasharray:300;stroke-dashoffset:300;animation:feDraw .5s ease-out 2.75s forwards}
+.fe-logo-boot .fe-arrow{opacity:0;animation:feIn .2s ease 2.9s forwards}
+.fe-logo-boot .fe-ball{animation:feDrop .7s cubic-bezier(.3,0,.4,1) 2.4s both}
+.fe-logo-boot .fe-flag{transform-origin:256px 154px;animation:feRise .45s cubic-bezier(.3,1.6,.5,1) 3.05s both}
+.fe-logo-boot .fe-word b{animation:feSlide .55s cubic-bezier(.2,.8,.2,1) 3.1s both}
+.fe-logo-boot .fe-word em{animation:feSlide .55s cubic-bezier(.2,.8,.2,1) 3.3s both}
+.fe-skip{position:absolute;bottom:6vh;font-size:14px;color:#7fa58a;opacity:0;animation:feIn .5s ease 1s forwards}
+/* returning players get a shorter boot */
+body.fe-short .fe-studio{animation-duration:.9s}
+body.fe-short .fe-logo-boot,body.fe-short .fe-logo-boot *{animation-delay:0s!important;animation-duration:.45s!important}
+@keyframes feIn{to{opacity:1}}
+@keyframes fePop{from{transform:scale(.2);opacity:0}}
+@keyframes feDraw{to{stroke-dashoffset:0}}
+@keyframes feDrop{0%{transform:translateY(-340px)}70%{transform:translateY(0)}82%{transform:translateY(-26px)}100%{transform:none}}
+@keyframes feRise{from{transform:scaleY(0)}}
+@keyframes feSlide{from{opacity:0;transform:translateX(-24px)}}
+
+/* ---- title ---- */
+#feTitle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;cursor:pointer;
+  background:radial-gradient(ellipse 70% 55% at 50% 46%,rgba(3,16,10,.42),rgba(3,16,10,0) 70%)}
+#feTitle .fe-logo{transform:translateY(-4vh)}
+body.fe-title #feTitle .fe-logo{animation:feFloat 9s ease-in-out infinite}
+@keyframes feFloat{0%,100%{transform:translateY(-4vh)}50%{transform:translateY(calc(-4vh - 6px))}}
+.fe-tag{font-size:clamp(16px,1.5vw,21px);font-weight:500;color:#e5f3e4;text-shadow:0 2px 10px rgba(0,0,0,.6);transform:translateY(-3vh)}
+.fe-press{margin-top:3vh;font:600 clamp(17px,1.5vw,21px) Fredoka,sans-serif;color:#10240f;background:var(--acc);border:0;border-radius:999px;padding:.7em 1.7em;cursor:pointer;
+  box-shadow:0 0 0 0 rgba(255,213,74,.55),0 8px 24px rgba(0,0,0,.35);animation:fePulse 2.4s ease-out infinite}
+.fe-press:hover,.fe-press:focus-visible{background:#ffe27a;outline:none}
+@keyframes fePulse{0%{box-shadow:0 0 0 0 rgba(255,213,74,.5),0 8px 24px rgba(0,0,0,.35)}70%,100%{box-shadow:0 0 0 18px rgba(255,213,74,0),0 8px 24px rgba(0,0,0,.35)}}
+.fe-cap{position:absolute;left:4vw;bottom:calc(9vh + 22px);display:flex;flex-direction:column;gap:2px;max-width:42ch;border-left:3px solid var(--acc);padding-left:14px}
+.fe-cap b{font-size:20px;font-weight:600}.fe-cap span{font-size:14px;color:var(--dim)}
+.fe-ver{position:absolute;right:4vw;bottom:calc(9vh + 22px);font-size:13px;color:#93b69a}
+
+/* ---- hub ---- */
+#feHub{display:grid;grid-template-columns:minmax(300px,380px) 1fr minmax(280px,360px);grid-template-rows:auto 1fr auto;
+  padding:clamp(18px,3.2vh,36px) clamp(20px,3.4vw,56px);gap:14px 28px;
+  background:linear-gradient(90deg,rgba(3,16,10,.86),rgba(3,16,10,.5) 30%,rgba(3,16,10,0) 52%,rgba(3,16,10,0) 64%,rgba(3,16,10,.55))}
+.fe-hublogo{grid-column:1;grid-row:1}
+.fe-hublogo .fe-mark{width:56px}
+.fe-hublogo .fe-word b{font-size:38px;text-shadow:0 3px 0 #0b3a22}
+.fe-hublogo .fe-word em{font-size:18px;text-shadow:none}
+#feNav{grid-column:1;grid-row:2;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:0}
+.fe-item{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;align-self:flex-start;padding-right:14px;padding-top:7px;padding-bottom:7px;padding-left:22px;cursor:pointer;
+  opacity:0;transform:translateX(-14px)}
+body.fe-hub .fe-item{animation:feItem .42s cubic-bezier(.2,.8,.2,1) calc(.08s + var(--i) * .045s) forwards}
+@keyframes feItem{to{opacity:1;transform:none}}
+.fe-item b{font-size:clamp(22px,2.6vh,30px);font-weight:600;color:#d4e8d4;transition:color .15s,transform .2s;transform-origin:left center}
+.fe-item span{font-size:13.5px;color:#8fb196;max-height:0;overflow:hidden;opacity:0;transition:max-height .25s,opacity .2s}
+.fe-item::before{content:'';position:absolute;left:0;top:50%;width:5px;height:0;border-radius:3px;background:var(--acc);transform:translateY(-50%);transition:height .2s cubic-bezier(.2,.8,.2,1)}
+.fe-item.on b{color:#fff;transform:scale(1.06)}
+.fe-item.on span{max-height:20px;opacity:1}
+.fe-item.on::before{height:70%}
+.fe-item:focus-visible{outline:2px solid rgba(255,213,74,.6);outline-offset:2px;border-radius:6px}
+#feClub{grid-column:1/3;grid-row:3;display:flex;flex-wrap:wrap;gap:8px}
+.fe-club{font:500 14.5px Fredoka,sans-serif;color:#d4e8d4;background:rgba(6,30,18,.62);border:1px solid rgba(160,220,170,.18);border-radius:10px;padding:9px 15px;cursor:pointer;backdrop-filter:blur(6px);transition:background .15s,border-color .15s,color .15s}
+.fe-club:hover,.fe-club.on{background:rgba(18,64,38,.85);border-color:rgba(255,213,74,.6);color:#fff}
+.fe-club:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#fePrev{grid-column:3;grid-row:2;align-self:center;background:rgba(5,24,15,.74);border:1px solid rgba(160,220,170,.16);border-radius:18px;padding:22px 22px 20px;backdrop-filter:blur(10px);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#fePrev.swap{animation:fePrev .28s ease-out}
+@keyframes fePrev{from{opacity:.35;transform:translateY(6px)}}
+.fe-pk{font-size:13px;font-weight:500;color:var(--acc)}
+#fePrev h2{margin:2px 0 8px;font-size:28px;font-weight:600;line-height:1.1}
+#fePrev p{margin:0 0 10px;font-size:15px;line-height:1.45;color:#cfe4cf}
+#fePrev ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+#fePrev li{font-size:13.5px;color:#a9cbae;padding-left:14px;position:relative}
+#fePrev li::before{content:'';position:absolute;left:0;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--g)}
+.fe-course{display:flex;align-items:center;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(160,220,170,.15)}
+.fe-course>div{flex:1;display:flex;flex-direction:column;min-width:0}
+.fe-course b{font-size:17px;font-weight:600}.fe-course span{font-size:12.5px;color:#93b69a;line-height:1.35}
+.fe-course button{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid rgba(160,220,170,.25);background:rgba(255,255,255,.06);color:#fff;font:600 22px/1 Fredoka,sans-serif;cursor:pointer;transition:background .15s}
+.fe-course button:hover{background:rgba(255,213,74,.25)}
+#feChip{grid-column:3;grid-row:1;justify-self:end;align-self:start;white-space:nowrap;display:flex;align-items:center;gap:10px;font-size:14px;color:#cfe4cf;background:rgba(5,24,15,.7);border-radius:999px;padding:8px 16px;backdrop-filter:blur(6px)}
+#feChip b{color:var(--acc);font-weight:600}
+#feChip i{width:1px;height:14px;background:rgba(255,255,255,.2)}
+#feChip button{font:600 13px Fredoka,sans-serif;color:#10240f;background:var(--g);border:0;border-radius:999px;padding:5px 12px;cursor:pointer}
+
+/* ---- modals ---- */
+.fe-modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,10,5,.6);backdrop-filter:blur(5px);pointer-events:auto;z-index:2}
+.fe-modal.show{display:flex;animation:feIn .2s ease both;opacity:0}
+.fe-mcard{position:relative;width:min(560px,92vw);max-height:88vh;overflow:auto;background:var(--panel);border:1px solid rgba(160,220,170,.2);border-radius:20px;padding:24px 26px;box-shadow:0 30px 80px rgba(0,0,0,.5);animation:feCard .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes feCard{from{transform:translateY(14px) scale(.98)}}
+.fe-mcard h2{margin:0;font-size:26px;font-weight:600}
+.fe-msub{margin:4px 0 16px;font-size:14px;color:var(--dim)}
+.fe-x{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#fff;font-size:15px;cursor:pointer}
+.fe-x:hover{background:rgba(255,255,255,.18)}
+.fe-done{margin-top:18px;width:100%;font:600 17px Fredoka,sans-serif;color:#10240f;background:var(--acc);border:0;border-radius:12px;padding:11px;cursor:pointer}
+.fe-chals{display:flex;flex-direction:column;gap:10px}
+.fe-chals button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(160,220,170,.16);cursor:pointer;transition:background .15s,border-color .15s}
+.fe-chals button:hover,.fe-chals button:focus-visible{background:rgba(255,213,74,.1);border-color:rgba(255,213,74,.55)}
+.fe-chals b{font-size:18px;font-weight:600}.fe-chals span{font-size:13.5px;color:var(--dim)}
+
+/* back to the hub from the round setup screen */
+.fe-back{position:sticky;top:10px;align-self:flex-start;margin:12px 0 0 14px;z-index:3;font:600 15px Fredoka,sans-serif;color:#fff;background:rgba(5,24,15,.8);border:1px solid rgba(160,220,170,.25);border-radius:999px;padding:8px 16px;cursor:pointer}
+.fe-back:hover{border-color:var(--acc)}
+
+/* small and portrait screens: stack the hub */
+@media (max-width:900px),(max-height:520px){
+  #feHub{grid-template-columns:1fr;grid-template-rows:auto auto auto auto;overflow:auto;align-content:start;background:rgba(3,16,10,.7)}
+  .fe-hublogo,#feNav,#feClub,#fePrev,#feChip{grid-column:1}
+  #feChip{grid-row:auto;justify-self:start}
+  #fePrev{grid-row:auto}
+  .fe-item span{display:none}
+  .fe-cap,.fe-ver{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  #fe *,#fe *::before{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}
+}
+
 /* Main menu layout (Dec 2026): account chips top right, the four ways to play as tiles, a quick round (mode, course,
    holes), then folded Conditions / Difficulty / Settings, and a TEE OFF bar that stays on screen while scrolling. */
 .mhead{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap}
@@ -614,8 +753,95 @@ body.xmas .mwrap h1 span{color:#ff6b6b}
   <div class="orow"><label>Sound</label><div class="seg seg-sound"></div></div>
   <details class="pdiff"><summary>Difficulty <span class="dmult"></span></summary><div class="diffbox"></div></details>
   <div class="pbtns"><button class="ib on big" id="pResume">Resume</button><button class="ib big" id="pShop">⛁ Pro Shop</button><button class="ib big" id="pPass">🎖 Pass</button><button class="ib big" id="pRestart">Restart</button><button class="ib big" id="pQuit">Main menu</button></div></div></div>
+<!-- front end (Dec 2026): boot sequence, cinematic title screen and the main menu hub over the live 3D course.
+     The round setup screen (#menu) opens from PLAY; every hub item calls a real game function (see 15b-frontend.js). -->
+<div id="fe">
+  <div id="feFade"></div>
+  <div id="feBars"><i></i><i></i></div>
+  <div id="feBoot"><div class="fe-studio">PlaySpin Studios <span>presents</span></div>
+    <div class="fe-logo fe-logo-boot"><svg class="fe-mark" viewBox="0 0 512 512" aria-hidden="true">
+  <defs>
+    <radialGradient id="feBg" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#1f7a4a"/><stop offset=".65" stop-color="#0f4a2c"/><stop offset="1" stop-color="#08301c"/></radialGradient>
+    <radialGradient id="feBall" cx="36%" cy="32%" r="72%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#eef2ec"/><stop offset="1" stop-color="#c6d0c8"/></radialGradient>
+    <linearGradient id="feGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#e0a83a"/></linearGradient>
+    <clipPath id="feBc"><circle cx="256" cy="268" r="118"/></clipPath>
+  </defs>
+  <rect class="fe-tile" width="512" height="512" rx="116" fill="url(#feBg)"/>
+  <path class="fe-swirl" d="M110 330 C 70 220, 150 112, 270 104 C 360 98, 430 160, 427 230" fill="none" stroke="url(#feGold)" stroke-width="30" stroke-linecap="round"/>
+  <path class="fe-arrow" d="M398 226 L 456 226 L 427 268 Z" fill="#e3ad43"/>
+  <path class="fe-swirl2" d="M402 300 C 392 380, 300 430, 214 410" fill="none" stroke="url(#feGold)" stroke-width="18" stroke-linecap="round" opacity=".75"/>
+  <g class="fe-ball"><circle cx="256" cy="268" r="118" fill="url(#feBall)"/>
+  <g clip-path="url(#feBc)" fill="#b9c6bd" opacity=".55"><circle cx="206" cy="222" r="11"/><circle cx="246" cy="206" r="11"/><circle cx="288" cy="214" r="11"/><circle cx="322" cy="240" r="11"/><circle cx="186" cy="262" r="11"/><circle cx="226" cy="250" r="11"/><circle cx="268" cy="246" r="11"/><circle cx="308" cy="276" r="11"/><circle cx="346" cy="284" r="11"/><circle cx="200" cy="302" r="11"/><circle cx="242" cy="292" r="11"/><circle cx="284" cy="290" r="11"/><circle cx="326" cy="320" r="11"/><circle cx="222" cy="338" r="11"/><circle cx="264" cy="334" r="11"/><circle cx="302" cy="356" r="11"/></g></g>
+  <g class="fe-flag"><rect x="251" y="58" width="10" height="96" rx="4" fill="#ffffff"/><path d="M261 60 L 326 82 L 261 104 Z" fill="#e5484d"/></g>
+</svg><div class="fe-word"><b>PLAYSPIN</b><em>GOLF</em></div></div>
+    <div class="fe-skip">Press any key to skip</div></div>
+  <div id="feTitle">
+    <div class="fe-logo fe-logo-title"><svg class="fe-mark fe-mark-t" viewBox="0 0 512 512" aria-hidden="true">
+  <defs>
+    <radialGradient id="feBgT" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#1f7a4a"/><stop offset=".65" stop-color="#0f4a2c"/><stop offset="1" stop-color="#08301c"/></radialGradient>
+    <radialGradient id="feBallT" cx="36%" cy="32%" r="72%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#eef2ec"/><stop offset="1" stop-color="#c6d0c8"/></radialGradient>
+    <linearGradient id="feGoldT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#e0a83a"/></linearGradient>
+    <clipPath id="feBcT"><circle cx="256" cy="268" r="118"/></clipPath>
+  </defs>
+  <rect class="fe-tile" width="512" height="512" rx="116" fill="url(#feBgT)"/>
+  <path class="fe-swirl" d="M110 330 C 70 220, 150 112, 270 104 C 360 98, 430 160, 427 230" fill="none" stroke="url(#feGoldT)" stroke-width="30" stroke-linecap="round"/>
+  <path class="fe-arrow" d="M398 226 L 456 226 L 427 268 Z" fill="#e3ad43"/>
+  <path class="fe-swirl2" d="M402 300 C 392 380, 300 430, 214 410" fill="none" stroke="url(#feGoldT)" stroke-width="18" stroke-linecap="round" opacity=".75"/>
+  <g class="fe-ball"><circle cx="256" cy="268" r="118" fill="url(#feBallT)"/>
+  <g clip-path="url(#feBcT)" fill="#b9c6bd" opacity=".55"><circle cx="206" cy="222" r="11"/><circle cx="246" cy="206" r="11"/><circle cx="288" cy="214" r="11"/><circle cx="322" cy="240" r="11"/><circle cx="186" cy="262" r="11"/><circle cx="226" cy="250" r="11"/><circle cx="268" cy="246" r="11"/><circle cx="308" cy="276" r="11"/><circle cx="346" cy="284" r="11"/><circle cx="200" cy="302" r="11"/><circle cx="242" cy="292" r="11"/><circle cx="284" cy="290" r="11"/><circle cx="326" cy="320" r="11"/><circle cx="222" cy="338" r="11"/><circle cx="264" cy="334" r="11"/><circle cx="302" cy="356" r="11"/></g></g>
+  <g class="fe-flag"><rect x="251" y="58" width="10" height="96" rx="4" fill="#ffffff"/><path d="M261 60 L 326 82 L 261 104 Z" fill="#e5484d"/></g>
+</svg><div class="fe-word"><b>PLAYSPIN</b><em>GOLF</em></div></div>
+    <div class="fe-tag">Championship golf, shot by shot</div>
+    <button id="fePress" class="fe-press">Press any key to begin</button>
+    <div id="feCap" class="fe-cap"><b></b><span></span></div>
+    <div class="fe-ver">Web edition · runs in your browser</div>
+  </div>
+  <div id="feHub">
+    <div class="fe-hublogo"><svg class="fe-mark fe-mark-s" viewBox="0 0 512 512" aria-hidden="true">
+  <defs>
+    <radialGradient id="feBgH" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#1f7a4a"/><stop offset=".65" stop-color="#0f4a2c"/><stop offset="1" stop-color="#08301c"/></radialGradient>
+    <radialGradient id="feBallH" cx="36%" cy="32%" r="72%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#eef2ec"/><stop offset="1" stop-color="#c6d0c8"/></radialGradient>
+    <linearGradient id="feGoldH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#e0a83a"/></linearGradient>
+    <clipPath id="feBcH"><circle cx="256" cy="268" r="118"/></clipPath>
+  </defs>
+  <rect class="fe-tile" width="512" height="512" rx="116" fill="url(#feBgH)"/>
+  <path class="fe-swirl" d="M110 330 C 70 220, 150 112, 270 104 C 360 98, 430 160, 427 230" fill="none" stroke="url(#feGoldH)" stroke-width="30" stroke-linecap="round"/>
+  <path class="fe-arrow" d="M398 226 L 456 226 L 427 268 Z" fill="#e3ad43"/>
+  <path class="fe-swirl2" d="M402 300 C 392 380, 300 430, 214 410" fill="none" stroke="url(#feGoldH)" stroke-width="18" stroke-linecap="round" opacity=".75"/>
+  <g class="fe-ball"><circle cx="256" cy="268" r="118" fill="url(#feBallH)"/>
+  <g clip-path="url(#feBcH)" fill="#b9c6bd" opacity=".55"><circle cx="206" cy="222" r="11"/><circle cx="246" cy="206" r="11"/><circle cx="288" cy="214" r="11"/><circle cx="322" cy="240" r="11"/><circle cx="186" cy="262" r="11"/><circle cx="226" cy="250" r="11"/><circle cx="268" cy="246" r="11"/><circle cx="308" cy="276" r="11"/><circle cx="346" cy="284" r="11"/><circle cx="200" cy="302" r="11"/><circle cx="242" cy="292" r="11"/><circle cx="284" cy="290" r="11"/><circle cx="326" cy="320" r="11"/><circle cx="222" cy="338" r="11"/><circle cx="264" cy="334" r="11"/><circle cx="302" cy="356" r="11"/></g></g>
+  <g class="fe-flag"><rect x="251" y="58" width="10" height="96" rx="4" fill="#ffffff"/><path d="M261 60 L 326 82 L 261 104 Z" fill="#e5484d"/></g>
+</svg><div class="fe-word"><b>PLAYSPIN</b><em>GOLF</em></div></div>
+    <nav id="feNav" aria-label="Main menu"></nav>
+    <div id="feClub" aria-label="Clubhouse"></div>
+    <aside id="fePrev"><div class="fe-pk"></div><h2></h2><p></p><ul></ul><div id="feCourse" class="fe-course"><button class="fe-cprev" aria-label="Previous course">&#8249;</button><div><b></b><span></span></div><button class="fe-cnext" aria-label="Next course">&#8250;</button></div></aside>
+    <div id="feChip"></div>
+  </div>
+  <div id="feSet" class="fe-modal" role="dialog" aria-label="Settings"><div class="fe-mcard"><button class="fe-x" data-close aria-label="Close">&#10005;</button>
+    <h2>Settings</h2><p class="fe-msub">Saved on this device and applied straight away.</p>
+    <div class="opts">
+      <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div>
+      <div class="orow"><label>Resolution</label><div class="seg seg-res"></div></div>
+      <div class="orow"><label>Grass</label><div class="seg seg-grass"></div></div>
+      <div class="orow"><label>Hole flyover</label><div class="seg seg-fly"></div></div>
+      <div class="orow"><label>Golfer</label><div class="seg seg-golfer"></div></div>
+      <div class="orow"><label>Sound</label><div class="seg seg-sound"></div></div>
+      <div class="orow"><label>Volume</label><div class="seg seg-vol"></div></div>
+      <div class="orow"><label>Swing assist</label><div class="seg seg-assist"></div></div>
+      <div class="orow"><label>Swing sensitivity</label><div class="seg seg-sens"></div></div>
+    </div>
+    <button class="fe-done" data-close>Done</button></div></div>
+  <div id="feChal" class="fe-modal" role="dialog" aria-label="Challenges"><div class="fe-mcard"><button class="fe-x" data-close aria-label="Close">&#10005;</button>
+    <h2>Challenges</h2><p class="fe-msub">Short skill tests with a score to beat.</p>
+    <div class="fe-chals">
+      <button data-ch="daily"><b>Daily Challenge</b><span>A new hole every day with a live leaderboard.</span></button>
+      <button data-ch="ctp"><b>Closest to the Pin</b><span>Five approach shots. Points for proximity.</span></button>
+      <button data-ch="drive"><b>Long Drive</b><span>Five drives. Longest in the fairway wins.</span></button>
+    </div></div></div>
+</div>
 <div id="menu"><div class="mwrap">
 
+  <button id="mBack" class="fe-back">&#8249; Main menu</button>
   <header class="mhead"><div class="mtitle"><h1><img class="mlogo" src="/favicon.svg" alt="">PLAYSPIN<span>GOLF</span></h1><div class="tag">Pick a mode and a course, then tee it up.</div></div>
   <div class="macct"><button id="mShop" class="shopbtn">⛁ <b id="mTok">0</b> tokens · Pro Shop</button>
   <button id="mPass" class="shopbtn">🎖 Fairway Pass · Lv <b id="mPassN">0</b></button>
@@ -1716,7 +1942,7 @@ const ambSnd = {
   src: null, g: null, f: null, wg: null, birdT: 2,
   update(dt) {
     const a = AC; if (!a || a.state !== 'running') return;
-    const on = S.sound && !S.menu && S.hole;
+    const on = S.sound && S.hole && (!S.menu || (typeof FE !== 'undefined' && FE.amb));
     if (!this.src) {
       const len = a.sampleRate * 3, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0); let l = 0; for (let i = 0; i < len; i++) { l = l * .995 + (Math.random() * 2 - 1) * .05; d[i] = l * 3; }
       const src = a.createBufferSource(); src.buffer = buf; src.loop = true;
@@ -2955,6 +3181,7 @@ function openMenu() {
 }
 $('startBtn').onclick = () => { ac(); S.rtg = null; S.daily = null; carDiffRestore(); S.career = null; refreshBuild(); startRound(); };
 function menuCam() {
+  if (typeof feCam === 'function' && feCam()) return;
   const a = S.time * .07, cx = 0, cy = 40, r = 60;
   V.x = cx + Math.sin(a) * r; V.y = cy - Math.cos(a) * r * .9; V.z = 15 + Math.sin(S.time * .2) * 2; V.yaw = Math.atan2(cx - V.x, cy - V.y); V.pitch = .26;
 }
@@ -2966,6 +3193,206 @@ $('pResume').onclick = closePause;
 $('pRestart').onclick = () => { closePause(); if (isRnd(S.mode)) { S.strokes = 0; S.ball = { x: 0, y: 0 }; S.last = { x: 0, y: 0 }; newShot(); toast('Hole restarted'); } else startRound(); };
 $('pQuit').onclick = () => { closePause(); openMenu(); };
 
+// ---------------- front end: boot, title screen, main menu hub (Dec 2026) ----------------
+// The opening experience sits over the live 3D course that the menu already renders:
+//   boot   - studio card, then the logo assembles (swirl draws, ball lands, flag rises, wordmark slides in); skippable
+//   title  - letterboxed cinematic camera shots of a course, lower-third caption, ambience, "press any key"
+//   hub    - main menu: the ways to play on the left, the clubhouse row below, a live preview card on the right
+//   setup  - the existing round setup screen (#menu), opened by PLAY / TOURNAMENTS, with a way back to the hub
+// Every hub entry calls the same functions as the rest of the game (no placeholder actions); tests/ui-audit.mjs and
+// tests/frontend.mjs click through all of them.
+const FE = { screen: 'boot', t: 0, shotT: 0, shot: 0, bgCourse: -1, focus: 0, items: [], amb: false, booted: false };
+
+function feSfx(kind) {
+  if (!S.sound) return; ac();
+  if (kind === 'hover') tone(1700, .025, 'sine', .025);
+  else if (kind === 'go') { tone(660, .09, 'triangle', .06); tone(990, .14, 'sine', .05, null, .06); }
+  else if (kind === 'back') tone(520, .08, 'triangle', .05, 380);
+  else if (kind === 'title') [392, 523, 659, 784].forEach((f, i) => tone(f, .35, 'sine', .045, null, i * .11));
+}
+
+// pick a mode or course the same way a click on its card in the setup screen does
+function fePickMode(id) { const c = document.querySelector(`.mcard[data-id="${id}"]`); if (c) c.click(); return !!c; }
+function feStart() { $('startBtn').click(); }
+
+const FE_PLAY = [
+  { id: 'play', label: 'Play', sub: 'Set up a round', kicker: 'Round setup', title: 'Play a round',
+    text: 'Choose the format, course, holes, weather and difficulty, then tee off.', course: true,
+    facts: () => [($('mSum') && $('mSum').textContent) || '', ($('mBest') && $('mBest').textContent) || ''], act: () => feShow('setup') },
+  { id: 'quick', label: 'Quick Play', sub: 'Straight onto the tee', kicker: 'Instant', title: 'Quick Play',
+    text: 'Start right away with your last setup. Change the course here first if you like.', course: true,
+    facts: () => [($('mSum') && $('mSum').textContent) || ''], act: () => feStart() },
+  { id: 'career', label: 'Career', sub: 'Climb the tours', kicker: 'Season mode', title: 'Career',
+    text: 'Sign with sponsors, play the schedule and climb from the mini-tour to the majors.',
+    facts: () => [($('mCareerT') && $('mCareerT').textContent.replace(/^\W+/, '')) || ''], act: () => $('mCareer').click() },
+  { id: 'tour', label: 'Tournaments', sub: 'Famous venues, live field', kicker: 'Tournament', title: 'Tournaments',
+    text: '18 holes on a tour venue against a full field, with a live leaderboard.', course: true,
+    facts: () => [COURSES.filter(c => c.tour).map(c => c.name).join(' · ')], act: () => { fePickMode('tour'); feShow('setup'); } },
+  { id: 'chal', label: 'Challenges', sub: 'Daily, closest to pin, long drive', kicker: 'Skill tests', title: 'Challenges',
+    text: 'The Daily Challenge with its leaderboard, plus Closest to the Pin and Long Drive.',
+    facts: () => [($('mDailyT') && $('mDailyT').textContent.replace(/^\W+/, '')) || ''], act: () => feModal('feChal') },
+  { id: 'practice', label: 'Practice', sub: 'Driving range', kicker: 'Range', title: 'Practice',
+    text: 'Hit every club on the range with the launch monitor. No score is kept.',
+    facts: () => ['Every club in your bag', 'Carry, total, spin and launch on every shot'], act: () => { fePickMode('range'); feStart(); } },
+  { id: 'rtg', label: 'Road to Glory', sub: 'High school to the NCAA title', kicker: 'Story mode', title: 'Road to Glory',
+    text: 'Start in high school, earn offers, transfer, and chase the national title.',
+    facts: () => [($('mRtgT') && $('mRtgT').textContent.replace(/^\W+/, '')) || ''], act: () => $('mRtg').click() },
+  { id: 'multi', label: 'Multiplayer', sub: 'Play live with friends', kicker: 'Online', title: 'Play with friends',
+    text: 'Create a room, share the code, and play the same holes live with a shared leaderboard.',
+    facts: () => ['Room codes · live scores · team best ball'], act: () => $('mCoop').click() },
+];
+const FE_CLUB = [
+  { id: 'prof', label: 'Profile & stats', kicker: 'Clubhouse', title: 'Profile & stats', text: 'Your scoring, records, streaks and round history.', act: () => $('mProf').click() },
+  { id: 'shop', label: 'Pro shop', kicker: 'Clubhouse', title: 'Pro shop', text: 'Spend tokens on clubs, training, apparel and new courses.',
+    facts: () => [`${(SAVE.tokens | 0).toLocaleString()} tokens`], act: () => $('mShop').click() },
+  { id: 'pass', label: 'Fairway Pass', kicker: 'Clubhouse', title: 'Fairway Pass', text: 'Level up by playing and unlock rewards.',
+    facts: () => [($('mPass') && $('mPass').textContent.trim()) || ''], act: () => $('mPass').click() },
+  { id: 'set', label: 'Settings', kicker: 'Clubhouse', title: 'Settings', text: 'Graphics, resolution, grass, sound, volume and swing feel.', act: () => feModal('feSet') },
+  { id: 'title', label: 'Title screen', kicker: 'Clubhouse', title: 'Title screen', text: 'Back to the opening screen.', act: () => feShow('title') },
+];
+
+function feBuild() {
+  const nav = $('feNav'), club = $('feClub');
+  nav.innerHTML = ''; club.innerHTML = ''; FE.items = [];
+  FE_PLAY.forEach((it, i) => {
+    const b = document.createElement('button'); b.className = 'fe-item'; b.dataset.fe = it.id; b.style.setProperty('--i', i);
+    b.innerHTML = `<b>${it.label}</b><span>${it.sub}</span>`;
+    nav.appendChild(b); FE.items.push({ el: b, it });
+  });
+  FE_CLUB.forEach(it => {
+    const b = document.createElement('button'); b.className = 'fe-club'; b.dataset.fe = it.id; b.textContent = it.label;
+    club.appendChild(b); FE.items.push({ el: b, it });
+  });
+  FE.items.forEach(({ el, it }, i) => {
+    el.addEventListener('mouseenter', () => { if (FE.focus !== i) feSfx('hover'); feFocus(i); });
+    el.addEventListener('focus', () => feFocus(i));
+    el.addEventListener('click', () => { ac(); feSfx('go'); feFocus(i); it.act(); });
+  });
+  $('fePress').onclick = () => feEnterHub();
+  $('mBack').onclick = () => { feSfx('back'); feShow('hub'); };
+  document.querySelectorAll('#fe .fe-modal').forEach(m => {
+    m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) { feSfx('back'); m.classList.remove('show'); } });
+  });
+  document.querySelectorAll('#feChal [data-ch]').forEach(b => b.onclick = () => {
+    $('feChal').classList.remove('show'); feSfx('go');
+    if (b.dataset.ch === 'daily') $('mDaily').click(); else { fePickMode(b.dataset.ch); feStart(); }
+  });
+  const step = d => { const n = COURSES.length; let c = S.course; for (let k = 0; k < n; k++) { c = (c + d + n) % n; if (!courseLocked(COURSES[c]) && (FE.items[FE.focus].it.id !== 'tour' || COURSES[c].tour)) break; }
+    const card = document.querySelector(`.ccard[data-i="${c}"]`); if (card) card.click(); feSfx('hover'); feBg(c); feFocus(FE.focus); };
+  document.querySelector('#feCourse .fe-cprev').onclick = () => step(-1);
+  document.querySelector('#feCourse .fe-cnext').onclick = () => step(1);
+}
+
+function feFocus(i) {
+  FE.focus = i; const { it } = FE.items[i] || {}; if (!it) return;
+  FE.items.forEach((x, k) => x.el.classList.toggle('on', k === i));
+  const p = $('fePrev');
+  p.querySelector('.fe-pk').textContent = it.kicker || '';
+  p.querySelector('h2').textContent = it.title || it.label;
+  p.querySelector('p').textContent = it.text || '';
+  const facts = (it.facts ? it.facts() : []).filter(Boolean);
+  p.querySelector('ul').innerHTML = facts.map(f => `<li>${f.replace(/</g, '&lt;')}</li>`).join('');
+  const cs = $('feCourse'); cs.style.display = it.course ? '' : 'none';
+  if (it.course) { const c = COURSES[S.course]; cs.querySelector('b').textContent = c.name; cs.querySelector('span').textContent = c.blurb; }
+  p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap');
+}
+
+function feChip() {
+  const lv = SAVE.bp ? SAVE.bp.lv | 0 : 0;
+  $('feChip').innerHTML = `<b>${(SAVE.tokens | 0).toLocaleString()}</b> tokens<i></i>Pass level <b>${lv}</b>` +
+    ($('mGift') && $('mGift').style.display !== 'none' ? `<i></i><button id="feGift">Open today's present</button>` : '');
+  const g = $('feGift'); if (g) g.onclick = () => { $('mGift').click(); feChip(); };
+}
+
+function feModal(id) { $(id).classList.add('show'); syncSegs(); const b = $(id).querySelector('button'); if (b) b.focus({ preventScroll: true }); }
+
+// background course for the cinematic shots (the player's own course choice is not touched)
+function feBg(i) {
+  if (!S.menu) return;
+  const keep = S.course; S.course = i; setMenuHole(); S.course = keep; FE.bgCourse = i;
+  const c = COURSES[i], cap = $('feCap'); cap.querySelector('b').textContent = c.name; cap.querySelector('span').textContent = c.blurb;
+}
+
+function feShow(name) {
+  FE.screen = name; FE.t = 0;
+  const b = document.body;
+  ['fe-boot', 'fe-title', 'fe-hub', 'fe-setup'].forEach(c => b.classList.remove(c));
+  b.classList.toggle('fe-on', name !== 'setup' && name !== 'off');
+  if (name !== 'off') b.classList.add('fe-' + name);
+  FE.amb = name === 'title' || name === 'hub';
+  if (name === 'hub') { feChip(); feFocus(Math.min(FE.focus, FE.items.length - 1)); setTimeout(() => FE.items[FE.focus] && FE.items[FE.focus].el.focus({ preventScroll: true }), 30); }
+  if (name === 'setup') { $('menu').scrollTop = 0; syncSegs(); updateMenuInfo(); }
+  if (name === 'title' && FE.bgCourse < 0) feBg(S.course);
+}
+
+function feEnterHub() { ac(); feSfx('title'); feShow('hub'); }
+
+function feBootDone() { if (FE.screen !== 'boot') return; try { localStorage.setItem('sg2:fe:seen', '1'); } catch (e) { } feShow('title'); }
+
+// cinematic camera for the title and hub (called from menuCam); returns true when it placed the camera
+function feCam() {
+  const dt = FE.camT === undefined ? 0 : Math.min(.1, Math.max(0, S.time - FE.camT)); FE.camT = S.time;
+  if (!S.hole || FE.screen === 'setup' || FE.screen === 'off') return false;
+  const h = S.hole, gx = h.gx, gy = h.gy, len = Math.hypot(gx, gy) || 1, ux = gx / len, uy = gy / len, px = -uy, py = ux;
+  const SHOT = 11;
+  FE.shotT += dt;
+  if (FE.shotT > SHOT) { FE.shotT = 0; FE.shot = (FE.shot + 1) % 4; if (FE.shot === 0 && FE.screen === 'title') feBg((FE.bgCourse + 1) % COURSES.length); }
+  const u = FE.shotT / SHOT, z0 = (x, y) => hfAt(h, x, y);
+  let x, y, z, tx, ty, tz;
+  if (FE.shot === 0) {          // low tracking shot down the fairway
+    const d = len * (.12 + .45 * u); x = ux * d + px * 22; y = uy * d + py * 22; z = z0(x, y) + 2.2; tx = gx; ty = gy; tz = z0(gx, gy) + 2;
+  } else if (FE.shot === 1) {   // slow orbit of the green
+    const a = -.9 + u * 1.3, r = 34; x = gx - ux * r * Math.cos(a) + px * r * Math.sin(a); y = gy - uy * r * Math.cos(a) + py * r * Math.sin(a);
+    z = z0(x, y) + 5.5; tx = gx; ty = gy; tz = z0(gx, gy) + .5;
+  } else if (FE.shot === 2) {   // crane over the trees looking back up the hole
+    x = gx + ux * 40 + px * (30 - 40 * u); y = gy + uy * 40 + py * (30 - 40 * u); z = z0(x, y) + 30 - 12 * u; tx = gx * .4; ty = gy * .4; tz = 0;
+  } else {                      // behind the tee, slow push in
+    const d = -26 + 14 * u; x = ux * d - px * 6; y = uy * d - py * 6; z = z0(x, y) + 3.2; tx = ux * 120; ty = uy * 120; tz = z0(0, 0) + 4;
+  }
+  V.x = x; V.y = y; V.z = z; V.yaw = Math.atan2(tx - x, ty - y); V.pitch = Math.atan2(z - tz, Math.hypot(tx - x, ty - y)); snapV = true;
+  const f = Math.max(0, 1 - FE.shotT / .7, (FE.shotT - (SHOT - .7)) / .7);
+  $('feFade').style.opacity = FE.screen === 'boot' ? 1 : (f * .95).toFixed(3);
+  return true;
+}
+
+// keyboard: any key on the title, arrows + Enter in the hub, Esc backs out of modals and screens
+function feKey(e) {
+  const k = e.key;
+  if (FE.screen === 'boot') { feBootDone(); e.preventDefault(); return true; }
+  const modal = document.querySelector('#fe .fe-modal.show');
+  if (modal) { if (k === 'Escape') { modal.classList.remove('show'); feSfx('back'); e.preventDefault(); } return k === 'Escape'; }
+  if ((typeof shopOpen !== 'undefined' && shopOpen) || [...document.querySelectorAll('#career,#prof,#daily,#rtg,#pass,#shop,#lobby,#modp,#dev')].some(x => x.classList.contains('show'))) return false;
+  if (FE.screen === 'title') { if (k !== 'Tab') { feEnterHub(); e.preventDefault(); return true; } return false; }
+  if (FE.screen === 'hub') {
+    const n = FE.items.length;
+    if (k === 'ArrowDown' || k === 'ArrowRight') { feFocus((FE.focus + 1) % n); FE.items[FE.focus].el.focus({ preventScroll: true }); feSfx('hover'); e.preventDefault(); return true; }
+    if (k === 'ArrowUp' || k === 'ArrowLeft') { feFocus((FE.focus - 1 + n) % n); FE.items[FE.focus].el.focus({ preventScroll: true }); feSfx('hover'); e.preventDefault(); return true; }
+    if (k === 'Escape') { feSfx('back'); feShow('title'); e.preventDefault(); return true; }
+    return false;   // Enter / Space reach the focused button natively
+  }
+  if (FE.screen === 'setup' && k === 'Escape') { feSfx('back'); feShow('hub'); e.preventDefault(); return true; }
+  return false;
+}
+
+// follow the game: leaving the menu hides the front end; coming back to the menu shows the hub
+function feTick(dt) {
+  FE.t += dt;
+  if (!S.menu && FE.screen !== 'off' && FE.screen !== 'boot') feShow('off');
+  else if (S.menu && FE.screen === 'off') feShow('hub');
+  if (FE.screen === 'boot' && FE.t > (FE.short ? 2.6 : 5.2)) feBootDone();
+}
+
+(function feInit() {
+  feBuild();
+  let seen = false; try { seen = !!localStorage.getItem('sg2:fe:seen'); } catch (e) { }
+  FE.short = seen; document.body.classList.toggle('fe-short', seen);
+  feShow('boot');
+  $('feBoot').addEventListener('click', feBootDone);
+  $('feTitle').addEventListener('click', e => { if (!e.target.closest('#fePress')) feEnterHub(); });
+  window.addEventListener('keydown', e => { if (S.menu || FE.screen === 'boot') { if (feKey(e)) e.stopImmediatePropagation(); } }, true);
+  let last = performance.now();
+  (function loop(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; feTick(dt); requestAnimationFrame(loop); })(last);
+})();
 // ---------------- rounds & flow ----------------
 const MNAME = id => MODES.find(m => m.id === id).name;
 function planWeather(n) {
@@ -3515,7 +3942,7 @@ function aimFromPointer(e) {
 window.addEventListener('keydown', e => {
   const k = e.key, fine = e.shiftKey ? .25 : 1;
   if (shopOpen) { if (k === 'Escape') closeShop(); return; }
-  if (S.menu) { if (k === 'Enter') { e.preventDefault(); $('startBtn').click(); } return; }
+  if (S.menu) { if (k === 'Enter' && document.body.classList.contains('fe-setup') && !(e.target && e.target.closest && e.target.closest('button,input,select'))) { e.preventDefault(); $('startBtn').click(); } return; }
   if (!S.paused && camKey(e, true)) return;
   if (k === 'Escape') { if (S.paused) closePause(); else if (S.state === 'power' || S.state === 'acc') cancelSwing(); else openPause(); return; }
   if (S.paused) return;

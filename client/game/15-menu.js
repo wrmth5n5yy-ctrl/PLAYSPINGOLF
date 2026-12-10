@@ -42,6 +42,7 @@ function openMenu() {
 }
 $('startBtn').onclick = () => { ac(); S.rtg = null; S.daily = null; carDiffRestore(); S.career = null; refreshBuild(); startRound(); };
 function menuCam() {
+  if (typeof feCam === 'function' && feCam()) return;
   const a = S.time * .07, cx = 0, cy = 40, r = 60;
   V.x = cx + Math.sin(a) * r; V.y = cy - Math.cos(a) * r * .9; V.z = 15 + Math.sin(S.time * .2) * 2; V.yaw = Math.atan2(cx - V.x, cy - V.y); V.pitch = .26;
 }
