@@ -21,11 +21,11 @@ namespace
 {
 	// running round totals survive level changes (one level per hole)
 	int32 GRoundStrokes = 0, GRoundPar = 0;
-	const double FullCarry[] = { 250, 225, 190, 160, 132, 110, 85 };
 	constexpr double PullFull = 320.0;   // mouse counts for a full backswing
 	constexpr double FaceScale = 140.0;  // mouse counts sideways at impact for a fully open/closed face
 	// objects the ball has already hit this shot (it falls through them afterwards)
 	TArray<TWeakObjectPtr<UPrimitiveComponent>> HitThisShot;
+	double GTempC = 20;
 
 	bool IsTerrain(const UPrimitiveComponent* C)
 	{
@@ -87,6 +87,15 @@ void APSGGolfer::BeginPlay()
 	AimDeg = FMath::RadiansToDegrees(FMath::Atan2(Pin.X - Ball.P.X, Pin.Y - Ball.P.Y));
 	CamYaw = AimDeg;
 	ClubIdx = 0; AutoClub();
+	// conditions for this hole: wind up to 16 mph from any direction, 8-32 C, firmness 0.85-1.2
+	{
+		FRandomStream Rs((int32)(FDateTime::Now().GetTicks() % 100000) + HoleNum * 7919);
+		const double Mph = FMath::Square(Rs.FRand()) * 16.0, Dir = Rs.FRandRange(0, 360);
+		GWind = FVector2D(FMath::Sin(FMath::DegreesToRadians(Dir)), FMath::Cos(FMath::DegreesToRadians(Dir))) * (Mph * 0.48889);
+		GTempC = Rs.FRandRange(8, 32);
+		GAir = AirDensity(GTempC, 0);
+		GFirm = Rs.FRandRange(0.85, 1.2);
+	}
 	Arm->bDoCollisionTest = true;   // keep the camera out of trees
 	Arm->ProbeSize = 15.f;
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
@@ -94,7 +103,7 @@ void APSGGolfer::BeginPlay()
 		PC->SetInputMode(FInputModeGameOnly());
 		PC->bShowMouseCursor = false;
 	}
-	Say(FString::Printf(TEXT("Hole %d  -  Par %d  -  %d yards"), HoleNum, Par, FMath::RoundToInt(DistToPinYd())));
+	Say(FString::Printf(TEXT("Hole %d  -  Par %d  -  %d yards  -  wind %.0f mph  -  %.0f F"), HoleNum, Par, FMath::RoundToInt(DistToPinYd()), GWind.Size() / 0.48889, GTempC * 1.8 + 32));
 	PlaceVisuals();
 }
 
@@ -131,6 +140,22 @@ void APSGGolfer::LoadHoleData()
 				const FString& L = Lines[J + 1];
 				for (int32 I = 0; I < SurfNx && I < L.Len(); I++) Surf[J * SurfNx + I] = (uint8)(L[I] - TEXT('0'));
 			}
+			// deep rough: rough more than ~6 yards from any short grass, sand or water (the first cut stays playable)
+			const int32 Rc = FMath::Max(1, FMath::RoundToInt(6.0 / FMath::Max(0.25, SurfSt)));
+			TArray<uint8> Out = Surf;
+			for (int32 J = 0; J < SurfNy; J++) for (int32 I = 0; I < SurfNx; I++)
+			{
+				if (Surf[J * SurfNx + I] != 0) continue;
+				bool bNear = false;
+				for (int32 Dj = -Rc; Dj <= Rc && !bNear; Dj++) for (int32 Di = -Rc; Di <= Rc; Di++)
+				{
+					const int32 X = I + Di, Y = J + Dj;
+					if (X < 0 || Y < 0 || X >= SurfNx || Y >= SurfNy || Di * Di + Dj * Dj > Rc * Rc) continue;
+					if (Surf[Y * SurfNx + X] != 0) { bNear = true; break; }
+				}
+				if (!bNear) Out[J * SurfNx + I] = (uint8)ESurf::DeepRough;
+			}
+			Surf = MoveTemp(Out);
 		}
 	}
 }
@@ -140,7 +165,8 @@ ESurf APSGGolfer::SurfAt(double X, double Y) const
 	if (SurfNx == 0) return ESurf::Fairway;
 	const int32 I = FMath::RoundToInt((X - SurfX0) / SurfSt), J = FMath::RoundToInt((Y - SurfY0) / SurfSt);
 	if (I < 0 || J < 0 || I >= SurfNx || J >= SurfNy) return ESurf::Out;
-	return (ESurf)FMath::Min<uint8>(Surf[J * SurfNx + I], 6);
+	const uint8 V = Surf[J * SurfNx + I];
+	return V == (uint8)ESurf::DeepRough ? ESurf::DeepRough : (ESurf)FMath::Min<uint8>(V, 6);
 }
 ESurf APSGGolfer::LieSurf() const { return SurfAt(Ball.P.X, Ball.P.Y); }
 double APSGGolfer::DistToPinYd() const { return FVector2D::Distance(FVector2D(Ball.P.X, Ball.P.Y), Pin); }
@@ -170,11 +196,17 @@ bool APSGGolfer::GroundAt(double X, double Y, double& OutZ, FVector& OutN) const
 void APSGGolfer::AutoClub()
 {
 	const TArray<FClub>& C = Clubs();
-	if (LieSurf() == ESurf::Green) { ClubIdx = C.Num() - 1; return; }
-	const double D = DistToPinYd();
+	const ESurf Lie = LieSurf();
+	if (Lie == ESurf::Green) { ClubIdx = C.Num() - 1; return; }
+	// the shortest club that still carries the distance (allowing for wind along the line)
+	const double R = FMath::DegreesToRadians(AimDeg);
+	const double Along = GWind.X * FMath::Sin(R) + GWind.Y * FMath::Cos(R); // yd/s, + = helping
+	const double D = DistToPinYd() * (1 - 0.012 * Along / 0.48889);
 	ClubIdx = 0;
-	for (int32 i = 0; i < 7; i++) if (FullCarry[i] >= D * 0.97) ClubIdx = i;
-	if (LieSurf() == ESurf::Sand && ClubIdx < 6 && D < 40) ClubIdx = 6;
+	for (int32 i = 0; i < C.Num() - 1; i++) if (C[i].Carry >= D * 0.97) ClubIdx = i;
+	if ((Lie == ESurf::Sand || Lie == ESurf::DeepRough) && D < 40) ClubIdx = ClubIndex(TEXT("SW"));
+	if (Lie == ESurf::DeepRough && C[ClubIdx].Loft < 19) ClubIdx = ClubIndex(TEXT("6I")); // no woods or long irons out of deep rough
+	if (Lie == ESurf::Sand && C[ClubIdx].Loft < 21) ClubIdx = ClubIndex(TEXT("7I"));
 }
 
 void APSGGolfer::ResetToBall()
@@ -221,6 +253,26 @@ void APSGGolfer::TickAim(float Dt)
 	if (PC->WasInputKeyJustPressed(EKeys::X)) Shape = 0;
 	if (PC->WasInputKeyJustPressed(EKeys::R)) SpinIntent = FMath::Min(1.0, SpinIntent + 0.5);
 	if (PC->WasInputKeyJustPressed(EKeys::F)) SpinIntent = FMath::Max(-1.0, SpinIntent - 0.5);
+#if WITH_EDITOR
+	// testing (editor builds only): P drops the ball on the green about 9 yards from the pin, O on the fairway about 40 yards out
+	if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::O))
+	{
+		const bool bGreen = PC->WasInputKeyJustPressed(EKeys::P);
+		const double Want = bGreen ? 9 : 40; double Best = 1e9; FVector2D BestP = Pin;
+		for (int32 J = 0; J < SurfNy; J++) for (int32 I = 0; I < SurfNx; I++)
+		{
+			const ESurf Sf = (ESurf)Surf[J * SurfNx + I];
+			if (bGreen ? Sf != ESurf::Green : Sf != ESurf::Fairway) continue;
+			const FVector2D P(SurfX0 + I * SurfSt, SurfY0 + J * SurfSt);
+			const double E = FMath::Abs(FVector2D::Distance(P, Pin) - Want) + (P.Y > Pin.Y ? 3 : 0);
+			if (E < Best) { Best = E; BestP = P; }
+		}
+		double Gz; FVector N;
+		Ball = FBall(); Ball.P = FVector(BestP.X, BestP.Y, GroundAt(BestP.X, BestP.Y, Gz, N) ? Gz : Ball.P.Z);
+		ResetToBall(); CamYaw = AimDeg;
+		Say(FString::Printf(TEXT("Test: ball moved to the %s, %.0f yd from the pin"), bGreen ? TEXT("green") : TEXT("fairway"), DistToPinYd()));
+	}
+#endif
 	if (PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
 	{
 		State = EPSGState::Swing; SwingY = SwingX = 0; SwingPeak = 0; TopX = 0; DownPts.Reset();
@@ -295,7 +347,7 @@ void APSGGolfer::TickFlight(float Dt)
 		if (!Ball.bRoll)
 		{
 			const FVector Prev = Ball.P;
-			AirStep(Ball, Step, FVector2D::ZeroVector);
+			AirStep(Ball, Step, GWind);
 			// trees and other objects in the way: knock the ball down
 			FHitResult H; FCollisionQueryParams Q(SCENE_QUERY_STAT(PSGFlight), true, this);
 			for (const TWeakObjectPtr<UPrimitiveComponent>& C : TerrainComps) if (C.IsValid()) Q.AddIgnoredComponent(C.Get());
@@ -356,7 +408,7 @@ void APSGGolfer::EndShot(bool bWater, bool bOut, bool bHoled)
 		const int32 D = Strokes - Par;
 		static const TCHAR* Names[] = { TEXT("Albatross!"), TEXT("Eagle!"), TEXT("Birdie!"), TEXT("Par"), TEXT("Bogey"), TEXT("Double bogey") };
 		const FString Name = Strokes == 1 ? FString(TEXT("Hole in one!")) : (D >= -3 && D <= 2) ? FString(Names[D + 3]) : FString::Printf(TEXT("+%d"), D);
-		Say(FString::Printf(TEXT("%s  %d strokes.  Press Enter for %s"), *Name, Strokes, HasNextHole() ? TEXT("the next hole") : TEXT("a new round")));
+		Say(FString::Printf(TEXT("%s  %d stroke%s.  Press Enter for %s"), *Name, Strokes, Strokes == 1 ? TEXT("") : TEXT("s"), HasNextHole() ? TEXT("the next hole") : TEXT("a new round")));
 		MessageTime = 1e9;
 		return;
 	}

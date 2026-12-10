@@ -65,10 +65,26 @@ def build_hole(n, info):
     unreal.EditorLoadingAndSavingUtils.save_map(ELL.get_editor_world(), level)
     log('built ' + level)
 
+def fix_materials():
+    """Mark every imported course material as used with Nanite (the course meshes are Nanite since Shader Model 6 is on);
+    without the flag Unreal draws the default material in game."""
+    n = 0
+    for path in EAL.list_assets('/Game/Holes', recursive=True, include_folder=False):
+        a = EAL.load_asset(path)
+        if isinstance(a, unreal.Material):
+            ok = unreal.MaterialEditingLibrary.set_material_usage(a, unreal.MaterialUsage.MATUSAGE_NANITE) if hasattr(unreal.MaterialEditingLibrary, 'set_material_usage') else False
+            if not ok:
+                try: a.set_editor_property('used_with_nanite', True); ok = True
+                except Exception as e: log('nanite flag %s: %s' % (path, e))
+            unreal.MaterialEditingLibrary.recompile_material(a)
+            EAL.save_loaded_asset(a); n += 1
+    log('materials marked for Nanite: %d' % n)
+
 def build_all():
     info = json.load(open(os.path.join(IMPORT, 'holes.json')))
     for h in info['holes']: build_hole(h['n'], h)
     if EAL.does_asset_exist('/Game/Maps/Hole1'): unreal.EditorLoadingAndSavingUtils.load_map('/Game/Maps/Hole1')
+    fix_materials()
     log('done: %d holes' % len(info['holes']))
 
 if __name__ == '__main__':

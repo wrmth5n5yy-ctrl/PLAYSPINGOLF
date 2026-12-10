@@ -11,10 +11,29 @@ namespace PSG
 	constexpr double KM = KD * CLK * RB / CD;
 	constexpr double YardCm = 91.44;
 
-	enum class ESurf : uint8 { Rough = 0, Fairway, Tee, Fringe, Green, Sand, Water, Out };
+	enum class ESurf : uint8 { Rough = 0, Fairway, Tee, Fringe, Green, Sand, Water, Out, DeepRough };
+
+	// Conditions for the current hole. Wind in yd/s in the yard frame (x right, y toward the green);
+	// Air = air density relative to sea level at 15 C (drag and lift both scale with it); Firm = ground firmness
+	// (1 normal, >1 firmer: more bounce and roll, <1 softer).
+	inline FVector2D GWind = FVector2D::ZeroVector;
+	inline double GAir = 1.0, GFirm = 1.0;
+	// air density from temperature (C) and altitude (m), relative to 1.225 kg/m^3
+	inline double AirDensity(double TempC, double AltM)
+	{
+		const double P = 101325.0 * FMath::Pow(1 - 2.25577e-5 * AltM, 5.25588), T = TempC + 273.15;
+		return P / (287.05 * T) / 1.225;
+	}
 
 	struct FSurfProps { double E, T, Grip, Roll; };
+	inline FSurfProps SurfPropsBase(ESurf S);
 	inline FSurfProps SurfProps(ESurf S)
+	{
+		FSurfProps P = SurfPropsBase(S);
+		P.E *= FMath::Clamp(0.6 + 0.4 * GFirm, 0.5, 1.4); P.Roll /= FMath::Clamp(GFirm, 0.6, 1.6);
+		return P;
+	}
+	inline FSurfProps SurfPropsBase(ESurf S)
 	{
 		switch (S)
 		{
@@ -23,6 +42,7 @@ namespace PSG
 		case ESurf::Fairway:
 		case ESurf::Tee:     return { 0.38, 0.58, 0.0006, 2.6 };
 		case ESurf::Sand:    return { 0.0, 0.05, 0.0, 16.0 };
+		case ESurf::DeepRough: return { 0.08, 0.25, 0.0001, 10.0 };
 		default:             return { 0.14, 0.36, 0.0002, 6.5 };
 		}
 	}
@@ -32,6 +52,7 @@ namespace PSG
 		switch (S)
 		{
 		case ESurf::Rough: return { 0.86, 1.4, 0.55, TEXT("Rough") };
+		case ESurf::DeepRough: return { 0.68, 1.8, 0.35, TEXT("Deep rough") };
 		case ESurf::Sand:  return { 0.72, 1.5, 0.6, TEXT("Bunker") };
 		case ESurf::Tee:   return { 1, 1, 1, TEXT("Tee box") };
 		case ESurf::Green: return { 1, 1, 1, TEXT("Green") };
@@ -40,15 +61,25 @@ namespace PSG
 		}
 	}
 
-	struct FClub { const TCHAR* Id; const TCHAR* Name; double V, Loft, Spin; bool bPutter; };
+	// Carry = full-swing carry in still air at sea level (yards); V is fitted so the physics reproduces it.
+	struct FClub { const TCHAR* Id; const TCHAR* Name; double V, Loft, Spin; bool bPutter; double Carry; };
 	inline const TArray<FClub>& Clubs()
 	{
 		static const TArray<FClub> C = {
-			{ TEXT("DR"), TEXT("Driver"), 76.8, 11, 2600, false }, { TEXT("3W"), TEXT("3 Wood"), 66.2, 14, 3400, false },
-			{ TEXT("5I"), TEXT("5 Iron"), 57.1, 17, 5000, false }, { TEXT("7I"), TEXT("7 Iron"), 50.0, 21, 6500, false },
-			{ TEXT("9I"), TEXT("9 Iron"), 43.4, 27, 8000, false }, { TEXT("PW"), TEXT("P Wedge"), 38.6, 33, 9000, false },
-			{ TEXT("SW"), TEXT("S Wedge"), 33.6, 42, 9800, false }, { TEXT("PT"), TEXT("Putter"), 10.5, 0, 0, true } };
+			{ TEXT("DR"), TEXT("Driver"), 76.8, 11, 2600, false, 250 }, { TEXT("3W"), TEXT("3 Wood"), 66.2, 14, 3400, false, 225 },
+			{ TEXT("4H"), TEXT("4 Hybrid"), 60.65, 16, 4300, false, 205 }, { TEXT("5I"), TEXT("5 Iron"), 57.1, 17, 5000, false, 190 },
+			{ TEXT("6I"), TEXT("6 Iron"), 53.49, 19, 5700, false, 175 }, { TEXT("7I"), TEXT("7 Iron"), 50.0, 21, 6500, false, 160 },
+			{ TEXT("8I"), TEXT("8 Iron"), 46.66, 24, 7300, false, 146 }, { TEXT("9I"), TEXT("9 Iron"), 43.4, 27, 8000, false, 132 },
+			{ TEXT("PW"), TEXT("P Wedge"), 38.6, 33, 9000, false, 110 }, { TEXT("GW"), TEXT("Gap Wedge"), 36.08, 37, 9400, false, 98 },
+			{ TEXT("SW"), TEXT("S Wedge"), 33.6, 42, 9800, false, 85 }, { TEXT("LW"), TEXT("Lob Wedge"), 30.84, 48, 10000, false, 70 },
+			{ TEXT("PT"), TEXT("Putter"), 10.5, 0, 0, true, 0 } };
 		return C;
+	}
+	inline int32 ClubIndex(const TCHAR* Id)
+	{
+		const TArray<FClub>& C = Clubs();
+		for (int32 i = 0; i < C.Num(); i++) if (FCString::Strcmp(C[i].Id, Id) == 0) return i;
+		return 0;
 	}
 
 	struct FBall
@@ -85,10 +116,10 @@ namespace PSG
 	{
 		const double Wf = 0.5 + 0.5 * FMath::Clamp(B.P.Z / 20.0, 0.0, 1.0);
 		const FVector R(B.V.X - Wind.X * Wf, B.V.Y - Wind.Y * Wf, B.V.Z);
-		const double Sp = R.Size() + 1e-9;
-		FVector A = -KD * Sp * R; A.Z -= G;
-		FVector M = FVector::CrossProduct(B.W, R) * KM;
-		const double Cap = KD / CD * CLMAX * Sp * Sp, Mag = M.Size();
+		const double Sp = R.Size() + 1e-9, Rho = GAir;
+		FVector A = -KD * Rho * Sp * R; A.Z -= G;
+		FVector M = FVector::CrossProduct(B.W, R) * KM * Rho;
+		const double Cap = KD * Rho / CD * CLMAX * Sp * Sp, Mag = M.Size();
 		if (Mag > Cap) M *= Cap / Mag;
 		A += M;
 		B.V += A * Dt; B.P += B.V * Dt;

@@ -32,12 +32,31 @@ void APSGHUD::DrawHUD()
 	Text(TP > 0 ? FString::Printf(TEXT("Round %d (%s%d)"), Tot, Tot - TP >= 0 ? TEXT("+") : TEXT(""), Tot - TP) : FString(TEXT("Round: first hole")), 28 * S, 76 * S, Soft, S);
 	Text(FString::Printf(TEXT("%s  %.0f yd to pin"), LieFor(Golfer->LieSurf()).Name, Golfer->DistToPinYd()), 28 * S, 98 * S, Soft, S);
 
+	// wind: arrow shows where the wind blows relative to your aim (up = toward the target)
+	{
+		const double Mph = GWind.Size() / 0.48889;
+		DrawRect(FLinearColor(0, 0, 0, 0.45f), 16 * S, 132 * S, 270 * S, 64 * S);
+		const float Cx = 52 * S, Cy = 164 * S, R = 22 * S;
+		if (Mph > 0.5)
+		{
+			const double Rel = FMath::DegreesToRadians(FMath::RadiansToDegrees(FMath::Atan2(GWind.X, GWind.Y)) - Golfer->AimDeg);
+			const float Dx = (float)FMath::Sin(Rel), Dy = (float)-FMath::Cos(Rel);
+			const FLinearColor Wc(0.55f, 0.85f, 1.f);
+			DrawLine(Cx - Dx * R, Cy - Dy * R, Cx + Dx * R, Cy + Dy * R, Wc, 3 * S);
+			DrawLine(Cx + Dx * R, Cy + Dy * R, Cx + Dx * R * 0.4f - Dy * R * 0.45f, Cy + Dy * R * 0.4f + Dx * R * 0.45f, Wc, 3 * S);
+			DrawLine(Cx + Dx * R, Cy + Dy * R, Cx + Dx * R * 0.4f + Dy * R * 0.45f, Cy + Dy * R * 0.4f - Dx * R * 0.45f, Wc, 3 * S);
+			const TCHAR* Kind = Dy < -0.6f ? TEXT("helping") : Dy > 0.6f ? TEXT("into you") : Dx > 0 ? TEXT("left to right") : TEXT("right to left");
+			Text(FString::Printf(TEXT("Wind %.0f mph, %s"), Mph, Kind), 86 * S, 142 * S, FLinearColor::White, S);
+		}
+		else Text(TEXT("Calm"), 86 * S, 142 * S, FLinearColor::White, S);
+		Text(FString::Printf(TEXT("Air %.0f%%   Ground %s"), GAir * 100, GFirm > 1.08 ? TEXT("firm") : GFirm < 0.93 ? TEXT("soft") : TEXT("normal")), 86 * S, 166 * S, Soft, 0.9f * S);
+	}
+
 	// club and settings
 	const FClub& C = Clubs()[Golfer->ClubIdx];
 	DrawRect(FLinearColor(0, 0, 0, 0.45f), W - 286 * S, 16 * S, 270 * S, 108 * S);
 	Text(C.Name, W - 274 * S, 24 * S, Gold, 1.3f * S);
-	const double Full[] = { 250, 225, 190, 160, 132, 110, 85 };
-	Text(C.bPutter ? FString(TEXT("Putter")) : FString::Printf(TEXT("Full carry about %.0f yd"), Full[FMath::Min(Golfer->ClubIdx, 6)]), W - 274 * S, 52 * S, Soft, S);
+	Text(C.bPutter ? FString(TEXT("Putter")) : FString::Printf(TEXT("Full carry about %.0f yd"), C.Carry), W - 274 * S, 52 * S, Soft, S);
 	Text(FString::Printf(TEXT("Shape %s   Spin %s"),
 		FMath::Abs(Golfer->Shape) < 0.01 ? TEXT("straight") : Golfer->Shape < 0 ? TEXT("draw") : TEXT("fade"),
 		FMath::Abs(Golfer->SpinIntent) < 0.01 ? TEXT("normal") : Golfer->SpinIntent > 0 ? TEXT("more") : TEXT("less")), W - 274 * S, 74 * S, Soft, S);

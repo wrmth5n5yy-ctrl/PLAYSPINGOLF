@@ -133,6 +133,36 @@ The swing is turned into an impact, and the launch comes from the impact:
 - Pure, full, centred swings give exactly the old club distances, so the caddie, AI and course design stay calibrated.
 - Shot panel shows shape, club speed, smash, face, path, face-to-path, attack, dynamic loft, spin axis, strike location.
 
+
+### Unreal status (Dec 10, late morning)
+- Builds and plays in UE 5.8 on the owner's PC (`Documents/PlaySpinGolf/Unreal/PlaySpinGolf`); `.uproject` is now associated
+  with Unreal, so double-clicking it opens the project. To force a full C++ rebuild with the editor closed, append
+  `-stale` to `BuildId` in `Binaries/Win64/UnrealEditor.modules`; reopening then prompts "rebuild?" (Live Coding cannot
+  safely change struct layouts: it crashed in PSGHUD after FClub gained a field).
+- Verified in game: full drive (156 mph / 1.49 smash / 11 deg / 2,583 rpm), tree knock-downs, camera collision, putting on
+  slope physics (9 yd putt holed), hole-out message, Enter to the next hole, round score carried, wind/air/firmness HUD.
+- Written, compiled and unit-checked off-device (`/tmp/phystest` style mock: g++ -Wshadow, carries within 0.3 yd), NOT yet
+  confirmed in the editor after the last rebuild: wind + air density + firmness in the physics, deep rough (rough >6 yd
+  from short grass), 14-club bag (DR 3W 4H 5I 6I 7I 8I 9I PW GW SW LW PT; V fitted to carries 250-70), wind-aware club
+  pick, P/O test keys (editor only), "1 stroke" wording.
+- Rebuild was in progress (clicked Yes on "rebuild modules") when the device disconnected.
+
+### Visual target (owner's reference board: docs/reference/visual_target_board.png)
+Golden-hour light with long shadows and sun flare through tall pines, soft haze in the trees, glassy ponds reflecting
+sky and treeline, raked bunker sand with defined lips, tight mown stripes and crisp fairway/rough edges, cart paths,
+clubhouse at dusk. Plan, in order:
+1. `Content/Python/look_dev.py` (written, NOT yet run): golden-hour sun (13 deg, 4300 K, light shafts), volumetric fog,
+   real-time sky light, unbound post-process (histogram exposure, bloom, vignette, warm white balance, AO, Lumen
+   quality), reflective rippled water material `M_PSG_Water` using `Import/Textures/T_PSG_WaterRipples_N.png`.
+   Also `build_course.fix_materials()` marks course materials for Nanite (SM6 is on; without the flag the default
+   material shows in game). Run: `py import importlib, build_course, look_dev; build_course.fix_materials(); look_dev.apply_all()`
+2. Pines: Blender loblolly-pine set (tall bare trunks, high crowns, 3 LODs) replacing the round broadleaf crowns.
+3. Grass: Nanite/instanced blade clumps per surface (fairway short + stripes, rough long, green very short), wind sway.
+4. Bunkers: rake-pattern height + normal textures, lips; sand material with sparkle/roughness variation.
+5. Terrain material: per-surface PBR (fairway/rough/fringe/green) instead of the painted ground texture; mowing stripes.
+6. Cart paths, clubhouse, golf cart (Blender props exist for the web game: reuse), distant tree line.
+7. Broadcast camera: tee shot follow, landing cam, green cam.
+
 ## Not done yet (in priority order)
 1. Owner review of the Dec 10 changes: the new main menu layout, the 3D golfer's look, forward tees and the fairway start.
 2. Unreal: opened and verified on the owner's PC on Dec 10 (all 3 levels build, Play starts on the tee facing the pin;
