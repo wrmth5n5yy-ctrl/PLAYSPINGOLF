@@ -36,6 +36,9 @@ Never redo a finished item. Add to the log at the bottom when you finish somethi
 | Blender props: rocks, shrubs, flower beds, tee markers, tee sign, bench, ball washer, golf cart, cart paths | `assets-src/props.py`, `engine/src/props.js` | |
 | Christmas update, daily challenges, live leaderboard, usernames, bans, Road to Glory transfers/early graduation | worker + game | live |
 | **Physically based impact model** (Dec 9) | `00-physics.js` `makeBall`, `impactProfile` | see below |
+| Swing pad feedback: path arrow, face line, strike point; range face-vs-path chart | `18-swing-pad.js` `drawImpact` | |
+| Sloping lies (uphill/downhill/ball above or below feet), in HUD, panel and aim preview | `00-physics.js`, `08-sims.js` `lieSlope` | |
+| Crisp mown edges + first-cut band from signed-distance fields | `engine/src/edges.js`, ground shader in `core.js` | tee box blob still soft (see known issues) |
 
 ### Impact model (swing mechanics)
 The swing is turned into an impact, and the launch comes from the impact:
@@ -53,13 +56,10 @@ The swing is turned into an impact, and the launch comes from the impact:
 - Shot panel shows shape, club speed, smash, face, path, face-to-path, attack, dynamic loft, spin axis, strike location.
 
 ## Not done yet (in priority order)
-1. Swing feel: a visible swing-path trace and face indicator on the pad after each shot; a practice "swing analysis"
-   view on the range that plots face vs path.
-2. Lie physics: uphill/downhill/sidehill lies change launch and aim (data exists: `hfGrad` at the ball).
-3. Course look: crisp mown edges and stripes (signed-distance mask), bunker lips and rake marks, more tree species.
-4. Menus: restructure, statistics and player profile screens.
-5. Player character swing animation tied to the impact numbers (needs a rigged model: build in Blender, export GLB).
-6. Unreal Engine: cannot export to the web (HTML5 export was removed in UE 4.24). Only useful for a separate desktop game.
+1. Course look: tee box reads as a soft blob (grass blades + canvas colour), bunker lips and rake marks, more tree species.
+2. Menus: restructure, statistics and player profile screens.
+3. Player character swing animation tied to the impact numbers (needs a rigged model: build in Blender, export GLB).
+4. Unreal Engine: cannot export to the web (HTML5 export was removed in UE 4.24). Only useful for a separate desktop game.
 
 ## Decisions
 - Keep it a browser game on Cloudflare; Three.js, not Unreal.
@@ -71,4 +71,5 @@ The swing is turned into an impact, and the launch comes from the impact:
 - Swiftshader tests run at ~5 fps, so timing-based tests need long waits.
 
 ## Log
+- Dec 9 2026 (night): swing pad feedback, sloping lies, crisp mown edges.
 - Dec 9 2026: impact model, pad path/strike input, launch-monitor panel, `tests/swing-physics.mjs`, this file.

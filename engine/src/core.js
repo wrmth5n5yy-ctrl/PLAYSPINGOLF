@@ -1,6 +1,7 @@
 // PLAYSPINGOLF 3D engine (core). Reconstructed from the shipped bundle so it can be maintained as source.
 // Three.js r187 comes from npm. Short names below are the names the original build gave these classes;
 // they are kept so the reconstructed code behaves exactly like the shipped engine.
+import { buildEdges, EDGE_RANGE } from './edges.js';
 import * as THREE from "three";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { Sky } from "three/addons/objects/Sky.js";
@@ -2357,6 +2358,8 @@ function Wv(i, e, t) {
           tMask: { value: t ? t.mask : null },
           uRect: { value: t ? t.rect : new tt(0, 0, 1, 1) },
           uHasMask: { value: t ? 1 : 0 },
+          tEdge: { value: t && t.edge ? t.edge : null },
+          uHasEdge: { value: t && t.edge ? 1 : 0 },
           uSandCol: { value: t ? t.sandCol : new xe(1, 1, 1) },
         }),
         (r.vertexShader =
@@ -2374,7 +2377,7 @@ function Wv(i, e, t) {
  vWp = (modelMatrix*vec4(transformed,1.)).xyz;`,
             )),
         (r.fragmentShader =
-          `varying vec3 vWp; uniform float uWet, uSnow, uHasMask; uniform vec3 uOut, uSandCol; uniform sampler2D tGrass, tSand, tSandN, tMask, tNz; uniform vec4 uRect;
+          `varying vec3 vWp; uniform float uWet, uSnow, uHasMask, uHasEdge; uniform vec3 uOut, uSandCol; uniform sampler2D tGrass, tSand, tSandN, tMask, tNz, tEdge; uniform vec4 uRect;
 ` +
           Sp +
           Tp +
@@ -2384,7 +2387,14 @@ function Wv(i, e, t) {
               `#include <map_fragment>
         float dcam = distance(vWp, cameraPosition);
         vec4 mk = vec4(0.); if (uHasMask > .5) mk = texture2D(tMask, vec2((vWp.x - uRect.x) / uRect.z, (-vWp.z - uRect.y) / uRect.w));
-        float sand = mk.r, shortG = mk.g, green = mk.b;
+        float sand = mk.r, shortG = mk.g, green = mk.b, canvasW = clamp(shortG * 1.5 + green, 0., 1.);
+        if (uHasEdge > .5) { // crisp mown edges from signed distances (yards), anti-aliased by screen-space width
+          vec3 ed = (texture2D(tEdge, vec2((vWp.x - uRect.x) / uRect.z, (-vWp.z - uRect.y) / uRect.w)).rgb - .5) * ${(2 * EDGE_RANGE).toFixed(1)};
+          vec3 aw = max(fwidth(ed) * .8, vec3(.03));
+          shortG = smoothstep(-aw.x, aw.x, ed.x); green = smoothstep(-aw.y, aw.y, ed.y);
+          float cut = smoothstep(-4.5 - aw.z, -4.5 + aw.z, ed.z);   // first cut: the 4.5 yd band of semi-rough beside the fairway
+          canvasW = max(shortG, cut);
+        }
         vec2 q = vWp.xz;
         // photo grass detail, luminance-normalised so the course colours stay, at two scales to hide tiling
         vec3 g1 = texture2D(tGrass, q * .32).rgb, g2 = texture2D(tGrass, q * .061 + .37).rgb;
@@ -2393,7 +2403,7 @@ function Wv(i, e, t) {
         diffuseColor.rgb *= mix(1., gl * .6 + gl2 * .4, strength);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (g1 / max(.001, dot(g1, vec3(.333)))) * .33 / .0943 * .33, .12 * (1. - green));
         float n1 = fbm(q*.09); diffuseColor.rgb *= mix(.9, 1.08, n1);
-        if (uHasMask > .5) diffuseColor.rgb = mix(roughColor(uOut, q, dcam, 0., tNz, tGrass), diffuseColor.rgb, clamp(shortG * 1.5 + green, 0., 1.));
+        if (uHasMask > .5) diffuseColor.rgb = mix(roughColor(uOut, q, dcam, 0., tNz, tGrass), diffuseColor.rgb, canvasW);
         // real sand in the bunkers
         vec3 sd = texture2D(tSand, q * .45).rgb; float sl = dot(sd, vec3(.2126,.7152,.0722)) / .2279;
         diffuseColor.rgb = mix(diffuseColor.rgb, uSandCol * mix(.75, 1.15, sl), smoothstep(.35, .65, sand));
@@ -2424,11 +2434,13 @@ function Iv(i, e, t) {
     o = new Float32Array(r),
     a = new Float32Array(r),
     l = new Float32Array(r),
-    c = new Float32Array(r);
+    c = new Float32Array(r),
+    fwy = new Float32Array(r);
   for (let Z = 0; Z < s; Z++)
     for (let Y = 0; Y < n; Y++) {
       let R = t(i, e.x0 + Y + 0.5, e.y0 + Z + 0.5),
         X = Z * n + Y;
+      fwy[X] = R === "fairway" ? 1 : 0;
       ((o[X] = R === "sand" ? 1 : 0),
         (a[X] = R === "fairway" || R === "tee" || R === "fringe" || R === "green" ? 1 : 0),
         (l[X] = R === "green" ? 1 : 0),
@@ -2496,8 +2508,11 @@ function Iv(i, e, t) {
       O = (ee, Q) => (v[(Q * n + ee) * 4 + 3] / 255) * 4 - 2;
     return O(I, T) * (1 - N) * (1 - F) + O(I + 1, T) * N * (1 - F) + O(I, T + 1) * (1 - N) * F + O(I + 1, T + 1) * N * F;
   };
+  let edge = null;
+  try { edge = buildEdges({ n, s, short: a, green: l, fair: fwy }, e.x0, e.y0, (x, y) => t(i, x, y)); } catch (err) { edge = null; }
   return {
     mask: g,
+    edge,
     rect: new tt(e.x0, e.y0, n, s),
     heightAt: (Z, Y) => (Z < e.x0 || Z > e.x0 + n || Y < e.y0 || Y > e.y0 + s ? 0 : q(Z, Y)),
   };
@@ -2525,7 +2540,7 @@ function Nv(i, e, t) {
     P.needsUpdate = !0; y.computeVertexNormals();
   }
   let m = new Pe(y, z);
-  (m.position.copy(nn((a + u) / 2, (c + l) / 2, 0)), (m.receiveShadow = !0), (m.userData.disp = [z, p, f.mask]), i.add(m));
+  (m.position.copy(nn((a + u) / 2, (c + l) / 2, 0)), (m.receiveShadow = !0), (m.userData.disp = [z, p, f.mask, f.edge].filter(Boolean)), i.add(m));
   let d = (c + l) / 2;
   if (e.sea) {
     let x = new Pe(new Dn(2e4, 24e3), Zp(t, !0));
