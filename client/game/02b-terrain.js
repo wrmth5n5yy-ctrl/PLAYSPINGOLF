@@ -71,12 +71,16 @@ function buildTerrain(h) {
       const d = Math.hypot(x - b.x, y - b.y); if (d > b.r + 3) continue;
       z += -.55 * (1 - sstep(b.r * .25, b.r, d)) + .2 * Math.exp(-(((d - b.r - .4) / .9) ** 2));
     }
-    // ponds: flat-ish bed below the lake level, banks blending out
-    for (const w of W) {
-      const d = Math.hypot(x - w.x, y - w.y); if (d > w.r + 9) continue;
-      const bank = w.lv + .12, bed = w.lv - .9 * (1 - sstep(w.r * .3, w.r, d)) - .1;
-      const target = d < w.r ? Math.min(bed, w.lv - .25) : bank + (z - bank) * sstep(w.r, w.r + 9, d);
-      z = d < w.r ? Math.min(z, target) : target;
+    // ponds: measured against the whole lake's shoreline (signed distance to the union of its circles), so
+    // overlapping circles never undo each other. Shallow at the edge, deep in the middle, a smooth bank around it.
+    if (W.length) {
+      let sd = 1e9, lw = null;
+      for (const w of W) { const d = Math.hypot(x - w.x, y - w.y) - w.r; if (d < sd) { sd = d; lw = w; } }
+      if (sd < 10) {
+        const lv = lw.lv;
+        if (sd < 0) z = Math.min(z, lv - .36 - .8 * sstep(0, Math.min(8, lw.r * .6), -sd));
+        else { const bank = lv - .36 + .48 * sstep(0, 1.5, sd); z = bank + (z - bank) * sstep(1.5, 10, sd); }
+      }
     }
     // sea: beach down to sea level
     if (h.sea) { const d = (x - h.sea.x) * h.sea.side; if (d > -45) z = z + (.35 - z) * sstep(-45, -8, d) - 1.6 * sstep(-2, 6, d); }

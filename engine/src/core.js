@@ -9,6 +9,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ext } from "./ext.js";
 import { buildGrass, grassInfo } from "./grass.js";
+import { buildWater } from "./water.js";
 import { setupPost, applyLevel, usePost } from "./post.js";
 import { detectTier, QUALITY_LEVEL, LEVEL_NAME } from "./quality.js";
 
@@ -2062,7 +2063,17 @@ function nl(i, e) {
       float ws = .25 + min(length(uWind), 25.)*.05; float hh = max(position.y,0.);
       transformed.x += sin(uTime*(1.1+ws*.5)+ph)*hh*hh*${e}*ws + uWind.x*.004*hh*hh;
       transformed.z += cos(uTime*(.9+ws*.4)+ph*1.3)*hh*hh*${e}*.7*ws - uWind.y*.004*hh*hh;`,
-        )));
+        )),
+      // keep cut-out foliage solid at a distance: smaller mip levels average leaf edges into transparency,
+      // so canopies would vanish below the alpha cut-off (the "bare stick" trees). Boost alpha by mip level.
+      (t.fragmentShader = t.fragmentShader.replace(
+        "#include <alphatest_fragment>",
+        `#if defined( USE_MAP ) && defined( USE_ALPHATEST )
+      { vec2 tsz = vec2(textureSize(map, 0)); vec2 ddx = dFdx(vMapUv * tsz), ddy = dFdy(vMapUv * tsz);
+        float mip = max(0., .5 * log2(max(dot(ddx, ddx), dot(ddy, ddy)))); diffuseColor.a *= 1. + mip * .3; }
+      #endif
+      #include <alphatest_fragment>`,
+      )));
   };
 }
 var Rc = {
@@ -2219,6 +2230,11 @@ function Vv(i, e, t) {
         lo: [c(a, a.trunkG, a.trunkM), a.canopyG ? c(a, a.canopyG, a.canopyM) : null],
         hi: l && l !== a ? [c(l, l.trunkG, l.trunkM), c(l, l.canopyG, l.canopyM)] : null,
       };
+    // per-tree canopy tint so neighbouring trees of one species don't look like copies
+    u.tint = o.map((p) => {
+      const q = Math.abs(Math.sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453) % 1, w = Math.abs(Math.sin(p.x * 39.35 + p.y * 11.13) * 24634.63) % 1;
+      return new xe(1, 1, 1).multiplyScalar(0.8 + q * 0.38).offsetHSL((w - 0.5) * 0.06, (q - 0.5) * 0.12, 0);
+    });
     ((u.mats = o.map((p) => {
       let h = p.r * t.tree.tw * (n === "cactus" ? 0.8 : 1),
         f = p.h * (n === "cactus" ? 0.9 : 1.05);
@@ -2247,9 +2263,10 @@ function Ip(i, e, t) {
         h = p ? o.hi : o.lo,
         f = p ? a++ : l++;
       for (let z of h) z && z.setMatrixAt(f, o.mats[u]);
+      h[1] && o.tint && h[1].setColorAt(f, o.tint[u]);
     });
-    for (let c of o.lo) c && ((c.count = l), (c.instanceMatrix.needsUpdate = !0), c.computeBoundingSphere());
-    if (o.hi) for (let c of o.hi) ((c.count = a), (c.instanceMatrix.needsUpdate = !0), c.computeBoundingSphere());
+    for (let c of o.lo) c && ((c.count = l), (c.instanceMatrix.needsUpdate = !0), c.instanceColor && (c.instanceColor.needsUpdate = !0), c.computeBoundingSphere());
+    if (o.hi) for (let c of o.hi) ((c.count = a), (c.instanceMatrix.needsUpdate = !0), c.instanceColor && (c.instanceColor.needsUpdate = !0), c.computeBoundingSphere());
   }
 }
 function Uv(i, e, t, n) {
@@ -2517,12 +2534,10 @@ function Nv(i, e, t) {
       (x.frustumCulled = !1),
       i.add(x));
   }
-  if (e.water.length) {
-    let x = Zp(t, !1);
-    for (let j of e.water) {
-      let v = new Pe(new vs(j.r - 0.4, 56), x);
-      ((v.userData.disp = [x]), (v.rotation.x = -Math.PI / 2), v.position.copy(nn(j.x, j.y, j.z !== undefined ? j.z : 0.025)), (v.receiveShadow = !0), i.add(v));
-    }
+  if (e.water.length) { // ponds follow the real shoreline and know their depth (see water.js)
+    jc || (jc = Xp());
+    let x = buildWater({ hole: e, theme: t, heightAt: Re.heightAt, toWorld: nn, colorOf: lt, normalMap: jc, patchFog: Js });
+    x && i.add(x);
   }
   return { x0: a, x1: u, y0: c, y1: l };
 }
