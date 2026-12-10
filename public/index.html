@@ -656,12 +656,12 @@ body.fe-hub .fe-item{animation:feItem .42s cubic-bezier(.2,.8,.2,1) calc(.08s + 
 .fe-back:hover{border-color:var(--acc)}
 
 /* small and portrait screens: stack the hub */
-@media (max-width:900px),(max-height:520px){
-  #feHub{grid-template-columns:1fr;grid-template-rows:auto auto auto auto;overflow:auto;align-content:start;background:rgba(3,16,10,.7)}
-  .fe-hublogo,#feNav,#feClub,#fePrev,#feChip{grid-column:1}
-  #feChip{grid-row:auto;justify-self:start}
-  #fePrev{grid-row:auto}
-  .fe-item span{display:none}
+@media (max-width:860px),(max-height:520px){
+  #feHub{display:flex;flex-direction:column;gap:12px;overflow-y:auto;background:rgba(3,16,10,.72)}
+  #feHub>*{flex:none}
+  #feChip{order:1;align-self:flex-start;white-space:normal;flex-wrap:wrap}
+  .fe-hublogo{order:0}#feNav{order:2;justify-content:flex-start}#fePrev{order:3;align-self:stretch}#feClub{order:4}
+  .fe-item{padding-top:4px;padding-bottom:4px}.fe-item span{display:none}
   .fe-cap,.fe-ver{display:none}
 }
 @media (prefers-reduced-motion:reduce){

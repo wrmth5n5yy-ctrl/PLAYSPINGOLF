@@ -130,11 +130,14 @@ await page.evaluate(() => window.__golf.openMenu());
 ok(await waitScreen('hub', 10000), 'quitting a round returns to the main menu');
 
 // layouts
-for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 640], [800, 600], [412, 860]]) {
+for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 640], [900, 700], [800, 784], [800, 600], [640, 480], [412, 860]]) {
   await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(700);
   const bad = await page.evaluate(() => [...document.querySelectorAll('#feHub button')].filter(b => { const r = b.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map(b => b.dataset.fe || b.className));
   const scroll = await page.evaluate(() => { const h = document.getElementById('feHub'); return h.scrollHeight > h.clientHeight + 2 ? getComputedStyle(h).overflowY : 'fits'; });
   ok(bad.length === 0 && (scroll === 'fits' || scroll === 'auto'), `layout ${w}x${h}: nothing off screen (${scroll})${bad.length ? ' ' + bad : ''}`);
+  const overlap = await page.evaluate(() => { const els = ['.fe-hublogo', '#feNav', '#feClub', '#fePrev', '#feChip'].map(s => document.querySelector(s)).filter(e => e.getBoundingClientRect().height); const o = [];
+    for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) { const a = els[i].getBoundingClientRect(), b = els[j].getBoundingClientRect(); if (a.left < b.right - 2 && b.left < a.right - 2 && a.top < b.bottom - 2 && b.top < a.bottom - 2) o.push(els[i].id || els[i].className, els[j].id || els[j].className); } return o; });
+  ok(overlap.length === 0, `layout ${w}x${h}: menu parts don't overlap${overlap.length ? ' (' + overlap.join(', ') + ')' : ''}`);
   await shot(`05-hub-${w}x${h}`);
 }
 
