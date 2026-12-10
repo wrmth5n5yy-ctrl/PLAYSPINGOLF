@@ -16,6 +16,7 @@
 #include "UObject/ConstructorHelpers.h"
 
 using namespace PSG;
+using namespace PSGTiming;
 
 namespace
 {

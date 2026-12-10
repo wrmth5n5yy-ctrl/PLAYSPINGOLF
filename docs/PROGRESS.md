@@ -239,3 +239,19 @@ clubhouse at dusk. Plan, in order:
     - A trailing chase camera that turns to follow the ball's direction.
     - New EPSGState::Result. The header changed, so do a full rebuild, not Live Coding.
 - **Console note:** typing into Unreal's console through the clipboard stopped working. Put the step in `Content/Python/go.py` and type `py go.py` key by key.
+
+### 2026-12-10 13:40 (local): turf colour, HUD live, Fab assets
+- HUD and shot flow are rebuilt and working in play: intro card and drop-in camera, scorebug, wind compass, club card, segmented meter, flag yardage tag, shot tracer, trailing camera, result banner ("Fairway, 235 yd to the pin  Carry 119  Total 151").
+  - Fix needed for this: static constexpr members can't sit inside an exported UCLASS (C2487). Moved to `namespace PSGTiming`.
+- Look:
+  - Haze thinned: fog density 0.0022, cooler inscatter, starts at 60 m.
+  - Sun raised to 19° and 5200 K. The 13° / 4300 K backlight was turning all turf tan.
+  - Vignette 0.2.
+  - Turf specular now comes from the mask (rough 0.10, fairway 0.14, green 0.28). Fairway and grass blades darker green.
+- Foliage placed on all 18 holes (15-40k blade clumps, 5-11k tufts, 50-100 bushes and 28-42 oaks per hole). The old blob broadleaf trees are gone.
+- **Fab (owner approved the 4 items and accepting the Fab EULA):** Megascans Wild Grass, Ribbon Grass and Grass (Medium quality) are in /Game/Fab/Megascans/Plants. Megaplants Baltic Pine (Pinus sylvestris, UE 5.8) is in /Game/Megaplant_Library/Tree_Baltic_Pine.
+  - The pine needs the experimental Procedural Vegetation Editor plus the PCG and DynamicWind plugins. They are added to PlaySpinGolf.uproject and load on the next restart.
+  - Don't save the pine assets before the plugin loads.
+  - Quixel's own listing says Megaplants and the PVE are experimental and not recommended for shipping.
+- `Content/Python/fab_foliage.py` replaces our tufts with a 40% subsample of the Megascans grasses (30-80 cm, culled at 90 m). It has not been run yet; first test is on hole 1 via go.py.
+- Unreal sometimes stops accepting injected mouse clicks (keys still work). It came back after the owner touched the PC. If stuck, ask them to click.

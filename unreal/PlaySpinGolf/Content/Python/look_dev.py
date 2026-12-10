@@ -85,18 +85,18 @@ def relight_level(water):
     actors = ELL.get_all_level_actors()
     for a in actors:
         if isinstance(a, unreal.DirectionalLight):
-            # golden hour: sun 13 degrees up, ahead and to the left of the tee so the player looks into warm backlight
-            a.set_actor_rotation(unreal.Rotator(roll=0, pitch=-13, yaw=72), False)
+            # golden hour: sun 19 degrees up, ahead and to the left of the tee so the player looks into warm backlight
+            a.set_actor_rotation(unreal.Rotator(roll=0, pitch=-19, yaw=72), False)
             lc = a.get_component_by_class(unreal.DirectionalLightComponent)
-            for k, v in (('intensity', 9.0), ('use_temperature', True), ('temperature', 4300.0), ('atmosphere_sun_light', True),
-                         ('cast_volumetric_shadow', True), ('volumetric_scattering_intensity', 1.4), ('enable_light_shaft_bloom', True),
+            for k, v in (('intensity', 9.0), ('use_temperature', True), ('temperature', 5200.0), ('atmosphere_sun_light', True),
+                         ('cast_volumetric_shadow', True), ('volumetric_scattering_intensity', 0.6), ('enable_light_shaft_bloom', True),
                          ('bloom_scale', 0.12), ('bloom_threshold', 4.0), ('light_source_angle', 0.6)):
                 set_prop(lc, k, v)
         elif isinstance(a, unreal.ExponentialHeightFog):
             fc = a.get_component_by_class(unreal.ExponentialHeightFogComponent)
-            for k, v in (('fog_density', 0.006), ('fog_height_falloff', 0.12), ('enable_volumetric_fog', True),
-                         ('volumetric_fog_scattering_distribution', 0.75), ('volumetric_fog_extinction_scale', 0.6),
-                         ('fog_inscattering_luminance', unreal.LinearColor(0.42, 0.36, 0.30, 1)), ('start_distance', 1500.0)):
+            for k, v in (('fog_density', 0.0022), ('fog_height_falloff', 0.12), ('enable_volumetric_fog', True),
+                         ('volumetric_fog_scattering_distribution', 0.75), ('volumetric_fog_extinction_scale', 0.3),
+                         ('fog_inscattering_luminance', unreal.LinearColor(0.36, 0.40, 0.46, 1)), ('start_distance', 6000.0)):
                 set_prop(fc, k, v)
         elif isinstance(a, unreal.SkyLight):
             sc = a.get_component_by_class(unreal.SkyLightComponent)
@@ -109,7 +109,7 @@ def relight_level(water):
     ppv = ELL.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0))
     ppv.set_editor_property('unbound', True)
     s = ppv.get_editor_property('settings')
-    for k, v in (('bloom_intensity', 0.55), ('vignette_intensity', 0.32), ('film_grain_intensity', 0.0),
+    for k, v in (('bloom_intensity', 0.55), ('vignette_intensity', 0.2), ('film_grain_intensity', 0.0),
                  ('auto_exposure_method', unreal.AutoExposureMethod.AEM_HISTOGRAM), ('auto_exposure_bias', 0.35),
                  ('auto_exposure_min_brightness', 0.6), ('auto_exposure_max_brightness', 2.0),
                  ('white_temp', 5900.0), ('color_saturation', unreal.Vector4(1.06, 1.06, 1.04, 1.0)),

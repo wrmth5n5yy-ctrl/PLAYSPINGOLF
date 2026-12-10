@@ -115,7 +115,7 @@ def instance(mat, name, tint, tip, glow, wind, rough):
 
 def materials(meshes):
     mat = master()
-    mis = {'Grass': instance(mat, 'MI_PSG_Grass', (0.040, 0.105, 0.022, 1), (0.13, 0.12, 0.05, 1), (0.10, 0.20, 0.03, 1), 2.5, 0.55),
+    mis = {'Grass': instance(mat, 'MI_PSG_Grass', (0.028, 0.080, 0.018, 1), (0.10, 0.10, 0.045, 1), (0.05, 0.11, 0.02, 1), 2.5, 0.6),
            'Leaves': instance(mat, 'MI_PSG_Leaves', (0.035, 0.080, 0.020, 1), (0.05, 0.09, 0.02, 1), (0.14, 0.20, 0.03, 1), 4.0, 0.6),
            'Bark': instance(mat, 'MI_PSG_Bark', (0.060, 0.045, 0.032, 1), (0.06, 0.045, 0.032, 1), (0, 0, 0, 1), 0.0, 0.92)}
     for m in meshes.values():

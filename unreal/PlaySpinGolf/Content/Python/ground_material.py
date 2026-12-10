@@ -44,10 +44,10 @@ COLOR = r'''
 float g = saturate(M.r * 2.0 - 1.0), c = saturate(M.r * 2.0) - g, f = M.g, s = M.b;
 float fine = Nm.r - 0.5, clump = Nm.b - 0.5, broad = Nmac.g - 0.5;
 // linear albedos, chosen against photos of tour turf in warm late sun
-float3 rough = float3(0.036, 0.085, 0.020) * (1.0 + 0.45 * fine + 0.55 * clump + 0.30 * broad);
-rough = lerp(rough, float3(0.060, 0.080, 0.028), 0.5 * saturate(clump * 1.6 - 0.45));   // a few drier tufts
+float3 rough = float3(0.030, 0.092, 0.020) * (1.0 + 0.35 * fine + 0.45 * clump + 0.25 * broad);
+rough = lerp(rough, float3(0.050, 0.085, 0.026), 0.35 * saturate(clump * 1.6 - 0.55));  // a few drier tufts
 float fs = smoothstep(-0.2, 0.2, sin(WP.x * 3.14159 / 457.0));                         // 5-yard fairway stripes
-float3 fair = float3(0.055, 0.150, 0.030) * (1.0 + 0.25 * fine + 0.25 * broad) * lerp(0.86, 1.14, lerp(0.5, fs, 0.45 + 0.55 * F));
+float3 fair = float3(0.040, 0.125, 0.022) * (1.0 + 0.25 * fine + 0.25 * broad) * lerp(0.86, 1.14, lerp(0.5, fs, 0.45 + 0.55 * F));
 float3 coll = float3(0.046, 0.135, 0.028) * (1.0 + 0.30 * fine + 0.15 * broad);
 float cg = smoothstep(-0.15, 0.15, sin(WP.x * 3.14159 / 274.0) * sin(WP.y * 3.14159 / 274.0));   // 3-yard checkerboard
 float3 grn = float3(0.042, 0.150, 0.030) * (1.0 + 0.08 * fine + 0.06 * broad) * lerp(0.88, 1.12, lerp(0.5, cg, 0.4 + 0.6 * F));
@@ -67,7 +67,7 @@ return col;
 ROUGH = r'''
 float g = saturate(M.r * 2.0 - 1.0), c = saturate(M.r * 2.0) - g;
 float r = 0.90;
-r = lerp(r, 0.74, M.g);
+r = lerp(r, 0.82, M.g);
 r = lerp(r, 0.70, c);
 r = lerp(r, 0.55, g);
 r = lerp(r, 0.95, M.b);
@@ -77,8 +77,8 @@ return r;
 NORMAL = r'''
 // blade normals: strong in rough, softer on the fairway, nearly flat on the putting surface; rake grooves in sand
 float g = saturate(M.r * 2.0 - 1.0), c = saturate(M.r * 2.0) - g;
-float k = 1.0;
-k = lerp(k, 0.55, M.g);
+float k = 0.55;
+k = lerp(k, 0.40, M.g);
 k = lerp(k, 0.50, c);
 k = lerp(k, 0.18, g);
 float3 n = float3(GN.xy * k, 1.0);
@@ -123,7 +123,7 @@ def master(noise, grass_n, sand_n, default_mask):
         return ts
     nm = world_sample(noise, 350.0, 100, unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
     nmac = world_sample(noise, 7000.0, 300, unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
-    gn = world_sample(grass_n, 90.0, 500, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+    gn = world_sample(grass_n, 45.0, 500, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
     sn = world_sample(sand_n, 180.0, 700, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
     fres = E(unreal.MaterialExpressionFresnel, -1500, -150); fres.set_editor_property('exponent', 4.0)
 
@@ -134,7 +134,9 @@ def master(noise, grass_n, sand_n, default_mask):
     rough = custom(mat, ROUGH, ['M'], unreal.CustomMaterialOutputType.CMOT_FLOAT1, -900, 0, 'Turf roughness')
     C(mask, 'RGB', rough, 'M')
     MEL.connect_material_property(rough, '', unreal.MaterialProperty.MP_ROUGHNESS)
-    spec = E(unreal.MaterialExpressionConstant, -900, 150); spec.set_editor_property('r', 0.35)
+    # little sheen on long grass (it scatters light rather than reflecting it), more on the tight-mown surfaces
+    spec = custom(mat, 'float g = saturate(M.r * 2.0 - 1.0); return lerp(lerp(0.10, 0.14, M.g), 0.28, g);', ['M'], unreal.CustomMaterialOutputType.CMOT_FLOAT1, -900, 150, 'Turf specular')
+    C(mask, 'RGB', spec, 'M')
     MEL.connect_material_property(spec, '', unreal.MaterialProperty.MP_SPECULAR)
     nrm = custom(mat, NORMAL, ['M', 'GN', 'SN'], unreal.CustomMaterialOutputType.CMOT_FLOAT3, -900, 300, 'Turf normal')
     C(mask, 'RGB', nrm, 'M'); C(gn, 'RGB', nrm, 'GN'); C(sn, 'RGB', nrm, 'SN')

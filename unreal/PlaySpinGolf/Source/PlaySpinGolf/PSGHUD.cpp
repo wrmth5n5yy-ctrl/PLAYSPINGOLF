@@ -231,7 +231,7 @@ void APSGHUD::DrawHUD()
 	// ---------- result of the shot ----------
 	if (St == EPSGState::Result)
 	{
-		const float A = (float)FMath::Clamp(Golfer->ResultTime / 0.4, 0.0, 1.0) * (float)FMath::Clamp((APSGGolfer::ResultLen - Golfer->ResultTime) / 0.25, 0.0, 1.0);
+		const float A = (float)FMath::Clamp(Golfer->ResultTime / 0.4, 0.0, 1.0) * (float)FMath::Clamp((PSGTiming::ResultLen - Golfer->ResultTime) / 0.25, 0.0, 1.0);
 		const float Tw = FMath::Max(TextW(Golfer->ResultLine, 1.5f * S), TextW(Golfer->ResultSub, S)) + 60 * S;
 		const float Y = H * 0.70f;
 		DrawRect(WithA(Panel, A), W * 0.5f - Tw * 0.5f, Y, Tw, 76 * S);

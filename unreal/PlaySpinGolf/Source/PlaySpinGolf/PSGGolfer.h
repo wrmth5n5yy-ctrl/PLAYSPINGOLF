@@ -11,6 +11,9 @@ class USpringArmComponent;
 class UCameraComponent;
 class UPrimitiveComponent;
 
+// timing of the hole intro card and the pause after each shot (seconds)
+namespace PSGTiming { constexpr double IntroLen = 3.2, ResultLen = 2.4; }
+
 UENUM()
 enum class EPSGState : uint8 { Aim, Swing, Flight, Result, Holed, Finished };
 
@@ -50,7 +53,6 @@ public:
 	FVector PinWorld() const;
 	FVector BallWorld() const { return ToWorld(Ball.P); }
 	bool AimTargetWorld(FVector& Out, double& OutYd) const;   // where a full shot with this club would land
-	static constexpr double IntroLen = 3.2, ResultLen = 2.4;
 
 private:
 	UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Root;
