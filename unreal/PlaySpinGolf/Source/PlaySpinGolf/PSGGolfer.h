@@ -12,7 +12,7 @@ class UCameraComponent;
 class UPrimitiveComponent;
 
 UENUM()
-enum class EPSGState : uint8 { Aim, Swing, Flight, Holed, Finished };
+enum class EPSGState : uint8 { Aim, Swing, Flight, Result, Holed, Finished };
 
 UCLASS()
 class PLAYSPINGOLF_API APSGGolfer : public APawn
@@ -35,12 +35,22 @@ public:
 	FString Message, LastStrike;
 	double MessageTime = 0;
 	int32 TotalStrokes = 0, TotalPar = 0;
+	// presentation: hole intro card, the pause after each shot, the shot tracer, help and launch-monitor toggles
+	double IntroTime = 0, ResultTime = 0;
+	FString ResultLine, ResultSub;
+	TArray<FVector> Trail;           // world positions of the last shot's flight, for the tracer
+	bool bShowHelp = true, bShowMonitor = true;
+	int32 HoleYards = 0;
 
 	PSG::ESurf LieSurf() const;
 	double DistToPinYd() const;
 	FVector2D PinYd() const { return Pin; }
 	FVector BallYd() const { return Ball.P; }
 	bool HasNextHole() const;
+	FVector PinWorld() const;
+	FVector BallWorld() const { return ToWorld(Ball.P); }
+	bool AimTargetWorld(FVector& Out, double& OutYd) const;   // where a full shot with this club would land
+	static constexpr double IntroLen = 3.2, ResultLen = 2.4;
 
 private:
 	UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Root;

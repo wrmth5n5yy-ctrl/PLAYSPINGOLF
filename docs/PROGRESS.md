@@ -214,3 +214,28 @@ clubhouse at dusk. Plan, in order:
 - Build note: the bForceNoPrecomputedLighting notice appears once per hole. Pressing Enter dismisses it; mouse clicks sometimes don't reach it.
 - fix_materials reported 0 materials marked for Nanite. Check in play that the trees don't fall back to the default material.
 - Next: play-test (wind, 14 clubs, deep rough, P/O keys), screenshots vs docs/reference/visual_target_board.png, then grass, bunker and terrain materials.
+
+### 2026-12-10 12:50 (local): greens, ground, foliage, HUD
+- **Greens and ground (done, on all 18 holes):** new `Content/Python/ground_material.py`. It builds one master turf material, M_PSG_Ground, plus one instance per hole.
+  - Each instance uses a crisp surface mask: `Import/Textures/Masks`, made by `unreal/blender/make_masks.py` at 4 px per yard from signed distance fields.
+  - Mask channels: R holds the green at 1.0 and the collar at 0.5; G is fairway and tee; B is sand. There is no alpha, because Unreal drops alpha when it compresses the texture.
+  - Greens are a darker, smooth fine cut with a 3-yard checkerboard mow that shows most at low angles.
+  - Each green has a collar ring and a real cup drawn at the pin: 10.8 cm, black, with a white liner.
+  - Fairways have 5-yard stripes. Rough is mottled with blade normals. Sand has rake grooves.
+  - Detail textures (`Import/Textures/Detail`) come from `make_detail_textures.py`.
+  - A texture-parameter node needs a non-sRGB default texture, or the material fails to compile and Unreal draws a sand-like default.
+  - Fast re-run after a colour tweak: `ground_material.apply_all(False)`.
+- **Foliage (written; tested on Hole 1 only so far):**
+  - `unreal/blender/foliage.py` builds `Import/Foliage/PSG_Foliage.glb`: 2 rough-grass clumps, a tall tuft, 3 bushes and 2 oaks, all real geometry. Vertex colour carries AO (R), wind sway weight (G) and dry tip tint (B).
+  - `make_scatter.py` writes per-hole placements. Grass covers the rough within 30 yd of play and is densest at the cut line. Tufts go round trees and the outer rough. Bushes go round about a third of the trees.
+  - `Content/Python/foliage_ue.py` builds M_PSG_Foliage (two-sided foliage shading, wind WPO, vertex AO) and places everything as HISM components on one `PSG_Foliage` actor per hole. It also replaces the old blob broadleaf trees (Crown_/Trunk_) with the oaks.
+  - Run: `foliage_ue.apply_all(False)`.
+- **HUD and flow (code written; needs a full C++ rebuild):**
+  - PSGHUD.cpp is redone in broadcast style: scorebug, lie chip, wind compass, club card, segmented swing meter with a full-power zone, launch monitor (Tab), and help (H).
+  - On-course overlays: a target ring at the club's carry, a yardage tag on the flag and a shot tracer.
+  - Golfer additions:
+    - Hole intro card, with the camera dropping in from high behind the tee.
+    - A 2.4 s result beat after each shot (lie and what's left, carry and total), then an eased return to address.
+    - A trailing chase camera that turns to follow the ball's direction.
+    - New EPSGState::Result. The header changed, so do a full rebuild, not Live Coding.
+- **Console note:** typing into Unreal's console through the clipboard stopped working. Put the step in `Content/Python/go.py` and type `py go.py` key by key.

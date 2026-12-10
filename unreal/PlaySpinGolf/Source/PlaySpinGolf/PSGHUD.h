@@ -12,4 +12,8 @@ public:
 	virtual void DrawHUD() override;
 private:
 	void Text(const FString& S, float X, float Y, const FLinearColor& C = FLinearColor::White, float Scale = 1.f);
+	void TextC(const FString& S, float Cx, float Y, const FLinearColor& C = FLinearColor::White, float Scale = 1.f);
+	float TextW(const FString& S, float Scale);
+	void Ring(float Cx, float Cy, float R, const FLinearColor& C, float Th, int32 Segs = 32);
+	bool ToScreen(const FVector& W, FVector2D& Out) const;
 };

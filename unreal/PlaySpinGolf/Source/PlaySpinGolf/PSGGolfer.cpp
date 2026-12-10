@@ -98,12 +98,15 @@ void APSGGolfer::BeginPlay()
 	}
 	Arm->bDoCollisionTest = true;   // keep the camera out of trees
 	Arm->ProbeSize = 15.f;
+	Arm->bEnableCameraLag = true; Arm->CameraLagSpeed = 12.f; Arm->CameraLagMaxDistance = 2500.f;
+	Arm->bEnableCameraRotationLag = true; Arm->CameraRotationLagSpeed = 7.f;
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
 		PC->SetInputMode(FInputModeGameOnly());
 		PC->bShowMouseCursor = false;
 	}
-	Say(FString::Printf(TEXT("Hole %d  -  Par %d  -  %d yards  -  wind %.0f mph  -  %.0f F"), HoleNum, Par, FMath::RoundToInt(DistToPinYd()), GWind.Size() / 0.48889, GTempC * 1.8 + 32));
+	HoleYards = FMath::RoundToInt(DistToPinYd());
+	IntroTime = IntroLen;   // the HUD shows the hole card while the camera drops from a high view behind the tee
 	PlaceVisuals();
 }
 
@@ -175,6 +178,23 @@ bool APSGGolfer::HasNextHole() const
 	return FPaths::FileExists(FPaths::Combine(FPaths::ProjectDir(), TEXT("Import"), FString::Printf(TEXT("PSG_Hole%d.glb"), HoleNum + 1)));
 }
 
+FVector APSGGolfer::PinWorld() const
+{
+	double Gz; FVector N;
+	return ToWorld(FVector(Pin.X, Pin.Y, GroundAt(Pin.X, Pin.Y, Gz, N) ? Gz : Ball.P.Z));
+}
+
+bool APSGGolfer::AimTargetWorld(FVector& Out, double& OutYd) const
+{
+	const FClub& C = Clubs()[ClubIdx];
+	OutYd = C.bPutter ? DistToPinYd() : FMath::Min(C.Carry, DistToPinYd() + 15);
+	const double R = FMath::DegreesToRadians(AimDeg);
+	const double X = Ball.P.X + FMath::Sin(R) * OutYd, Y = Ball.P.Y + FMath::Cos(R) * OutYd;
+	double Gz; FVector N;
+	if (!GroundAt(X, Y, Gz, N)) return false;
+	Out = ToWorld(FVector(X, Y, Gz)); return true;
+}
+
 bool APSGGolfer::GroundAt(double X, double Y, double& OutZ, FVector& OutN) const
 {
 	const FVector A = ToWorld(FVector(X, Y, 400)), B = ToWorld(FVector(X, Y, -400));
@@ -220,10 +240,18 @@ void APSGGolfer::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	MessageTime = FMath::Max(0.0, MessageTime - Dt);
+	IntroTime = FMath::Max(0.0, IntroTime - Dt);
 	APlayerController* PC = Cast<APlayerController>(GetController());
 	if (!PC) return;
+	if (PC->WasInputKeyJustPressed(EKeys::H)) bShowHelp = !bShowHelp;
+	if (PC->WasInputKeyJustPressed(EKeys::Tab)) bShowMonitor = !bShowMonitor;
 	switch (State)
 	{
+	case EPSGState::Result:
+		// hold on the ball for a moment so the shot registers, then ease back to address (a click skips the wait)
+		ResultTime -= Dt;
+		if (ResultTime <= 0 || PC->WasInputKeyJustPressed(EKeys::LeftMouseButton) || PC->WasInputKeyJustPressed(EKeys::SpaceBar)) ResetToBall();
+		break;
 	case EPSGState::Aim: TickAim(Dt); break;
 	case EPSGState::Swing: TickSwing(Dt); break;
 	case EPSGState::Flight: TickFlight(Dt); break;
@@ -273,12 +301,13 @@ void APSGGolfer::TickAim(float Dt)
 		Say(FString::Printf(TEXT("Test: ball moved to the %s, %.0f yd from the pin"), bGreen ? TEXT("green") : TEXT("fairway"), DistToPinYd()));
 	}
 #endif
-	if (PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
+	if (PC->WasInputKeyJustPressed(EKeys::LeftMouseButton) && IntroTime < IntroLen - 0.6)
 	{
+		IntroTime = FMath::Min(IntroTime, 0.4);
 		State = EPSGState::Swing; SwingY = SwingX = 0; SwingPeak = 0; TopX = 0; DownPts.Reset();
 		BackStartT = GetWorld()->GetTimeSeconds(); TopT = BackStartT;
 	}
-	CamYaw = FMath::FInterpTo(CamYaw, AimDeg, Dt, 8);
+	CamYaw = FMath::FInterpTo(CamYaw, AimDeg, Dt, 5);
 }
 
 void APSGGolfer::TickSwing(float Dt)
@@ -333,6 +362,7 @@ void APSGGolfer::HitShot(double Power, double FaceErr, double Tempo, double Path
 	Ball = Launch(Club, Lie == ESurf::Out ? ESurf::Rough : Lie, Sw, AimDeg, Ball.P, LastImpact);
 	bHaveShot = true; bCarryDone = Club.bPutter; LastCarry = 0; LastTotal = 0;
 	Strokes++; FlightTime = 0; Accum = 0; HitThisShot.Reset();
+	Trail.Reset(); Trail.Add(ToWorld(Ball.P)); bShowHelp = false;
 	State = EPSGState::Flight;
 }
 
@@ -341,6 +371,9 @@ void APSGGolfer::TickFlight(float Dt)
 	constexpr double Step = 1.0 / 120.0;
 	Accum += FMath::Min<double>(Dt, 0.1);
 	FlightTime += Dt;
+	if (!Ball.bRoll && (Trail.Num() == 0 || FVector::Dist(Trail.Last(), ToWorld(Ball.P)) > 150)) Trail.Add(ToWorld(Ball.P));
+	// the camera swings round to follow the ball's direction of travel, so hooks and slices read clearly
+	if (FVector2D(Ball.V.X, Ball.V.Y).Size() > 4) CamYaw = FMath::FInterpTo(CamYaw, FMath::RadiansToDegrees(FMath::Atan2(Ball.V.X, Ball.V.Y)), Dt, 1.2);
 	while (Accum >= Step && State == EPSGState::Flight)
 	{
 		Accum -= Step;
@@ -413,7 +446,13 @@ void APSGGolfer::EndShot(bool bWater, bool bOut, bool bHoled)
 		return;
 	}
 	Ball.V = FVector::ZeroVector; Ball.W = FVector::ZeroVector; Ball.bRoll = false; Ball.Bounces = 0; Ball.Creep = 0;
-	ResetToBall();
+	if (!Trail.IsEmpty()) Trail.Add(ToWorld(Ball.P));
+	// result beat: name the lie and what's left
+	const ESurf L = LieSurf(); const double Left = DistToPinYd();
+	ResultLine = L == ESurf::Green ? (Left * 3 < 10 ? FString::Printf(TEXT("On the green, %.0f ft"), Left * 3) : FString::Printf(TEXT("On the green, %.0f ft to the hole"), Left * 3))
+		: FString::Printf(TEXT("%s, %.0f yd to the pin"), LieFor(L).Name, Left);
+	ResultSub = LastImpact.bPutt ? FString::Printf(TEXT("Putt rolled %.0f ft"), LastTotal * 3) : FString::Printf(TEXT("Carry %.0f yd   Total %.0f yd"), LastCarry, LastTotal);
+	State = EPSGState::Result; ResultTime = ResultLen;
 }
 
 void APSGGolfer::PlaceVisuals()
@@ -422,10 +461,19 @@ void APSGGolfer::PlaceVisuals()
 	BallMesh->SetWorldLocation(W);
 	SetActorLocation(W);
 	double YawDeg = CamYaw; double Pitch = CamPitch, Dist = CamDist;
-	if (State == EPSGState::Flight && !Ball.bRoll) { Dist = 900; Pitch = -10; }
-	else if (State == EPSGState::Flight) { Dist = 600; Pitch = -16; }
-	if (LieSurf() == ESurf::Green && State != EPSGState::Flight) { Dist = 300; Pitch = -22; }
-	Arm->TargetArmLength = FMath::FInterpTo(Arm->TargetArmLength, Dist, GetWorld()->GetDeltaSeconds(), 3);
+	const bool bMoving = State == EPSGState::Flight || State == EPSGState::Result;
+	if (State == EPSGState::Flight && !Ball.bRoll) { Dist = 1100; Pitch = -9; }
+	else if (bMoving) { Dist = 700; Pitch = -18; }
+	if (LieSurf() == ESurf::Green && !bMoving) { Dist = 320; Pitch = -24; }
+	// hole intro: start high behind the tee looking down the hole, then settle to address
+	if (IntroTime > 0)
+	{
+		const double A = FMath::InterpEaseInOut(0.0, 1.0, (float)FMath::Clamp(IntroTime / IntroLen, 0.0, 1.0), 2.f);
+		Dist = FMath::Lerp(Dist, 3400.0, A); Pitch = FMath::Lerp(Pitch, -30.0, A);
+	}
+	// in flight the camera trails the ball (lag) so you see it climb away; at address it sits still
+	Arm->CameraLagSpeed = State == EPSGState::Flight ? 2.6f : 12.f;
+	Arm->TargetArmLength = FMath::FInterpTo(Arm->TargetArmLength, Dist, GetWorld()->GetDeltaSeconds(), IntroTime > 0 ? 6 : 2.5);
 	// yard heading -> Unreal yaw: yard (sin a, cos a) is world (sin a, -cos a)
 	const double R = FMath::DegreesToRadians(YawDeg);
 	const double UeYaw = FMath::RadiansToDegrees(FMath::Atan2(-FMath::Cos(R), FMath::Sin(R)));
