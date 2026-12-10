@@ -58,8 +58,8 @@ function buildTerrain(h) {
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const x = x0 + i * HF_STEP, y = y0 + j * HF_STEP;
     let z = natural(x, y);
-    // tee box: flat pad
-    const dt = Math.hypot(x, y); if (dt < 12) z += (teeH - z) * (1 - sstep(6.5, 11, dt));
+    // tee box: a flat, level platform the shape of the tee, with a short bank down to the surroundings
+    if (x * x + y * y < 225) { const sd = teeSD(h, x, y); if (sd < 4.5) z += (teeH - z) * (1 - sstep(.2, 4.2, sd)); }
     // green: raised plateau tilted along the putting slope, with banks down to the surroundings
     const dg = Math.hypot(x - h.gx, y - h.gy);
     if (dg < h.gr + 9) {

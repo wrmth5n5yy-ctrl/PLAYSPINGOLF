@@ -23,6 +23,21 @@ function distPath(path, x, y) {
   }
   return best;
 }
+// Tee box: a rounded rectangle 10 yd wide and 11 yd deep, lined up with the hole's opening direction (the same frame
+// the 3D tee markers use). The ball tees up at the origin, 4 yd from the front edge. teeFrame(h) is cached per hole.
+const TEE = { half: 5, back: 7, front: 4, round: 1.2 };
+function teeFrame(h) {
+  if (h._tee) return h._tee;
+  const p = h.path || [[0, 0], [0, 1]], p0 = p[0], p1 = p[Math.min(2, p.length - 1)], l = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
+  const fx = (p1[0] - p0[0]) / l, fy = (p1[1] - p0[1]) / l;
+  return (h._tee = { fx, fy, rx: fy, ry: -fx });
+}
+// signed distance in yards to the tee box edge: negative inside
+function teeSD(h, x, y) {
+  const f = teeFrame(h), lat = x * f.rx + y * f.ry, fwd = x * f.fx + y * f.fy, r = TEE.round;
+  const qx = Math.abs(lat) - (TEE.half - r), qy = Math.abs(fwd - (TEE.front - TEE.back) / 2) - ((TEE.front + TEE.back) / 2 - r);
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+}
 function terrainFor(h, x, y) {
   if (h.sea) { const d = (x - h.sea.x) * h.sea.side; if (d > 0) return 'water'; if (d > -7) return 'sand'; }
   for (const w of h.water) if ((x - w.x) ** 2 + (y - w.y) ** 2 < w.r * w.r) return 'water';
@@ -30,10 +45,26 @@ function terrainFor(h, x, y) {
   if (dg < h.gr) return 'green';
   for (const b of h.bunkers) if ((x - b.x) ** 2 + (y - b.y) ** 2 < b.r * b.r) return 'sand';
   if (dg < h.gr + 3.5) return 'fringe';
-  if (Math.hypot(x, y) < 6) return 'tee';
+  if (x * x + y * y < 100 && teeSD(h, x, y) < 0) return 'tee';
   if (distPath(h.path, x, y) < h.fw / 2) return 'fairway';
   return 'rough';
 }
+// Exact signed distances in yards (+ inside) to each surface edge, in the same precedence as terrainFor
+// (water > green > sand > fringe > tee > fairway). out = [short grass, green, fairway, sand]. The 3D ground uses them
+// for crisp, stair-free edges (engine/src/edges.js); the engine finds this as terrainFor.sd.
+function surfaceSD(h, x, y, out) {
+  let wat = -1e9, bun = -1e9;
+  if (h.sea) { const d = (x - h.sea.x) * h.sea.side; wat = d; bun = Math.min(-d, d + 7); }
+  for (const w of h.water) { const dx = x - w.x, dy = y - w.y; if (Math.abs(dx) < w.r + 8 && Math.abs(dy) < w.r + 8) wat = Math.max(wat, w.r - Math.hypot(dx, dy)); }
+  for (const b of h.bunkers) { const dx = x - b.x, dy = y - b.y; if (Math.abs(dx) < b.r + 8 && Math.abs(dy) < b.r + 8) bun = Math.max(bun, b.r - Math.hypot(dx, dy)); }
+  const dg = Math.hypot(x - h.gx, y - h.gy), g = h.gr - dg, fr = g + 3.5, te = x * x + y * y < 400 ? -teeSD(h, x, y) : -8, fa = h.fw / 2 - distPath(h.path, x, y);
+  out[0] = Math.min(-wat, Math.max(g, Math.min(-bun, Math.max(fr, te, fa))));
+  out[1] = Math.min(-wat, g);
+  out[2] = Math.min(-wat, -g, -bun, -fr, -te, fa);
+  out[3] = Math.min(-wat, -g, bun);
+  return out;
+}
+terrainFor.sd = surfaceSD;
 // a lake is a cluster of overlapping circles (terrain queries stay simple)
 function lakeBlob(h, w, R, n, away) {
   h.water.push(w);
@@ -187,7 +218,21 @@ function buildTexture(h) {
   strokePath(h.fw * .5, 'rgba(255,255,255,.035)');
   { g.save(); g.beginPath(); h.path.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.lineWidth = h.fw * PXY; g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,0)'; g.stroke();
     for (let i = 0; i < h.len * h.fw / 40; i++) { const k = R() * (h.path.length - 1) | 0, p = h.path[k], a = R() * 6.28, d = R() * h.fw * .55; const px = p[0] + Math.cos(a) * d, py = p[1] + Math.sin(a) * d; g.fillStyle = R() < .5 ? 'rgba(255,255,255,.035)' : 'rgba(0,40,0,.04)'; g.beginPath(); g.arc(X(px), Y(py), (3 + R() * 9) * PXY, 0, 7); g.fill(); } g.restore(); }
-  g.fillStyle = th.tee; g.beginPath(); g.roundRect(X(-5), Y(4), 10 * PXY, 8 * PXY, 6); g.fill();
+  { // tee box: same rotated rounded rectangle as teeSD, a darker mown edge, cross-mown stripes and a few sanded divots
+    const f = teeFrame(h), dep = TEE.back + TEE.front;
+    g.save(); g.translate(X(0), Y(0)); g.rotate(Math.atan2(f.fx, f.fy)); g.scale(PXY, PXY); // +y canvas = back of the tee
+    g.fillStyle = 'rgba(0,35,5,.22)'; g.beginPath(); g.roundRect(-TEE.half - .35, -TEE.front - .35, TEE.half * 2 + .7, dep + .7, TEE.round + .35); g.fill();
+    g.fillStyle = th.tee; g.beginPath(); g.roundRect(-TEE.half, -TEE.front, TEE.half * 2, dep, TEE.round); g.fill();
+    g.clip();
+    for (let k = 0, yy = -TEE.front; yy < TEE.back; k++, yy += 1.4) { g.fillStyle = k % 2 ? 'rgba(255,255,255,.10)' : 'rgba(0,45,0,.09)'; g.fillRect(-TEE.half, yy, TEE.half * 2, 1.4); }
+    for (let k = 0, xx = -TEE.half; xx < TEE.half; k++, xx += 2.5) { g.fillStyle = k % 2 ? 'rgba(255,255,255,.04)' : 'rgba(0,45,0,.035)'; g.fillRect(xx, -TEE.front, 2.5, dep); }
+    const sc = (th.sand && th.sand[0]) || '#d9cfae';
+    for (let k = 0; k < 14; k++) { // divots between the markers, filled with sand and seed
+      const dx = (R() - .5) * 7, dy = -1 + R() * 3.4; g.fillStyle = R() < .7 ? sc : 'rgba(90,70,35,.5)'; g.globalAlpha = .3 + R() * .3;
+      g.beginPath(); g.ellipse(dx, dy, .1 + R() * .08, .22 + R() * .14, (R() - .5) * .5, 0, 7); g.fill();
+    }
+    g.globalAlpha = 1; g.restore();
+  }
   if (!window.__g3on) { g.fillStyle = '#e8e8e8'; for (const s of [-1, 1]) { g.beginPath(); g.arc(X(s * 3.2), Y(2), 3, 0, 7); g.fill(); } } // the 3D engine draws real tee markers
   { let acc = 0, marks = [[100, '#ff5a5a'], [150, '#ffffff'], [200, '#4a8cff']], mi = 0;
     for (let i = h.path.length - 1; i > 0 && mi < marks.length; i--) { acc += Math.hypot(h.path[i][0] - h.path[i - 1][0], h.path[i][1] - h.path[i - 1][1]); if (acc >= marks[mi][0]) { g.fillStyle = marks[mi][1]; g.beginPath(); g.arc(X(h.path[i][0]), Y(h.path[i][1]), 1.2 * PXY, 0, 7); g.fill(); mi++; } } }

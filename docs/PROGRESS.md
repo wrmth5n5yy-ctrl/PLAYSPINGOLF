@@ -19,6 +19,9 @@ Never redo a finished item. Add to the log at the bottom when you finish somethi
 - Browser tests (headless Chrome with swiftshader, Playwright, page served by `python3 -m http.server` from `public/`):
   all six modes start and swing, physics sweep (510 shots across every course: no NaN, no stuck ball), camera modes,
   settings, swing-pad gestures. `window.__golf` exposes the hooks they use.
+- `node tests/browser-modes.mjs [url] [shotDir]`: all six modes start and swing with no page errors (~1 min per mode).
+- `node tests/surface-edges.mjs [url]`: the exact edge distances (`terrainFor.sd`) agree with `terrainFor` on holes from
+  every course, the ball tees up on the tee box, tee heights are finite.
 - Server flows (daily challenge, leaderboard, usernames, bans): `npx wrangler dev`.
 
 ## Done
@@ -38,7 +41,22 @@ Never redo a finished item. Add to the log at the bottom when you finish somethi
 | **Physically based impact model** (Dec 9) | `00-physics.js` `makeBall`, `impactProfile` | see below |
 | Swing pad feedback: path arrow, face line, strike point; range face-vs-path chart | `18-swing-pad.js` `drawImpact` | |
 | Sloping lies (uphill/downhill/ball above or below feet), in HUD, panel and aim preview | `00-physics.js`, `08-sims.js` `lieSlope` | |
-| Crisp mown edges + first-cut band from signed-distance fields | `engine/src/edges.js`, ground shader in `core.js` | tee box blob still soft (see known issues) |
+| Crisp mown edges + first-cut band from signed-distance fields | `engine/src/edges.js`, ground shader in `core.js` | |
+| **Course look** (Dec 10): real tee boxes, bunker lips + rake marks, exact edges, more tree species | see below | |
+
+### Course look (Dec 10)
+- Tee box: a 10 × 11 yd rounded rectangle lined up with the hole (`TEE`, `teeFrame`, `teeSD` in `02-course-geometry.js`),
+  used by physics (`terrainFor`), the terrain (flat raised platform with a short bank, `02b-terrain.js`), the painted
+  ground (cross-mown stripes, darker mown edge, sanded divots) and the grass blades. Was a radius-6 circle.
+- Exact edges: `surfaceSD` (exposed as `terrainFor.sd`) gives true signed distances for short grass, green, fairway and
+  sand in `terrainFor`'s precedence; `buildEdges` uses them for texels near any edge, so round greens, collars, bunkers
+  and the tee have no half-yard stair steps. The edge texture's alpha is now the bunker distance. ~100 ms per hole load.
+- Bunkers: crisp sand edge, a band of darker longer grass (the lip) outside, a cut-earth line and a shaded sand face
+  under the lip inside, rake marks in swaths (colour + normal) that fade out with distance so they never shimmer.
+- Trees: species per tree (`TREE_SP`, `pickSpecies` in `core.js`, stable from its position). Broadleaf courses mix oak,
+  ash and aspen (white bark, lighter crown); conifer courses add some aspen among the pines, with their own proportions.
+  Medium/Low keep three species groups, so no extra draw calls there; High/Ultra get six. A course can limit species
+  with `tree.sp` (cherry blossom keeps oak/ash only). Tree positions and hit radii unchanged.
 
 ### Impact model (swing mechanics)
 The swing is turned into an impact, and the launch comes from the impact:
@@ -56,9 +74,10 @@ The swing is turned into an impact, and the launch comes from the impact:
 - Shot panel shows shape, club speed, smash, face, path, face-to-path, attack, dynamic loft, spin axis, strike location.
 
 ## Not done yet (in priority order)
-1. Course look: tee box reads as a soft blob (grass blades + canvas colour), bunker lips and rake marks, more tree species.
-2. Menus: restructure, statistics and player profile screens.
-3. Player character swing animation tied to the impact numbers (needs a rigged model: build in Blender, export GLB).
+1. Menus: restructure, statistics and player profile screens.
+2. Player character swing animation tied to the impact numbers (needs a rigged model: build in Blender, export GLB).
+3. Course look, next steps: fairway starts in a round cap right at the tee (a real course has rough/forward tees between),
+   background forest (`Uv`) still uses one species, more conifer species (spruce/fir) would need new presets.
 4. **Unreal desktop version** (owner chose this on Dec 9). Lives in `unreal/`. Done: `unreal/blender/build_holes.py` turns a
    terrain export of the web game (height + surface grids) into glTF holes; `unreal/PlaySpinGolf/` is a UE 5.8 project whose
    Python (`Content/Python/build_course.py`, auto-run on first open) builds one level per hole with sky, sun, fog and a
@@ -78,6 +97,8 @@ The swing is turned into an impact, and the launch comes from the impact:
 - Swiftshader tests run at ~5 fps, so timing-based tests need long waits.
 
 ## Log
+- Dec 10 2026: course look: rectangular raised tee boxes, exact stair-free edges, bunker lips + rake marks, oak/ash/aspen
+  tree species; `tests/browser-modes.mjs`, `tests/surface-edges.mjs`.
 - Dec 9 2026 (late): Unreal project scaffold + Blender-built holes 1-3; `window.__golf.terrainFor` test hook.
 - Dec 9 2026 (night): swing pad feedback, sloping lies, crisp mown edges.
 - Dec 9 2026: impact model, pad path/strike input, launch-monitor panel, `tests/swing-physics.mjs`, this file.

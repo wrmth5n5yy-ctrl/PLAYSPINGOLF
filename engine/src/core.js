@@ -2083,8 +2083,34 @@ var Rc = {
   pine: ["Pine Medium", "Pine Large", "Pine Small"],
   bush: ["Bush 1", "Bush 2", "Bush 3"],
 };
-function Xv(i, e, t) {
-  let n = Rc[i][e % 3],
+// Species on the course (near trees use the preset, far trees a simple model of the same kind). w = how common.
+// pale: white birch-like bark and lighter leaves (aspen; lit = how much lighter). kind: a broadleaf among conifers.
+// slim / tall: crown width / height relative to the course's usual tree (broadleaves among tall, narrow pines need their own).
+// Medium and Low keep only the first three, so they draw no more tree meshes than before.
+var TREE_SP = {
+  broad: [
+    { p: "Oak Medium", w: 3 }, { p: "Ash Medium", w: 2.2 }, { p: "Aspen Medium", w: 1.5, pale: 1, slim: 0.8 },
+    { p: "Oak Large", w: 2 }, { p: "Ash Large", w: 1.2 }, { p: "Aspen Large", w: 0.9, pale: 1, slim: 0.8 },
+  ],
+  pine: [
+    { p: "Pine Medium", w: 3 }, { p: "Pine Large", w: 2.4 }, { p: "Aspen Medium", w: 1, pale: 1, kind: "broad", slim: 1.45, tall: 0.62, lit: 0.13 },
+    { p: "Pine Small", w: 1.8 }, { p: "Aspen Large", w: 0.6, pale: 1, kind: "broad", slim: 1.5, tall: 0.7, lit: 0.13 },
+  ],
+};
+function treeSpecies(tree, lvl) {
+  let pool = TREE_SP[tree.kind];
+  if (!pool) return null;
+  if (tree.sp) pool = pool.filter((q) => tree.sp.includes(q.p)); // a course can limit its species (e.g. cherry blossom)
+  if (lvl >= 1) pool = pool.slice(0, 3);
+  return pool.length ? pool : null;
+}
+function pickSpecies(pool, x, y) {
+  let r = (Math.abs(Math.sin(x * 91.7 + y * 47.3) * 15731.743) % 1) * pool.reduce((a, q) => a + q.w, 0), k = 0;
+  while (k < pool.length - 1 && (r -= pool[k].w) > 0) k++;
+  return k;
+}
+function Xv(i, e, t, preset) {
+  let n = preset || Rc[i][e % 3],
     s = new Jr();
   (s.loadPreset(n),
     (s.options.seed = 1e3 + e * 77),
@@ -2134,12 +2160,12 @@ function Xv(i, e, t) {
     }
   );
 }
-function il(i, e, t, n) {
-  let s = (n ? "H" : "L") + i + e + t.join();
+function il(i, e, t, n, sp) {
+  let s = (n ? "H" : "L") + i + e + t.join() + (sp ? sp.p : "");
   if (Fs[s]) return Fs[s];
   if (n && Rc[i])
     try {
-      return (Fs[s] = Xv(i, e, t));
+      return (Fs[s] = Xv(i, e, t, sp && sp.p));
     } catch (u) {
       console.warn("tree gen failed", u);
     }
@@ -2148,7 +2174,7 @@ function il(i, e, t, n) {
     a = null,
     l = null,
     c;
-  if (((c = new ft({ map: Vp, color: 16777215, roughness: 0.95 })), i === "cactus")) {
+  if (((c = sp && sp.pale ? new ft({ color: 0xe2ddd2, roughness: 0.9 }) : new ft({ map: Vp, color: 16777215, roughness: 0.95 })), i === "cactus")) {
     let u = [],
       p = new zi(0.11, 0.8, 4, 10);
     (p.translate(0, 0.5, 0), u.push(p));
@@ -2207,14 +2233,19 @@ function Vv(i, e, t) {
   let n = t.tree.kind,
     s = {};
   Tc = [];
+  let pool = treeSpecies(t.tree, Ar());
   for (let r of e.trees) {
-    let o = r.v % t.tree.cols.length;
+    let o = pool ? pickSpecies(pool, r.x, r.y) : r.v % t.tree.cols.length;
     (s[o] = s[o] || []).push(r);
   }
   for (let r in s) {
-    let o = s[r],
-      a = il(n, +r, t.tree.cols[r], !1),
-      l = Rc[n] ? il(n, +r, t.tree.cols[r], !0) : null,
+    let sp = pool ? pool[+r] : null,
+      kd = (sp && sp.kind) || n,
+      cl = t.tree.cols[+r % t.tree.cols.length],
+      o = s[r];
+    sp && sp.pale && (cl = cl.map((q) => "#" + lt(q).offsetHSL(0.025, 0.03, sp.lit || 0.07).getHexString(zt)));
+    let a = il(kd, +r, cl, !1, sp),
+      l = Rc[kd] ? il(kd, +r, cl, !0, sp) : null,
       c = (p, h, f) => {
         let z = new ln(h, f, o.length);
         return (
@@ -2228,7 +2259,7 @@ function Vv(i, e, t) {
       },
       u = {
         list: o,
-        kind: n,
+        kind: kd,
         lo: [c(a, a.trunkG, a.trunkM), a.canopyG ? c(a, a.canopyG, a.canopyM) : null],
         hi: l && l !== a ? [c(l, l.trunkG, l.trunkM), c(l, l.canopyG, l.canopyM)] : null,
       };
@@ -2238,8 +2269,8 @@ function Vv(i, e, t) {
       return new xe(1, 1, 1).multiplyScalar(0.8 + q * 0.38).offsetHSL((w - 0.5) * 0.06, (q - 0.5) * 0.12, 0);
     });
     ((u.mats = o.map((p) => {
-      let h = p.r * t.tree.tw * (n === "cactus" ? 0.8 : 1),
-        f = p.h * (n === "cactus" ? 0.9 : 1.05);
+      let h = p.r * t.tree.tw * (n === "cactus" ? 0.8 : 1) * ((sp && sp.slim) || 1),
+        f = p.h * (n === "cactus" ? 0.9 : 1.05) * ((sp && sp.tall) || 1);
       return new Le().compose(
         nn(p.x, p.y, Re.heightAt(p.x, p.y) - 0.05),
         new Be().setFromAxisAngle(new V(0, 1, 0), (p.x * 13.7 + p.y * 7.1) % 6.28),
@@ -2388,8 +2419,11 @@ function Wv(i, e, t) {
         float dcam = distance(vWp, cameraPosition);
         vec4 mk = vec4(0.); if (uHasMask > .5) mk = texture2D(tMask, vec2((vWp.x - uRect.x) / uRect.z, (-vWp.z - uRect.y) / uRect.w));
         float sand = mk.r, shortG = mk.g, green = mk.b, canvasW = clamp(shortG * 1.5 + green, 0., 1.);
+        float sandW = smoothstep(.35, .65, sand), sdS = -9., awS = 1.;
         if (uHasEdge > .5) { // crisp mown edges from signed distances (yards), anti-aliased by screen-space width
-          vec3 ed = (texture2D(tEdge, vec2((vWp.x - uRect.x) / uRect.z, (-vWp.z - uRect.y) / uRect.w)).rgb - .5) * ${(2 * EDGE_RANGE).toFixed(1)};
+          vec4 ee = (texture2D(tEdge, vec2((vWp.x - uRect.x) / uRect.z, (-vWp.z - uRect.y) / uRect.w)) - .5) * ${(2 * EDGE_RANGE).toFixed(1)};
+          vec3 ed = ee.rgb; sdS = ee.a;                                 // alpha: distance into the bunkers
+          awS = max(fwidth(sdS) * .8, .03); sandW = smoothstep(-awS, awS, sdS);
           vec3 aw = max(fwidth(ed) * .8, vec3(.03));
           shortG = smoothstep(-aw.x, aw.x, ed.x); green = smoothstep(-aw.y, aw.y, ed.y);
           float cut = smoothstep(-4.5 - aw.z, -4.5 + aw.z, ed.z);   // first cut: the 4.5 yd band of semi-rough beside the fairway
@@ -2404,16 +2438,31 @@ function Wv(i, e, t) {
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (g1 / max(.001, dot(g1, vec3(.333)))) * .33 / .0943 * .33, .12 * (1. - green));
         float n1 = fbm(q*.09); diffuseColor.rgb *= mix(.9, 1.08, n1);
         if (uHasMask > .5) diffuseColor.rgb = mix(roughColor(uOut, q, dcam, 0., tNz, tGrass), diffuseColor.rgb, canvasW);
-        // real sand in the bunkers
+        // bunkers: a lip of longer, darker grass and a cut edge outside; inside, real sand with the face under the lip
+        // in shade and rake marks in swaths of different directions (they fade out before they could shimmer)
+        vec2 rkDir = vec2(0.); float rkPh = 0., rkF = 0.;
+        float lipW = (1. - smoothstep(0., 1.1, -sdS)) * step(sdS, 0.) * (1. - smoothstep(.3, 1., awS));
+        diffuseColor.rgb *= 1. - .26 * lipW;
         vec3 sd = texture2D(tSand, q * .45).rgb; float sl = dot(sd, vec3(.2126,.7152,.0722)) / .2279;
-        diffuseColor.rgb = mix(diffuseColor.rgb, uSandCol * mix(.75, 1.15, sl), smoothstep(.35, .65, sand));
+        vec3 sandC = uSandCol * mix(.75, 1.15, sl);
+        if (sandW > .01) {
+          vec2 wq = q + (vec2(vn(q * .23), vn(q * .23 + 7.3)) - .5) * 3.;   // wavy swath borders
+          vec2 cell = floor(wq / 2.6); float ang = vn(q * .045) * 4.7 + (h21(cell) - .5) * .9; // a main direction, each swath a little off it
+          rkDir = vec2(cos(ang), sin(ang)); rkPh = dot(q - cell * 2.6, rkDir) * 30.;
+          rkF = (1. - smoothstep(.5, 1.6, fwidth(rkPh))) * smoothstep(.25, .9, sdS);
+          sandC *= 1. + .085 * sin(rkPh) * rkF;
+          sandC *= mix(.66, 1., smoothstep(0., 1.4, sdS));             // shadowed face under the lip
+          sandC = mix(sandC, uSandCol * vec3(.62, .55, .45), exp(-sdS * sdS / .02) * .5 * (1. - smoothstep(.3, 1., awS))); // cut edge
+        }
+        diffuseColor.rgb = mix(diffuseColor.rgb, sandC, sandW);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.95,1.), uSnow*.85);`,
             )
             .replace(
               "#include <normal_fragment_maps>",
               `
         vec3 mapN = texture2D( normalMap, vWp.xz*.32 ).xyz * 2.0 - 1.0; vec3 mapS = texture2D( tSandN, vWp.xz*.45 ).xyz * 2.0 - 1.0;
-        mapN = mix(mapN, mapS, smoothstep(.35, .65, sand));
+        mapS.xy += vec2(rkDir.x, -rkDir.y) * cos(rkPh) * .55 * rkF;   // rake grooves catch the light
+        mapN = mix(mapN, mapS, sandW);
         mapN.xy *= normalScale * (.3 + .7*(1.-smoothstep(10.,120.,distance(vWp,cameraPosition))));
         vec3 wn = normalize(vec3(mapN.x, 1., -mapN.y));
         normal = normalize((viewMatrix*vec4(wn,0.)).xyz);`,
@@ -2509,7 +2558,7 @@ function Iv(i, e, t) {
     return O(I, T) * (1 - N) * (1 - F) + O(I + 1, T) * N * (1 - F) + O(I, T + 1) * (1 - N) * F + O(I + 1, T + 1) * N * F;
   };
   let edge = null;
-  try { edge = buildEdges({ n, s, short: a, green: l, fair: fwy }, e.x0, e.y0, (x, y) => t(i, x, y)); } catch (err) { edge = null; }
+  try { edge = buildEdges({ n, s, short: a, green: l, fair: fwy, sand: o }, e.x0, e.y0, (x, y) => t(i, x, y), t.sd ? (x, y, o) => t.sd(i, x, y, o) : null); } catch (err) { edge = null; }
   return {
     mask: g,
     edge,
