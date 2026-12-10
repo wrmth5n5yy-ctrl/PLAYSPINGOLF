@@ -153,6 +153,8 @@ The swing is turned into an impact, and the launch comes from the impact:
   timing-based) and passed on rerun. If it fails again, rerun before treating it as a bug.
 
 ## Log
+- Dec 10 2026: Unreal C++ gameplay written (Source/PlaySpinGolf); VS 2026 C++ workloads installed on the owner's PC;
+  first compile failed on C4459 (locals G/K shadowing PSG constants in PSGHUD.cpp), fixed; recompile not yet confirmed.
 - Dec 10 2026: Unreal project opened and verified on the owner's PC; rotation and lighting fixes.
 - Dec 10 2026 (late night): main menu restructure; forward tees + fairway start; spruce/fir + species in the
   background forest; golfer glances at the target at address; Unreal: dump tool, textured holes, all 18 Meadow holes.
