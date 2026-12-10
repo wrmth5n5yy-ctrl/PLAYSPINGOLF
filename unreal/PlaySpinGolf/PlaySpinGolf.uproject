@@ -4,9 +4,28 @@
 	"Category": "Games",
 	"Description": "PlaySpin Golf desktop version",
 	"Plugins": [
-		{ "Name": "PythonScriptPlugin", "Enabled": true },
-		{ "Name": "EditorScriptingUtilities", "Enabled": true },
-		{ "Name": "Interchange", "Enabled": true },
-		{ "Name": "InterchangeEditor", "Enabled": true }
+		{
+			"Name": "PythonScriptPlugin",
+			"Enabled": true
+		},
+		{
+			"Name": "EditorScriptingUtilities",
+			"Enabled": true
+		},
+		{
+			"Name": "Interchange",
+			"Enabled": true
+		},
+		{
+			"Name": "InterchangeEditor",
+			"Enabled": true
+		}
+	],
+	"Modules": [
+		{
+			"Name": "PlaySpinGolf",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
 	]
 }

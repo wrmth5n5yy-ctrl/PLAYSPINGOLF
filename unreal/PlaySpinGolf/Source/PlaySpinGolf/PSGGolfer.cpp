@@ -1,0 +1,372 @@
+#include "PSGGolfer.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/PrimitiveComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Dom/JsonObject.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "UObject/ConstructorHelpers.h"
+
+using namespace PSG;
+
+namespace
+{
+	// running round totals survive level changes (one level per hole)
+	int32 GRoundStrokes = 0, GRoundPar = 0;
+	const double FullCarry[] = { 250, 225, 190, 160, 132, 110, 85 };
+	constexpr double PullFull = 320.0;   // mouse counts for a full backswing
+	constexpr double FaceScale = 140.0;  // mouse counts sideways at impact for a fully open/closed face
+
+	bool IsTerrain(const UPrimitiveComponent* C)
+	{
+		const UStaticMeshComponent* S = Cast<UStaticMeshComponent>(C);
+		if (!S || !S->GetStaticMesh()) return false;
+		const FString N = S->GetStaticMesh()->GetName();
+		return N.Contains(TEXT("Terrain"));
+	}
+	bool IsWater(const UPrimitiveComponent* C)
+	{
+		const UStaticMeshComponent* S = Cast<UStaticMeshComponent>(C);
+		return S && S->GetStaticMesh() && S->GetStaticMesh()->GetName().Contains(TEXT("Water"));
+	}
+}
+
+APSGGolfer::APSGGolfer()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	RootComponent = Root;
+	BallMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Ball"));
+	BallMesh->SetupAttachment(Root);
+	BallMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	BallMesh->SetUsingAbsoluteLocation(true);
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	if (Sphere.Succeeded()) BallMesh->SetStaticMesh(Sphere.Object);
+	BallMesh->SetWorldScale3D(FVector(0.06));
+	Arm = CreateDefaultSubobject<USpringArmComponent>(TEXT("Arm"));
+	Arm->SetupAttachment(Root);
+	Arm->SetUsingAbsoluteRotation(true);
+	Arm->SetUsingAbsoluteLocation(true);
+	Arm->bDoCollisionTest = false;
+	Arm->TargetArmLength = CamDist;
+	Cam = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
+	Cam->SetupAttachment(Arm);
+	Cam->SetFieldOfView(70);
+	AutoPossessPlayer = EAutoReceiveInput::Player0;
+}
+
+void APSGGolfer::BeginPlay()
+{
+	Super::BeginPlay();
+	FString Map = UGameplayStatics::GetCurrentLevelName(this, true);
+	Map.RemoveFromStart(TEXT("UEDPIE_0_"));
+	FString Num = Map; Num.RemoveFromStart(TEXT("Hole"));
+	HoleNum = FMath::Max(1, FCString::Atoi(*Num));
+	if (HoleNum == 1) { GRoundStrokes = 0; GRoundPar = 0; }
+	TotalStrokes = GRoundStrokes; TotalPar = GRoundPar;
+	LoadHoleData();
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		TArray<UPrimitiveComponent*> Prims; It->GetComponents<UPrimitiveComponent>(Prims);
+		for (UPrimitiveComponent* P : Prims) if (IsTerrain(P)) TerrainComps.Add(P);
+	}
+	if (TerrainComps.Num() == 0) Say(TEXT("No terrain mesh found in this level"));
+	const FVector Start = ToYards(GetActorLocation());
+	double Gz; FVector N;
+	Ball.P = FVector(Start.X, Start.Y, GroundAt(Start.X, Start.Y, Gz, N) ? Gz : Start.Z - 1.3);
+	AimDeg = FMath::RadiansToDegrees(FMath::Atan2(Pin.X - Ball.P.X, Pin.Y - Ball.P.Y));
+	CamYaw = AimDeg;
+	ClubIdx = 0; AutoClub();
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		PC->SetInputMode(FInputModeGameOnly());
+		PC->bShowMouseCursor = false;
+	}
+	Say(FString::Printf(TEXT("Hole %d  -  Par %d  -  %d yards"), HoleNum, Par, FMath::RoundToInt(DistToPinYd())));
+	PlaceVisuals();
+}
+
+void APSGGolfer::LoadHoleData()
+{
+	const FString Dir = FPaths::Combine(FPaths::ProjectDir(), TEXT("Import"));
+	FString Json;
+	if (FFileHelper::LoadFileToString(Json, *FPaths::Combine(Dir, TEXT("holes.json"))))
+	{
+		TSharedPtr<FJsonObject> Obj;
+		if (FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), Obj) && Obj.IsValid())
+		{
+			for (const TSharedPtr<FJsonValue>& V : Obj->GetArrayField(TEXT("holes")))
+			{
+				const TSharedPtr<FJsonObject> H = V->AsObject();
+				if (H->GetIntegerField(TEXT("n")) != HoleNum) continue;
+				Par = H->GetIntegerField(TEXT("par"));
+				const TArray<TSharedPtr<FJsonValue>>& P = H->GetArrayField(TEXT("pin"));
+				Pin = FVector2D(P[0]->AsNumber() / 0.9144, P[1]->AsNumber() / 0.9144); // metres -> yards
+			}
+		}
+	}
+	TArray<FString> Lines;
+	if (FFileHelper::LoadFileToStringArray(Lines, *FPaths::Combine(Dir, FString::Printf(TEXT("PSG_Hole%d_surface.txt"), HoleNum))) && Lines.Num() > 1)
+	{
+		TArray<FString> Hd; Lines[0].ParseIntoArrayWS(Hd);
+		if (Hd.Num() >= 5)
+		{
+			SurfX0 = FCString::Atod(*Hd[0]); SurfY0 = FCString::Atod(*Hd[1]); SurfSt = FCString::Atod(*Hd[2]);
+			SurfNx = FCString::Atoi(*Hd[3]); SurfNy = FCString::Atoi(*Hd[4]);
+			Surf.SetNumZeroed(SurfNx * SurfNy);
+			for (int32 J = 0; J < SurfNy && J + 1 < Lines.Num(); J++)
+			{
+				const FString& L = Lines[J + 1];
+				for (int32 I = 0; I < SurfNx && I < L.Len(); I++) Surf[J * SurfNx + I] = (uint8)(L[I] - TEXT('0'));
+			}
+		}
+	}
+}
+
+ESurf APSGGolfer::SurfAt(double X, double Y) const
+{
+	if (SurfNx == 0) return ESurf::Fairway;
+	const int32 I = FMath::RoundToInt((X - SurfX0) / SurfSt), J = FMath::RoundToInt((Y - SurfY0) / SurfSt);
+	if (I < 0 || J < 0 || I >= SurfNx || J >= SurfNy) return ESurf::Out;
+	return (ESurf)FMath::Min<uint8>(Surf[J * SurfNx + I], 6);
+}
+ESurf APSGGolfer::LieSurf() const { return SurfAt(Ball.P.X, Ball.P.Y); }
+double APSGGolfer::DistToPinYd() const { return FVector2D::Distance(FVector2D(Ball.P.X, Ball.P.Y), Pin); }
+bool APSGGolfer::HasNextHole() const
+{
+	return FPaths::FileExists(FPaths::Combine(FPaths::ProjectDir(), TEXT("Import"), FString::Printf(TEXT("PSG_Hole%d.glb"), HoleNum + 1)));
+}
+
+bool APSGGolfer::GroundAt(double X, double Y, double& OutZ, FVector& OutN) const
+{
+	const FVector A = ToWorld(FVector(X, Y, 400)), B = ToWorld(FVector(X, Y, -400));
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(PSGGround), true, this);
+	FHitResult Best; bool bHit = false;
+	for (const TWeakObjectPtr<UPrimitiveComponent>& C : TerrainComps)
+	{
+		FHitResult H;
+		if (C.IsValid() && C->LineTraceComponent(H, A, B, Q) && (!bHit || H.ImpactPoint.Z > Best.ImpactPoint.Z)) { Best = H; bHit = true; }
+	}
+	if (!bHit) return false;
+	OutZ = Best.ImpactPoint.Z / YardCm;
+	const FVector Nw = Best.ImpactNormal;
+	OutN = FVector(Nw.X, -Nw.Y, Nw.Z).GetSafeNormal();
+	if (OutN.Z < 0.2) OutN = FVector(0, 0, 1);
+	return true;
+}
+
+void APSGGolfer::AutoClub()
+{
+	const TArray<FClub>& C = Clubs();
+	if (LieSurf() == ESurf::Green) { ClubIdx = C.Num() - 1; return; }
+	const double D = DistToPinYd();
+	ClubIdx = 0;
+	for (int32 i = 0; i < 7; i++) if (FullCarry[i] >= D * 0.97) ClubIdx = i;
+	if (LieSurf() == ESurf::Sand && ClubIdx < 6 && D < 40) ClubIdx = 6;
+}
+
+void APSGGolfer::ResetToBall()
+{
+	State = EPSGState::Aim; SwingPower = SwingPeak = 0;
+	AimDeg = FMath::RadiansToDegrees(FMath::Atan2(Pin.X - Ball.P.X, Pin.Y - Ball.P.Y));
+	AutoClub();
+}
+
+void APSGGolfer::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	MessageTime = FMath::Max(0.0, MessageTime - Dt);
+	APlayerController* PC = Cast<APlayerController>(GetController());
+	if (!PC) return;
+	switch (State)
+	{
+	case EPSGState::Aim: TickAim(Dt); break;
+	case EPSGState::Swing: TickSwing(Dt); break;
+	case EPSGState::Flight: TickFlight(Dt); break;
+	case EPSGState::Holed:
+	case EPSGState::Finished:
+		if (PC->WasInputKeyJustPressed(EKeys::Enter) || PC->WasInputKeyJustPressed(EKeys::SpaceBar))
+		{
+			if (HasNextHole()) UGameplayStatics::OpenLevel(this, FName(*FString::Printf(TEXT("Hole%d"), HoleNum + 1)));
+			else { GRoundStrokes = 0; GRoundPar = 0; UGameplayStatics::OpenLevel(this, FName(TEXT("Hole1"))); }
+		}
+		break;
+	}
+	PlaceVisuals();
+}
+
+void APSGGolfer::TickAim(float Dt)
+{
+	APlayerController* PC = Cast<APlayerController>(GetController());
+	const double Fast = PC->IsInputKeyDown(EKeys::LeftShift) ? 3 : 1;
+	if (PC->IsInputKeyDown(EKeys::A) || PC->IsInputKeyDown(EKeys::Left)) AimDeg -= 20 * Fast * Dt;
+	if (PC->IsInputKeyDown(EKeys::D) || PC->IsInputKeyDown(EKeys::Right)) AimDeg += 20 * Fast * Dt;
+	const int32 NC = Clubs().Num();
+	if (PC->WasInputKeyJustPressed(EKeys::E) || PC->WasInputKeyJustPressed(EKeys::MouseScrollDown) || PC->WasInputKeyJustPressed(EKeys::Down)) ClubIdx = FMath::Min(NC - 1, ClubIdx + 1);
+	if (PC->WasInputKeyJustPressed(EKeys::Q) || PC->WasInputKeyJustPressed(EKeys::MouseScrollUp) || PC->WasInputKeyJustPressed(EKeys::Up)) ClubIdx = FMath::Max(0, ClubIdx - 1);
+	if (PC->WasInputKeyJustPressed(EKeys::Z)) Shape = FMath::Max(-1.0, Shape - 0.25);
+	if (PC->WasInputKeyJustPressed(EKeys::C)) Shape = FMath::Min(1.0, Shape + 0.25);
+	if (PC->WasInputKeyJustPressed(EKeys::X)) Shape = 0;
+	if (PC->WasInputKeyJustPressed(EKeys::R)) SpinIntent = FMath::Min(1.0, SpinIntent + 0.5);
+	if (PC->WasInputKeyJustPressed(EKeys::F)) SpinIntent = FMath::Max(-1.0, SpinIntent - 0.5);
+	if (PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
+	{
+		State = EPSGState::Swing; SwingY = SwingX = 0; SwingPeak = 0; TopX = 0; DownPts.Reset();
+		BackStartT = GetWorld()->GetTimeSeconds(); TopT = BackStartT;
+	}
+	CamYaw = FMath::FInterpTo(CamYaw, AimDeg, Dt, 8);
+}
+
+void APSGGolfer::TickSwing(float Dt)
+{
+	APlayerController* PC = Cast<APlayerController>(GetController());
+	float Mx = 0, My = 0; PC->GetInputMouseDelta(Mx, My);
+	if (!PC->IsInputKeyDown(EKeys::LeftMouseButton)) { State = EPSGState::Aim; SwingPower = 0; Say(TEXT("Swing cancelled")); return; }
+	const double T = GetWorld()->GetTimeSeconds();
+	SwingY += -My; SwingX += Mx;                  // mouse down = backswing (positive SwingY)
+	if (SwingY > SwingPeak) { SwingPeak = SwingY; TopT = T; TopX = SwingX; DownPts.Reset(); }
+	else DownPts.Add(FVector2D(SwingX, SwingY));
+	SwingPower = FMath::Clamp(SwingPeak / PullFull, 0.0, 1.0);
+	if (SwingPeak > PullFull * 0.04 && SwingY <= 0)
+	{
+		// impact: face from where the forward stroke crosses the start line, path from the flick direction through it,
+		// strike point from how far the forward stroke wandered off a straight line, tempo from back vs forward time
+		const double Face = FMath::Clamp((SwingX - TopX * 0.5) / FaceScale, -1.0, 1.0);
+		double Path = 0, Dev = 0;
+		if (DownPts.Num() > 2)
+		{
+			const FVector2D Tail = DownPts[FMath::Max(0, DownPts.Num() - 1 - FMath::Max(2, DownPts.Num() * 2 / 5))];
+			Path = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(SwingX - Tail.X, FMath::Max(4.0, Tail.Y))) * 0.3, -8.0, 8.0);
+			for (const FVector2D& Pt : DownPts) { const double F = FMath::Clamp(1 - Pt.Y / FMath::Max(1.0, SwingPeak), 0.0, 1.0); Dev += Pt.X - (TopX + (SwingX - TopX) * F); }
+			Dev /= DownPts.Num();
+		}
+		const double Back = FMath::Max(0.05, TopT - BackStartT), Down = FMath::Max(0.02, T - TopT);
+		const double Ratio = Down / Back; // about 1/3 is on tempo
+		const double Tempo = FMath::Clamp(1 - FMath::Abs(Ratio - 0.33) * 1.4, 0.0, 1.0);
+		LastStrike = Ratio < 0.18 ? TEXT("Quick") : Ratio > 0.6 ? TEXT("Slow") : TEXT("On tempo");
+		HitShot(SwingPower, Face, Tempo, Path, FMath::Clamp(Dev / 50.0, -1.0, 1.0));
+	}
+}
+
+void APSGGolfer::HitShot(double Power, double FaceErr, double Tempo, double Path, double OffH)
+{
+	const FClub& Club = Clubs()[ClubIdx];
+	FSwing Sw; Sw.Power = Power; Sw.FaceErr = FaceErr; Sw.Tempo = Tempo; Sw.Path = Path; Sw.OffH = OffH; Sw.Shape = Shape; Sw.Back = SpinIntent;
+	const ESurf Lie = LieSurf();
+	if (!Club.bPutter && Lie != ESurf::Tee)
+	{
+		double Gz; FVector N;
+		if (GroundAt(Ball.P.X, Ball.P.Y, Gz, N))
+		{
+			const double R = FMath::DegreesToRadians(AimDeg), Ax = FMath::Sin(R), Ay = FMath::Cos(R);
+			const double Gx = -N.X / N.Z, Gy = -N.Y / N.Z;
+			Sw.SlopeAlong = FMath::RadiansToDegrees(FMath::Atan(Gx * Ax + Gy * Ay));
+			Sw.SlopeTilt = FMath::RadiansToDegrees(FMath::Atan(Gx * Ay - Gy * Ax));
+		}
+	}
+	ShotStart = Ball.P;
+	Ball = Launch(Club, Lie == ESurf::Out ? ESurf::Rough : Lie, Sw, AimDeg, Ball.P, LastImpact);
+	bHaveShot = true; bCarryDone = Club.bPutter; LastCarry = 0; LastTotal = 0;
+	Strokes++; FlightTime = 0; Accum = 0;
+	State = EPSGState::Flight;
+}
+
+void APSGGolfer::TickFlight(float Dt)
+{
+	constexpr double Step = 1.0 / 120.0;
+	Accum += FMath::Min<double>(Dt, 0.1);
+	FlightTime += Dt;
+	while (Accum >= Step && State == EPSGState::Flight)
+	{
+		Accum -= Step;
+		if (!Ball.bRoll)
+		{
+			const FVector Prev = Ball.P;
+			AirStep(Ball, Step, FVector2D::ZeroVector);
+			// trees and other objects in the way: knock the ball down
+			FHitResult H; FCollisionQueryParams Q(SCENE_QUERY_STAT(PSGFlight), true, this);
+			if (GetWorld()->LineTraceSingleByChannel(H, ToWorld(Prev), ToWorld(Ball.P), ECC_Visibility, Q) && !IsTerrain(H.GetComponent()) && !IsWater(H.GetComponent()))
+			{
+				const FVector N(H.ImpactNormal.X, -H.ImpactNormal.Y, H.ImpactNormal.Z);
+				Ball.V = (Ball.V - 2 * FVector::DotProduct(Ball.V, N) * N) * 0.25;
+				Ball.W *= 0.3; Ball.P = Prev;
+			}
+			double Gz; FVector N;
+			const ESurf S = SurfAt(Ball.P.X, Ball.P.Y);
+			if (S == ESurf::Out && Ball.P.Z < -50) { EndShot(false, true, false); return; }
+			if (GroundAt(Ball.P.X, Ball.P.Y, Gz, N) && Ball.P.Z <= Gz && Ball.V.Z < 0)
+			{
+				if (!bCarryDone) { bCarryDone = true; LastCarry = FVector2D::Distance(FVector2D(ShotStart.X, ShotStart.Y), FVector2D(Ball.P.X, Ball.P.Y)); }
+				if (S == ESurf::Water) { EndShot(true, false, false); return; }
+				if (S == ESurf::Out) { EndShot(false, true, false); return; }
+				Ball.P.Z = Gz;
+				if (Bounce(Ball, S, N)) Ball.P.Z = Gz + 0.002;
+			}
+		}
+		else
+		{
+			double Gz; FVector N(0, 0, 1);
+			const ESurf S = SurfAt(Ball.P.X, Ball.P.Y);
+			if (S == ESurf::Out) { EndShot(false, true, false); return; }
+			GroundAt(Ball.P.X, Ball.P.Y, Gz, N);
+			const FVector2D Slope = FVector2D(N.X / N.Z, N.Y / N.Z) * (G * 0.714);
+			const ERoll R = RollStep(Ball, Step, S, Slope, Pin);
+			if (GroundAt(Ball.P.X, Ball.P.Y, Gz, N)) Ball.P.Z = Gz;
+			if (R == ERoll::Holed) { EndShot(false, false, true); return; }
+			if (R == ERoll::Water) { EndShot(true, false, false); return; }
+			if (R == ERoll::Rest) { EndShot(false, false, false); return; }
+		}
+		if (FlightTime > 40) { Ball.V = FVector::ZeroVector; EndShot(false, false, false); return; }
+	}
+}
+
+void APSGGolfer::EndShot(bool bWater, bool bOut, bool bHoled)
+{
+	LastTotal = FVector2D::Distance(FVector2D(ShotStart.X, ShotStart.Y), FVector2D(Ball.P.X, Ball.P.Y));
+	if (!bCarryDone) LastCarry = LastTotal;
+	if (bWater || bOut)
+	{
+		Strokes++;
+		Ball = FBall(); Ball.P = ShotStart;
+		Say(bWater ? TEXT("In the water - penalty stroke, replay from where you hit") : TEXT("Out of bounds - penalty stroke"));
+		ResetToBall(); return;
+	}
+	if (bHoled)
+	{
+		State = EPSGState::Holed;
+		GRoundStrokes += Strokes; GRoundPar += Par; TotalStrokes = GRoundStrokes; TotalPar = GRoundPar;
+		const int32 D = Strokes - Par;
+		static const TCHAR* Names[] = { TEXT("Albatross!"), TEXT("Eagle!"), TEXT("Birdie!"), TEXT("Par"), TEXT("Bogey"), TEXT("Double bogey") };
+		const FString Name = Strokes == 1 ? FString(TEXT("Hole in one!")) : (D >= -3 && D <= 2) ? FString(Names[D + 3]) : FString::Printf(TEXT("+%d"), D);
+		Say(FString::Printf(TEXT("%s  %d strokes.  Press Enter for %s"), *Name, Strokes, HasNextHole() ? TEXT("the next hole") : TEXT("a new round")));
+		MessageTime = 1e9;
+		return;
+	}
+	Ball.V = FVector::ZeroVector; Ball.W = FVector::ZeroVector; Ball.bRoll = false; Ball.Bounces = 0; Ball.Creep = 0;
+	ResetToBall();
+}
+
+void APSGGolfer::PlaceVisuals()
+{
+	const FVector W = ToWorld(Ball.P) + FVector(0, 0, 3);
+	BallMesh->SetWorldLocation(W);
+	SetActorLocation(W);
+	double YawDeg = CamYaw; double Pitch = CamPitch, Dist = CamDist;
+	if (State == EPSGState::Flight && !Ball.bRoll) { Dist = 900; Pitch = -10; }
+	else if (State == EPSGState::Flight) { Dist = 600; Pitch = -16; }
+	if (LieSurf() == ESurf::Green && State != EPSGState::Flight) { Dist = 300; Pitch = -22; }
+	Arm->TargetArmLength = FMath::FInterpTo(Arm->TargetArmLength, Dist, GetWorld()->GetDeltaSeconds(), 3);
+	// yard heading -> Unreal yaw: yard (sin a, cos a) is world (sin a, -cos a)
+	const double R = FMath::DegreesToRadians(YawDeg);
+	const double UeYaw = FMath::RadiansToDegrees(FMath::Atan2(-FMath::Cos(R), FMath::Sin(R)));
+	Arm->SetWorldLocation(W + FVector(0, 0, 60));
+	Arm->SetWorldRotation(FRotator(Pitch, UeYaw, 0));
+}

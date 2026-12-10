@@ -22,3 +22,11 @@ What's next
 - Other courses: serve the web game (`python3 -m http.server 8123 -d public`), then
   `node unreal/blender/dump_course.mjs <dir> <courseId> 18` and `python unreal/blender/build_holes.py <dir>/course_dump.json
   unreal/PlaySpinGolf/Import` (Blender's Python, `bpy`). Rerun `build_course.py` in the editor afterwards.
+
+## Gameplay (C++, `Source/PlaySpinGolf`)
+- `PSGPhysics.h`: ball flight, bounce, roll and the impact model, ported from the web game's `client/game/00-physics.js`.
+- `PSGGolfer`: the player pawn: mouse swing (hold left button, pull back for power, push forward to hit; sideways movement
+  sets face and path, tempo sets strike quality), Q/E club, A/D aim, Z/C draw/fade, R/F spin, camera, scoring, penalties.
+- `PSGHUD`: score, club, swing meter, launch monitor. `PSGGameMode` sets both as defaults.
+- Surfaces come from `Import/PSG_HoleN_surface.txt` (the web game's surface grid), the ground from tracing the terrain mesh.
+- Needs Visual Studio with "Desktop development with C++" / "Game development with C++" (MSVC + Windows SDK).
