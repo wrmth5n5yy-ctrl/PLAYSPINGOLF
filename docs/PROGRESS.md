@@ -207,3 +207,10 @@ clubhouse at dusk. Plan, in order:
 - Dec 9 2026 (late): Unreal project scaffold + Blender-built holes 1-3; `window.__golf.terrainFor` test hook.
 - Dec 9 2026 (night): swing pad feedback, sloping lies, crisp mown edges.
 - Dec 9 2026: impact model, pad path/strike input, launch-monitor panel, `tests/swing-physics.mjs`, this file.
+
+### 2026-12-10 11:50 (local)
+- Unreal: all 18 holes rebuilt with the new Blender pines (Import/Pines). The look-dev pass ran on all 18: golden-hour sun (4300 K, 13° elevation), volumetric height fog, real-time sky light, unbound post-process (exposure, bloom, vignette, lens flare, Lumen quality) and the new M_PSG_Water (panned ripple normals, roughness 0.035).
+- Fixed look_dev.py: the sun softness property is `light_source_angle`, not `source_angle` (the only warning in that pass). Fixed on the PC too; re-run `look_dev.apply_all()` to apply it.
+- Build note: the bForceNoPrecomputedLighting notice appears once per hole. Pressing Enter dismisses it; mouse clicks sometimes don't reach it.
+- fix_materials reported 0 materials marked for Nanite. Check in play that the trees don't fall back to the default material.
+- Next: play-test (wind, 14 clubs, deep rough, P/O keys), screenshots vs docs/reference/visual_target_board.png, then grass, bunker and terrain materials.

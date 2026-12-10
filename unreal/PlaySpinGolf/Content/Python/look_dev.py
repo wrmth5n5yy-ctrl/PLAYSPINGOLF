@@ -90,7 +90,7 @@ def relight_level(water):
             lc = a.get_component_by_class(unreal.DirectionalLightComponent)
             for k, v in (('intensity', 9.0), ('use_temperature', True), ('temperature', 4300.0), ('atmosphere_sun_light', True),
                          ('cast_volumetric_shadow', True), ('volumetric_scattering_intensity', 1.4), ('enable_light_shaft_bloom', True),
-                         ('bloom_scale', 0.12), ('bloom_threshold', 4.0), ('source_angle', 0.6)):
+                         ('bloom_scale', 0.12), ('bloom_threshold', 4.0), ('light_source_angle', 0.6)):
                 set_prop(lc, k, v)
         elif isinstance(a, unreal.ExponentialHeightFog):
             fc = a.get_component_by_class(unreal.ExponentialHeightFogComponent)
