@@ -12,6 +12,7 @@ import { ext } from "./ext.js";
 import { buildGrass, grassInfo } from "./grass.js";
 import { buildWater } from "./water.js";
 import { buildProps } from "./props.js";
+import { golferFrame, golferOutfit, golferInfo } from "./golfer.js";
 import { setupPost, applyLevel, usePost } from "./post.js";
 import { detectTier, QUALITY_LEVEL, LEVEL_NAME } from "./quality.js";
 
@@ -1911,7 +1912,6 @@ var wv = () => Re.ok,
 function _v(i) {
   if (Re.quality !== i) { Re.quality = i; Os = null; Hr = null; }
 }
-function jv(i) {}
 var si = { busy: 0, done: 0, total: 0 };
 Ss.onStart = (i, e, t) => {
   ((si.busy = 1), (si.done = e), (si.total = t));
@@ -2947,6 +2947,7 @@ function Kv(i) {
       : (ni.visible = !1),
     Ip(o.x + Math.sin(o.yaw) * 60, o.y + Math.cos(o.yaw) * 60),
     Re.h && (!Os || Math.hypot(Os.x - i.focus.x, Os.y - i.focus.y) > 18) && Fv(Re.h, i.focus.x, i.focus.y, Re.terrainFor, Re.th),
+    golferFrame(ot, i.golfer, i.dt || 0.016, Re.heightAt, nn),
     Rn.position.copy(Ft.position),
     ii.position.copy(Ft.position),
     Ps.position.set(Ft.position.x, Ft.position.y - 1500, Ft.position.z),
@@ -2965,13 +2966,12 @@ function Lv() {
       }
     : null;
 }
-var Av = () => null;
 export const G3D = {
   tier: () => (Re.tier ? { ...Re.tier, active: LEVEL_NAME[Ar()] } : null),
   grass: grassInfo,
   // player options: grass density multiplier (0 = off) and render resolution scale
   setOptions: (o) => { const g = o.grass != null ? o.grass : Re.opt.grass, r = o.res != null ? o.res : Re.opt.res; if (g !== Re.opt.grass) Os = null; Re.opt = { grass: g, res: r }; },
-  _golfer: Av,
+  _golfer: golferInfo,
   frame: Kv,
   heightAt: kv,
   info: Lv,
@@ -2980,7 +2980,7 @@ export const G3D = {
   ok: wv,
   perf: Hv,
   setHole: Jv,
-  setOutfit: jv,
+  setOutfit: golferOutfit,
   setQuality: _v,
   usingHDR: bv,
   ext,

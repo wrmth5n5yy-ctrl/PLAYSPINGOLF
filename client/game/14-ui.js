@@ -91,6 +91,7 @@ const SEGS = [
   { cls: 'seg-grass', opts: ['Off', 'Less', 'Normal', 'More'], get: () => [0, .5, 1, 1.4].indexOf(S.grassMul), set: v => { S.grassMul = [0, .5, 1, 1.4][v]; gfxOpts(); } },
   { cls: 'seg-res', opts: ['Sharp', 'Balanced', 'Fast'], get: () => [1, .85, .7].indexOf(S.resMul), set: v => { S.resMul = [1, .85, .7][v]; gfxOpts(); } },
   { cls: 'seg-fly', opts: ['On', 'Off'], get: () => S.flyOn === false ? 1 : 0, set: v => { S.flyOn = v === 0; } },
+  { cls: 'seg-golfer', opts: ['Show', 'Hide'], get: () => S.golferOn === false ? 1 : 0, set: v => { S.golferOn = v === 0; } },
   { cls: 'seg-sound', opts: ['On', 'Off'], get: () => S.sound ? 0 : 1, set: v => { S.sound = v === 0; } },
   { cls: 'seg-holes', opts: ['3', '6', '9', '18'], get: () => [3, 6, 9, 18].indexOf(S.nHoles), set: v => { S.nHoles = [3, 6, 9, 18][v]; } },
   { cls: 'seg-cpu', opts: ['Easy', 'Medium', 'Hard'], get: () => S.cpu, set: v => { S.cpu = v; } },

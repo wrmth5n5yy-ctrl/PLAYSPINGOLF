@@ -80,8 +80,8 @@ Unreal can no longer export to the web (HTML5 export was removed in UE 4.24), so
 Blender can make better course assets (trees, clubhouse, bridges, carts, signage) exported as glTF and loaded by the engine; it needs the owner's PC online with the Blender connection.
 
 ### Stage 6: golfer and animation
-The 3D golfer was removed at the owner's request. If it returns: modular skeletal rig (Mixamo-compatible) with address,
-practice swing, full swing, follow-through, putt and idle states driven by the swing input.
+The old 3D golfer was removed at the owner's request. A new one returned on Dec 10 2026 (it was on the to-do list in
+docs/PROGRESS.md): Blender-built rig, procedural swing driven by the swing input and the shot; Settings → Golfer hides it.
 
 ## 3. Rules for every stage
 - Test before shipping: `node build.mjs`, then the headless checks (all panels, all six modes, every graphics preset,
