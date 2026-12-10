@@ -56,21 +56,24 @@ function advance() {
 }
 function cancelSwing() { if (S.state === 'power' || S.state === 'acc') { S.state = 'aim'; S.meter = { v: 0, pw: 0 }; padActive = false; padPts = []; } }
 
-function doSwing(pw, e, tq, tempo = null, timingMiss = 0) {
+function doSwing(pw, e, tq, tempo = null, timingMiss = 0, imp = null) {
   if (Date.now() < S.frozenUntil) { toast('🧊 You are frozen!', 1200); S.state = 'aim'; return; }
   if (CAM.mode === 'green') camEnd();
-  if (hk('perfect')) { e = 0; tq = 1; timingMiss = 0; } if (hk('power')) { computeCaddie(true); if (S.sug && S.sug.pw) pw = S.sug.pw; }
+  if (hk('perfect')) { e = 0; tq = 1; timingMiss = 0; imp = null; } if (hk('power')) { computeCaddie(true); if (S.sug && S.sug.pw) pw = S.sug.pw; }
   e *= DIFF.prec * S.pm.prec; tq = 1 - (1 - tq) * Math.min(1.4, DIFF.prec * S.pm.prec);
   const c = curClub(), lk = terrain(S.ball.x, S.ball.y), lie = lieMod(lk);
   // Right-handed timing: an early release closes the face; a late release leaves it open.
   const timingFace = clamp(timingMiss * .18 * DIFF.prec * S.pm.prec, -.18, .18);
   e = clamp(e + timingFace, -1, 1);
-  const b = makeBall(c, pw, S.aim, e, lie, { back: S.back, side: S.side }, S.ball, tq);
+  if (imp) { const pf = Math.min(1.4, DIFF.prec * S.pm.prec); imp = { path: imp.path * pf, offH: imp.offH * pf }; }
+  const b = makeBall(c, pw, S.aim, e, lie, { back: S.back, side: S.side, imp }, S.ball, tq);
   b.start = { x: S.ball.x, y: S.ball.y }; b.t = 0; b.apex = 0; b.trail = [[b.x, b.y, 0]]; b.side = [[0, 0]]; b.n = 0; b.hit = new Set(); b.ox = b.x; b.oy = b.y; b.oz = b.z;
   b.club = c; b.lk = lk; b.pw = pw; b.err = e; b.tempo = tempo; b.timingFaceDeg = timingFace * (c.putter ? 5 : 9) * lie.err * (c.em || 1); const usedShot = PH.shot;
   const ee = Math.abs(e) * (c.em || 1), tqe = tq + (1 - tq) * (c.fg || 0);
-  const clean = ee < (S.swingMode === 'tap' ? .03 : .07) && tqe > .85;
-  b.strike = clean ? 'Pure' : (ee < .15 && tqe > .65) ? 'Solid' : (ee < .3 && tqe > .4) ? 'Okay' : 'Mishit';
+  const offA = b.imp ? Math.hypot(b.imp.offH, b.imp.offV) : 0;
+  const clean = ee < (S.swingMode === 'tap' ? .03 : .07) && tqe > .85 && offA < .3;
+  b.strike = clean ? 'Pure' : (ee < .15 && tqe > .65 && offA < .55) ? 'Solid' : (ee < .3 && tqe > .4 && offA < .85) ? 'Okay' : 'Mishit';
+  if (b.imp && !c.putter && !clean) { const oh = b.imp.offH, ov = b.imp.offV; if (Math.abs(ov) > .45 && ov < 0) b.where = 'Thin'; else if (Math.abs(oh) > .35) b.where = oh > 0 ? 'Toe' : 'Heel'; }
   if (lk === 'rough' && !c.putter) b.strike += ' (rough)';
   S.strokes++; S.shots++; S.last = { x: S.ball.x, y: S.ball.y }; S.flying = b; S.state = 'flight'; S.acc = 0; S.lastTrail = null; padActive = false;
   S.flash = { text: [b.strike.split(' ')[0].toUpperCase(), tempo ? tempo.toUpperCase() : null].filter(Boolean).join(' · '), t: 1.6, col: clean ? '#7ee081' : b.strike.startsWith('Mishit') ? '#ff8a6a' : '#ffd54a' };

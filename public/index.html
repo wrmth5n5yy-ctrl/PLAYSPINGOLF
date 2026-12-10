@@ -83,7 +83,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 #mini{position:absolute;right:10px;top:104px;width:120px;height:170px;border-radius:12px;border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.3)}
 #shotdata{position:absolute;left:10px;top:228px;width:190px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;font-size:13px;opacity:0;transform:translateX(-12px);transition:.3s;pointer-events:none}
 #shotdata.show{opacity:1;transform:none}
-#shotdata .sdh{font-weight:600;color:var(--acc);margin-bottom:4px}
+#shotdata .sdh{font-weight:600;color:var(--acc);margin-bottom:4px;grid-column:1/-1}
+#shotdata{width:340px;display:grid;grid-template-columns:1fr 1fr;column-gap:16px;font-size:12.5px}
+@media (max-width:700px){#shotdata{width:min(300px,calc(100vw - 20px));font-size:11px;column-gap:10px;top:180px}}
 #shotdata div:not(.sdh){display:flex;justify-content:space-between;line-height:1.55}
 #shotdata span{color:var(--dim)}#shotdata b{font-weight:600}
 #pad{width:260px;height:160px;touch-action:none;cursor:grab;border-radius:16px;flex:none}
@@ -692,7 +694,19 @@ function rollStep(b, dt, sf, slope, pin) {
   return 'rolling';
 }
 
-// Build a launched ball. ctl: {back:-1..1, side:-1..1}
+// ---------- Impact model ----------
+// How each club meets the ball at a pure strike. smash = ball speed / club speed, aoa = attack angle (deg, + = hitting up),
+// sf = how much the start line follows the face (the rest follows the path), gear = gear-effect strength (woods only).
+function impactProfile(club) {
+  const L = club.loft;
+  return { smash: 1.5 - 0.0065 * (L - 10), aoa: L < 12 ? 1.5 : -Math.min(5, 1 + (L - 12) * 0.28), sf: L < 12 ? 0.85 : L < 16 ? 0.8 : 0.75, gear: L < 16 ? 1 : 0.15 };
+}
+
+// Build a launched ball.
+// err: clubface error (-1..1, + = open). pw: power 0..1. tq: tempo quality 0..1.
+// ctl: { back: -1..1 spin intent, side: -1.3..1.3 shape intent (+ = fade), imp?: { path: deg, offH: toe(+)/heel(-), offV: high(+)/low(-) } }
+// The swing becomes an impact (club speed, face, path, attack, dynamic loft, strike point) and the launch comes out of that:
+// ball speed = club speed x smash, start line from face and path, spin from spin loft, curve from face-to-path, gear effect on woods.
 function makeBall(club, pw, aimDeg, err, lie, ctl, pos, tq) {
   if (tq === undefined) tq = 1;
   const sh = ctl.shot || PH.shot;
@@ -701,25 +715,51 @@ function makeBall(club, pw, aimDeg, err, lie, ctl, pos, tq) {
     ctl = Object.assign({}, ctl, { side: Math.max(-1.3, Math.min(1.3, ctl.side + (sh.side || 0))) });
   }
   err = err * (club.em || 1); tq = tq + (1 - tq) * (club.fg || 0);
-  const rad = Math.PI / 180;
-  const L = lie;
-  const ang = aimDeg + err * (club.putter ? 5 : 9) * L.err;
-  const hx = Math.sin(ang * rad), hy = Math.cos(ang * rad);
-  const b = { x: pos.x, y: pos.y, z: 0.01, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, roll: false, hx, hy, bounces: 0 };
+  const rad = Math.PI / 180, L = lie, fg = club.fg || 0, im = ctl.imp || {};
+  const forgive = 1 - Math.min(0.6, fg);
+  // strike point on the face; without swing-pad data a poor tempo means a low (thin) strike
+  const offH = Math.max(-1.2, Math.min(1.2, (im.offH !== undefined ? im.offH : 0) * forgive));
+  const offV = Math.max(-1.2, Math.min(1.2, (im.offV !== undefined ? im.offV : -(1 - tq) * 0.9) * forgive));
   if (club.putter) {
-    const sp = club.v * Math.max(0.03, pw);
-    b.vx = hx * sp; b.vy = hy * sp; b.z = 0; b.roll = true; return b;
+    const face = err * 5 * L.err, ang = aimDeg + face * 0.9 + (im.path || 0) * 0.1;
+    const hx = Math.sin(ang * rad), hy = Math.cos(ang * rad);
+    const loss = 0.11 * offH * offH, sp = club.v * Math.max(0.03, pw) * (1 - loss);
+    const b = { x: pos.x, y: pos.y, z: 0, vx: hx * sp, vy: hy * sp, vz: 0, wx: 0, wy: 0, wz: 0, roll: true, hx, hy, bounces: 0 };
+    b.imp = { putt: true, face, offH, loss }; return b;
   }
-  const eff = Math.max(0.03, pw * L.pow * (1 - Math.min(0.25, Math.abs(err) * 0.4)));
-  const speed = club.v * Math.sqrt(eff) * (0.8 + 0.2 * tq);
-  const lo = club.loft * rad * (0.8 + 0.2 * tq);
+  const P = impactProfile(club);
+  // club speed: what a full swing produces with this club, scaled by power, lie and tempo
+  const eff = Math.max(0.03, pw * L.pow);
+  const cs = club.v / P.smash * Math.sqrt(eff) * (0.92 + 0.08 * tq);
+  // face and path (degrees, right-handed: + face = open/right, + path = in-to-out/right)
+  const shp = club.shp || 1, ftpI = 6 * ctl.side * shp;           // intended face-to-path for the shape
+  const face = err * 9 * L.err + 0.25 * ftpI;
+  const path = -0.75 * ftpI + (im.path || 0);
+  // spin intent: more backspin = steeper attack and more shaft lean
+  const bk = ctl.back || 0;
+  const aoa = P.aoa - 2.5 * bk, dl = club.loft - 1.0 * bk + 1.5 * offV + 0.35 * Math.max(0, face) - 0.25 * Math.max(0, -face); // an open face adds loft, a closed one takes it off
+  const sl = Math.max(2, dl - aoa), sl0 = club.loft - P.aoa;
+  // smash factor: off-centre and thin strikes lose ball speed
+  const smash = P.smash * (1 - 0.09 * offH * offH - (offV < 0 ? 0.13 : 0.04) * offV * offV);
+  const speed = cs * smash;
+  const launch = club.loft + 0.85 * (dl - club.loft) + 0.15 * (aoa - P.aoa) + (offV < 0 ? 2.5 * offV : 0);
+  let spin = club.spin * (0.45 + 0.55 * Math.min(1, pw)) * L.spin * (sl / sl0) * (bk >= 0 ? 1 + 0.4 * bk : 1 + 0.6 * bk);
+  spin *= offV < 0 ? (P.gear > 0.5 ? 1 - 0.15 * offV : 1 + 0.25 * offV) : 1 - 0.1 * offV; // low on a driver adds spin, thin irons lose it
+  // spin axis tilt from face-to-path over spin loft, plus gear effect (toe strike hooks, heel strike slices)
+  const ftp = face - path;
+  let tilt = Math.atan2(ftp, sl) / rad * 1.1 - offH * 8 * P.gear;
+  tilt = Math.max(-45, Math.min(45, tilt));
+  const start = P.sf * face + (1 - P.sf) * path;
+  const ang = aimDeg + start, hx = Math.sin(ang * rad), hy = Math.cos(ang * rad);
+  const b = { x: pos.x, y: pos.y, z: 0.01, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, roll: false, hx, hy, bounces: 0 };
+  const lo = Math.max(1, launch) * rad;
   b.vx = hx * speed * Math.cos(lo); b.vy = hy * speed * Math.cos(lo); b.vz = speed * Math.sin(lo);
-  const base = club.spin * (0.45 + 0.55 * Math.min(1, pw)) * L.spin * (0.75 + 0.25 * tq);
-  const bs = ctl.back >= 0 ? base * (1 + 0.7 * ctl.back) : base * (1 + 0.85 * ctl.back);
-  const ss = ctl.side * 2300 * (club.shp || 1) + err * 2200;
+  spin = Math.max(300, spin);
+  const bs = spin * Math.cos(tilt * rad), ss = spin * Math.sin(tilt * rad);
   const rx = hy, ry = -hx;
   b.wx = bs * PH.K * rx; b.wy = bs * PH.K * ry; b.wz = -ss * PH.K;
-  b.v0 = speed; b.launch = Math.atan2(b.vz, Math.hypot(b.vx, b.vy)) / rad; b.spin0 = Math.hypot(bs, ss);
+  b.v0 = speed; b.launch = Math.atan2(b.vz, Math.hypot(b.vx, b.vy)) / rad; b.spin0 = spin;
+  b.imp = { cs, smash, face, path, ftp, aoa, dl, sl, tilt, start, offH, offV };
   return b;
 }
 
@@ -2580,7 +2620,7 @@ function setSpin(b, s) { S.back = clamp(b, -1, 1); S.side = clamp(s, -1, 1); sBa
 function spinLabels() {
   const c = curClub(), base = c.putter ? 0 : c.spin, bs = S.back >= 0 ? base * (1 + .7 * S.back) : base * (1 + .85 * S.back);
   $('vBack').textContent = c.putter ? '—' : (S.back < -0.04 ? 'Top ' : S.back > 0.04 ? 'Back ' : 'Normal ') + Math.round(Math.abs(bs) / 100) * 100;
-  $('vSide').textContent = Math.abs(S.side) < .04 ? 'Straight' : (S.side < 0 ? 'Draw ◂ ' : 'Fade ▸ ') + Math.round(Math.abs(S.side) * 2300 / 100) * 100;
+  $('vSide').textContent = Math.abs(S.side) < .04 ? 'Straight' : (S.side < 0 ? 'Draw ◂ ' : 'Fade ▸ ') + (Math.abs(S.side) * 6).toFixed(1) + '°';
 }
 $('resetSpin').onclick = () => setSpin(0, 0);
 const ASSIST = ['Rookie', 'Pro', 'Tour'];
@@ -2599,9 +2639,23 @@ let toastT = 0;
 function toast(m, ms = 3800) { const t = $('toast'); t.innerHTML = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
 function big(txt, color = '#fff') { const b = $('big'); b.textContent = txt; b.style.color = color; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 let sdT = 0;
+// launch-monitor numbers from the impact model; shape names follow start line and curve for a right-handed player
+function shotShape(im) {
+  const st = im.start, t = im.tilt, a = Math.abs(t);
+  if (a < 2.5) return Math.abs(st) < 1.5 ? 'Straight' : st > 0 ? 'Push' : 'Pull';
+  const curve = t > 0 ? (a > 14 ? 'Slice' : 'Fade') : (a > 14 ? 'Hook' : 'Draw');
+  if (st > 2 && t > 0) return 'Push ' + curve.toLowerCase(); if (st < -2 && t < 0) return 'Pull ' + curve.toLowerCase();
+  return curve;
+}
+function impRows(b) {
+  const im = b.imp; if (!im) return [];
+  const deg = (v, p, n) => Math.abs(v) < .05 ? '0.0°' : Math.abs(v).toFixed(1) + '° ' + (v > 0 ? p : n);
+  if (im.putt) return [['Face', deg(im.face, 'open', 'closed')], ...(im.loss > .005 ? [['Off centre', '−' + Math.round(im.loss * 100) + '% speed']] : [])];
+  return [['Shape', shotShape(im)], ['Club speed', Math.round(im.cs * 2.045) + ' mph'], ['Smash', im.smash.toFixed(2)], ['Face', deg(im.face, 'open', 'closed')], ['Path', deg(im.path, 'in-out', 'out-in')], ['Face to path', deg(im.ftp, 'open', 'closed')], ['Attack', deg(im.aoa, 'up', 'down')], ['Dynamic loft', im.dl.toFixed(1) + '°'], ['Spin axis', deg(im.tilt, 'R', 'L')]];
+}
 function showShotData(b, total) {
   const ax = Math.sin(S.aim * RAD), ay = Math.cos(S.aim * RAD), dx = b.x - b.start.x, dy = b.y - b.start.y, off = dx * ay - dy * ax;
-  const rows = [['Ball speed', Math.round(b.v0 * 2.045) + ' mph'], ['Launch', b.launch.toFixed(1) + '°'], ['Spin', Math.round(b.spin0 / 10) * 10 + ' rpm'], ['Apex', Math.round(b.apex * 3) + ' ft'], ['Carry', Math.round(b.carry || 0) + ' yd'], ['Total', Math.round(total) + ' yd'], ['Offline', Math.abs(off) < 1 ? '0 yd' : Math.round(Math.abs(off)) + ' yd ' + (off > 0 ? 'R' : 'L')], ...(b.tempo ? [['Tempo', b.tempo]] : []), ...(Math.abs(b.timingFaceDeg || 0) >= .1 ? [['Timing face', `${Math.abs(b.timingFaceDeg).toFixed(1)}° ${b.timingFaceDeg < 0 ? 'closed' : 'open'}`]] : []), ['Strike', b.strike]];
+  const rows = [['Ball speed', Math.round(b.v0 * 2.045) + ' mph'], ['Launch', b.launch.toFixed(1) + '°'], ['Spin', Math.round(b.spin0 / 10) * 10 + ' rpm'], ['Apex', Math.round(b.apex * 3) + ' ft'], ['Carry', Math.round(b.carry || 0) + ' yd'], ['Total', Math.round(total) + ' yd'], ['Offline', Math.abs(off) < 1 ? '0 yd' : Math.round(Math.abs(off)) + ' yd ' + (off > 0 ? 'R' : 'L')], ...(b.tempo ? [['Tempo', b.tempo]] : []), ...(Math.abs(b.timingFaceDeg || 0) >= .1 ? [['Timing face', `${Math.abs(b.timingFaceDeg).toFixed(1)}° ${b.timingFaceDeg < 0 ? 'closed' : 'open'}`]] : []), ['Strike', b.strike + (b.where ? ' · ' + b.where : '')], ...impRows(b)];
   $('shotdata').innerHTML = `<div class="sdh">${b.club.name} · ${LIES[b.lk].name}</div>` + rows.map(r => `<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
   $('shotdata').classList.add('show'); clearTimeout(sdT); sdT = setTimeout(() => $('shotdata').classList.remove('show'), 9000);
 }
@@ -2790,21 +2844,24 @@ function advance() {
 }
 function cancelSwing() { if (S.state === 'power' || S.state === 'acc') { S.state = 'aim'; S.meter = { v: 0, pw: 0 }; padActive = false; padPts = []; } }
 
-function doSwing(pw, e, tq, tempo = null, timingMiss = 0) {
+function doSwing(pw, e, tq, tempo = null, timingMiss = 0, imp = null) {
   if (Date.now() < S.frozenUntil) { toast('🧊 You are frozen!', 1200); S.state = 'aim'; return; }
   if (CAM.mode === 'green') camEnd();
-  if (hk('perfect')) { e = 0; tq = 1; timingMiss = 0; } if (hk('power')) { computeCaddie(true); if (S.sug && S.sug.pw) pw = S.sug.pw; }
+  if (hk('perfect')) { e = 0; tq = 1; timingMiss = 0; imp = null; } if (hk('power')) { computeCaddie(true); if (S.sug && S.sug.pw) pw = S.sug.pw; }
   e *= DIFF.prec * S.pm.prec; tq = 1 - (1 - tq) * Math.min(1.4, DIFF.prec * S.pm.prec);
   const c = curClub(), lk = terrain(S.ball.x, S.ball.y), lie = lieMod(lk);
   // Right-handed timing: an early release closes the face; a late release leaves it open.
   const timingFace = clamp(timingMiss * .18 * DIFF.prec * S.pm.prec, -.18, .18);
   e = clamp(e + timingFace, -1, 1);
-  const b = makeBall(c, pw, S.aim, e, lie, { back: S.back, side: S.side }, S.ball, tq);
+  if (imp) { const pf = Math.min(1.4, DIFF.prec * S.pm.prec); imp = { path: imp.path * pf, offH: imp.offH * pf }; }
+  const b = makeBall(c, pw, S.aim, e, lie, { back: S.back, side: S.side, imp }, S.ball, tq);
   b.start = { x: S.ball.x, y: S.ball.y }; b.t = 0; b.apex = 0; b.trail = [[b.x, b.y, 0]]; b.side = [[0, 0]]; b.n = 0; b.hit = new Set(); b.ox = b.x; b.oy = b.y; b.oz = b.z;
   b.club = c; b.lk = lk; b.pw = pw; b.err = e; b.tempo = tempo; b.timingFaceDeg = timingFace * (c.putter ? 5 : 9) * lie.err * (c.em || 1); const usedShot = PH.shot;
   const ee = Math.abs(e) * (c.em || 1), tqe = tq + (1 - tq) * (c.fg || 0);
-  const clean = ee < (S.swingMode === 'tap' ? .03 : .07) && tqe > .85;
-  b.strike = clean ? 'Pure' : (ee < .15 && tqe > .65) ? 'Solid' : (ee < .3 && tqe > .4) ? 'Okay' : 'Mishit';
+  const offA = b.imp ? Math.hypot(b.imp.offH, b.imp.offV) : 0;
+  const clean = ee < (S.swingMode === 'tap' ? .03 : .07) && tqe > .85 && offA < .3;
+  b.strike = clean ? 'Pure' : (ee < .15 && tqe > .65 && offA < .55) ? 'Solid' : (ee < .3 && tqe > .4 && offA < .85) ? 'Okay' : 'Mishit';
+  if (b.imp && !c.putter && !clean) { const oh = b.imp.offH, ov = b.imp.offV; if (Math.abs(ov) > .45 && ov < 0) b.where = 'Thin'; else if (Math.abs(oh) > .35) b.where = oh > 0 ? 'Toe' : 'Heel'; }
   if (lk === 'rough' && !c.putter) b.strike += ' (rough)';
   S.strokes++; S.shots++; S.last = { x: S.ball.x, y: S.ball.y }; S.flying = b; S.state = 'flight'; S.acc = 0; S.lastTrail = null; padActive = false;
   S.flash = { text: [b.strike.split(' ')[0].toUpperCase(), tempo ? tempo.toUpperCase() : null].filter(Boolean).join(' · '), t: 1.6, col: clean ? '#7ee081' : b.strike.startsWith('Mishit') ? '#ff8a6a' : '#ffd54a' };
@@ -3047,7 +3104,7 @@ $('shClose').onclick = closeShop; $('mShop').onclick = () => { ac(); openShop();
 
 // ---------------- swing pad ----------------
 const LANE = { x: 130, y0: 30, y1: 126 };
-let padActive = false, padPts = [], padPeak = 0, padPeakT = 0, padT0 = 0;
+let padActive = false, padPts = [], padPeak = 0, padPeakT = 0, padT0 = 0, padPeakI = 0;
 function padPos(e) { const r = pad.getBoundingClientRect(); return { x: (e.clientX - r.left) * 260 / r.width, y: (e.clientY - r.top) * 160 / r.height, t: performance.now() }; }
 pad.addEventListener('pointerdown', e => { if (camBusy()) { if (CAM.mode === 'fly') camEnd(); return; }
   if (S.state !== 'aim') return; ac(); pad.setPointerCapture(e.pointerId);
@@ -3058,7 +3115,7 @@ pad.addEventListener('pointermove', e => {
   const v = clamp((p.y - LANE.y0) / (LANE.y1 - LANE.y0), -.2, 1.05);
   if (S.state === 'power') {
     S.meter.v = clamp(v, 0, 1); if (!padT0 && v > .03) padT0 = p.t;
-    if (v > padPeak) { padPeak = v; padPeakT = p.t; } else if (padPeak > .08 && v < padPeak - .05) { S.meter.pw = Math.min(1, padPeak); S.state = 'acc'; }
+    if (v > padPeak) { padPeak = v; padPeakT = p.t; padPeakI = padPts.length - 1; } else if (padPeak > .08 && v < padPeak - .05) { S.meter.pw = Math.min(1, padPeak); S.state = 'acc'; }
   } else if (S.state === 'acc') {
     const prev = padPts[padPts.length - 2]; S.meter.v = clamp(v, 0, 1);
     if (p.y <= LANE.y0 + 1 && prev) {
@@ -3067,7 +3124,15 @@ pad.addEventListener('pointermove', e => {
       const tq = clamp(1 - Math.max(0, Math.abs(ratio - .33) - .12) / .5, .2, 1);
       const tempo = ratio < .21 ? 'Quick' : ratio > .45 ? 'Slow' : 'On tempo';
       const timingMiss = Math.sign(ratio - .33) * clamp((Math.abs(ratio - .33) - .12) / .4, 0, 1);
-      S.flash = null; padActive = false; doSwing(Math.min(1, padPeak), face, tq, tempo, timingMiss);
+      // swing path: the direction of the flick through impact (up-and-right = in-to-out). strike point: how far the
+      // downswing wandered off a straight line from the top of the swing to impact (a wobbly flick catches the toe or heel).
+      const top = padPts[padPeakI] || padPts[0], ds = padPts.slice(padPeakI), n = ds.length;
+      const tail = ds[Math.max(0, n - 1 - Math.max(2, Math.floor(n * .4)))] || top;
+      const pdx = x - tail.x, pdy = Math.max(4, tail.y - LANE.y0);
+      const path = clamp(Math.atan2(pdx, pdy) / RAD * .3, -8, 8);
+      let dev = 0; for (const q of ds) { const f2 = clamp((top.y - q.y) / Math.max(1, top.y - LANE.y0), 0, 1); dev += q.x - (top.x + (x - top.x) * f2); }
+      const offH = clamp(dev / Math.max(1, n) / 14, -1, 1);
+      S.flash = null; padActive = false; doSwing(Math.min(1, padPeak), face, tq, tempo, timingMiss, { path, offH });
     }
   }
 });

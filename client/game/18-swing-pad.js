@@ -1,6 +1,6 @@
 // ---------------- swing pad ----------------
 const LANE = { x: 130, y0: 30, y1: 126 };
-let padActive = false, padPts = [], padPeak = 0, padPeakT = 0, padT0 = 0;
+let padActive = false, padPts = [], padPeak = 0, padPeakT = 0, padT0 = 0, padPeakI = 0;
 function padPos(e) { const r = pad.getBoundingClientRect(); return { x: (e.clientX - r.left) * 260 / r.width, y: (e.clientY - r.top) * 160 / r.height, t: performance.now() }; }
 pad.addEventListener('pointerdown', e => { if (camBusy()) { if (CAM.mode === 'fly') camEnd(); return; }
   if (S.state !== 'aim') return; ac(); pad.setPointerCapture(e.pointerId);
@@ -11,7 +11,7 @@ pad.addEventListener('pointermove', e => {
   const v = clamp((p.y - LANE.y0) / (LANE.y1 - LANE.y0), -.2, 1.05);
   if (S.state === 'power') {
     S.meter.v = clamp(v, 0, 1); if (!padT0 && v > .03) padT0 = p.t;
-    if (v > padPeak) { padPeak = v; padPeakT = p.t; } else if (padPeak > .08 && v < padPeak - .05) { S.meter.pw = Math.min(1, padPeak); S.state = 'acc'; }
+    if (v > padPeak) { padPeak = v; padPeakT = p.t; padPeakI = padPts.length - 1; } else if (padPeak > .08 && v < padPeak - .05) { S.meter.pw = Math.min(1, padPeak); S.state = 'acc'; }
   } else if (S.state === 'acc') {
     const prev = padPts[padPts.length - 2]; S.meter.v = clamp(v, 0, 1);
     if (p.y <= LANE.y0 + 1 && prev) {
@@ -20,7 +20,15 @@ pad.addEventListener('pointermove', e => {
       const tq = clamp(1 - Math.max(0, Math.abs(ratio - .33) - .12) / .5, .2, 1);
       const tempo = ratio < .21 ? 'Quick' : ratio > .45 ? 'Slow' : 'On tempo';
       const timingMiss = Math.sign(ratio - .33) * clamp((Math.abs(ratio - .33) - .12) / .4, 0, 1);
-      S.flash = null; padActive = false; doSwing(Math.min(1, padPeak), face, tq, tempo, timingMiss);
+      // swing path: the direction of the flick through impact (up-and-right = in-to-out). strike point: how far the
+      // downswing wandered off a straight line from the top of the swing to impact (a wobbly flick catches the toe or heel).
+      const top = padPts[padPeakI] || padPts[0], ds = padPts.slice(padPeakI), n = ds.length;
+      const tail = ds[Math.max(0, n - 1 - Math.max(2, Math.floor(n * .4)))] || top;
+      const pdx = x - tail.x, pdy = Math.max(4, tail.y - LANE.y0);
+      const path = clamp(Math.atan2(pdx, pdy) / RAD * .3, -8, 8);
+      let dev = 0; for (const q of ds) { const f2 = clamp((top.y - q.y) / Math.max(1, top.y - LANE.y0), 0, 1); dev += q.x - (top.x + (x - top.x) * f2); }
+      const offH = clamp(dev / Math.max(1, n) / 14, -1, 1);
+      S.flash = null; padActive = false; doSwing(Math.min(1, padPeak), face, tq, tempo, timingMiss, { path, offH });
     }
   }
 });
