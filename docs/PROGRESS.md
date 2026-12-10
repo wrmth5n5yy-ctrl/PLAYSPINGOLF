@@ -105,6 +105,8 @@ The swing is turned into an impact, and the launch comes from the impact:
 - Physics constants (`PH`) and club table are calibration anchors; change them only with the swing test updated.
 
 ## Known issues
+- Dec 10 2026: course look + Profile & stats are on `overhaul` and every test passed, but this scheduled run was not
+  permitted to push `main`, so they are NOT live yet. To deploy: fast-forward `main` to `overhaul` and push.
 - Owner's PC: the Blender MCP add-on (needed for live Blender control) could not be installed: blender.org blocks automated
   downloads, and the PC's safety check refused starting a code-execution server from Blender's console. Use cloud Blender.
 - Swiftshader tests run at ~5 fps, so timing-based tests need long waits.
