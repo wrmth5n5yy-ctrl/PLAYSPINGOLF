@@ -52,7 +52,9 @@ function updateHUD() {
   $('dPin').textContent = Math.round(d);
   const lk = S.state === 'flight' && b ? '' : terrain(S.ball.x, S.ball.y), c = curClub();
   const sl = (() => { const s = slopeAt(h, S.ball.x, S.ball.y); return Math.hypot(s.x, s.y) / 10.72 * 100; })();
-  $('lie').textContent = lk ? LIES[lk].name + ((lk === 'rough' || lk === 'sand') ? ' · ' + Math.round(lieMod(lk).pow * 100) + '% power' : lk === 'green' ? ` · slope ${sl.toFixed(1)}%` : '') : 'In flight…';
+  const ls = lk && !curClub().putter ? lieSlope(S.ball, S.aim, lk) : null;
+  const lsTxt = ls ? [Math.abs(ls.along) >= 1.5 ? (ls.along > 0 ? 'uphill ' : 'downhill ') + Math.round(Math.abs(ls.along)) + '°' : '', Math.abs(ls.tilt) >= 1.5 ? 'ball ' + (ls.tilt > 0 ? 'above' : 'below') + ' feet ' + Math.round(Math.abs(ls.tilt)) + '°' : ''].filter(Boolean).join(', ') : '';
+  $('lie').textContent = lk ? LIES[lk].name + ((lk === 'rough' || lk === 'sand') ? ' · ' + Math.round(lieMod(lk).pow * 100) + '% power' : lk === 'green' ? ` · slope ${sl.toFixed(1)}%` : '') + (lsTxt ? ' · ' + lsTxt : '') : 'In flight…';
   $('plays').textContent = S.sug && S.state !== 'flight' && !c.putter ? `Plays like ${Math.round(S.sug.plays)} yd` : '';
   $('mhint').innerHTML = S.state === 'aim' && S.sug ? `<b>${c.putter ? 'Putt' : c.name}</b> · caddie ${Math.round(S.sug.pw * 100)}%${S.sug.short && S.club > 0 ? ' <span class="warn">(not enough club!)</span>' : ''}` : S.state === 'flight' ? 'Watch it go…' : '';
   $('wxTxt').textContent = `${WX[S.wx].ic} ${WX[S.wx].n} · ${TIMES[S.tm].n}`;

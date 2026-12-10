@@ -66,7 +66,7 @@ function doSwing(pw, e, tq, tempo = null, timingMiss = 0, imp = null) {
   const timingFace = clamp(timingMiss * .18 * DIFF.prec * S.pm.prec, -.18, .18);
   e = clamp(e + timingFace, -1, 1);
   if (imp) { const pf = Math.min(1.4, DIFF.prec * S.pm.prec); imp = { path: imp.path * pf, offH: imp.offH * pf }; }
-  const b = makeBall(c, pw, S.aim, e, lie, { back: S.back, side: S.side, imp }, S.ball, tq);
+  const b = makeBall(c, pw, S.aim, e, lie, { back: S.back, side: S.side, imp, slope: c.putter ? null : lieSlope(S.ball, S.aim, lk) }, S.ball, tq);
   b.start = { x: S.ball.x, y: S.ball.y }; b.t = 0; b.apex = 0; b.trail = [[b.x, b.y, 0]]; b.side = [[0, 0]]; b.n = 0; b.hit = new Set(); b.ox = b.x; b.oy = b.y; b.oz = b.z;
   b.club = c; b.lk = lk; b.pw = pw; b.err = e; b.tempo = tempo; b.timingFaceDeg = timingFace * (c.putter ? 5 : 9) * lie.err * (c.em || 1); const usedShot = PH.shot;
   const ee = Math.abs(e) * (c.em || 1), tqe = tq + (1 - tq) * (c.fg || 0);

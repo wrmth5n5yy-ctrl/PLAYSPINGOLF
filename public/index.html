@@ -719,7 +719,7 @@ function makeBall(club, pw, aimDeg, err, lie, ctl, pos, tq) {
   const forgive = 1 - Math.min(0.6, fg);
   // strike point on the face; without swing-pad data a poor tempo means a low (thin) strike
   const offH = Math.max(-1.2, Math.min(1.2, (im.offH !== undefined ? im.offH : 0) * forgive));
-  const offV = Math.max(-1.2, Math.min(1.2, (im.offV !== undefined ? im.offV : -(1 - tq) * 0.9) * forgive));
+  let offV = Math.max(-1.2, Math.min(1.2, (im.offV !== undefined ? im.offV : -(1 - tq) * 0.9) * forgive));
   if (club.putter) {
     const face = err * 5 * L.err, ang = aimDeg + face * 0.9 + (im.path || 0) * 0.1;
     const hx = Math.sin(ang * rad), hy = Math.cos(ang * rad);
@@ -738,18 +738,28 @@ function makeBall(club, pw, aimDeg, err, lie, ctl, pos, tq) {
   // spin intent: more backspin = steeper attack and more shaft lean
   const bk = ctl.back || 0;
   const aoa = P.aoa - 2.5 * bk, dl = club.loft - 1.0 * bk + 1.5 * offV + 0.35 * Math.max(0, face) - 0.25 * Math.max(0, -face); // an open face adds loft, a closed one takes it off
-  const sl = Math.max(2, dl - aoa), sl0 = club.loft - P.aoa;
+  // sloping lie (ctl.slope, degrees): uphill adds loft and launch, downhill takes them off; with the ball above the feet the
+  // tilted lie points a lofted face left (below the feet: right), more so the more loft the club has. Severe slopes hurt contact.
+  const lsl = ctl.slope; let slopeFace = 0, slopeLaunch = 0, slopeDl = 0, slopeOffV = 0;
+  if (lsl) {
+    slopeLaunch = 0.7 * lsl.along; slopeDl = 0.5 * lsl.along;
+    slopeFace = -Math.atan(Math.tan((club.loft + slopeDl) * rad) * Math.sin(lsl.tilt * rad)) / rad;
+    slopeOffV = -0.045 * Math.max(0, Math.abs(lsl.along) - 4) - 0.035 * Math.max(0, -lsl.tilt - 4);
+  }
+  const sl = Math.max(2, dl + slopeDl - aoa), sl0 = club.loft - P.aoa;
+  offV = Math.max(-1.2, offV + slopeOffV);
   // smash factor: off-centre and thin strikes lose ball speed
-  const smash = P.smash * (1 - 0.09 * offH * offH - (offV < 0 ? 0.13 : 0.04) * offV * offV);
+  const smash = P.smash * (1 - 0.09 * offH * offH - (offV < 0 ? 0.13 : 0.04) * offV * offV) * (1 - 0.006 * Math.max(0, sl - sl0)); // extra spin loft costs ball speed
   const speed = cs * smash;
-  const launch = club.loft + 0.85 * (dl - club.loft) + 0.15 * (aoa - P.aoa) + (offV < 0 ? 2.5 * offV : 0);
+  const launch = club.loft + 0.85 * (dl - club.loft) + 0.15 * (aoa - P.aoa) + (offV < 0 ? 2.5 * offV : 0) + slopeLaunch;
   let spin = club.spin * (0.45 + 0.55 * Math.min(1, pw)) * L.spin * (sl / sl0) * (bk >= 0 ? 1 + 0.4 * bk : 1 + 0.6 * bk);
   spin *= offV < 0 ? (P.gear > 0.5 ? 1 - 0.15 * offV : 1 + 0.25 * offV) : 1 - 0.1 * offV; // low on a driver adds spin, thin irons lose it
+  const faceT = face + slopeFace;
   // spin axis tilt from face-to-path over spin loft, plus gear effect (toe strike hooks, heel strike slices)
-  const ftp = face - path;
+  const ftp = faceT - path;
   let tilt = Math.atan2(ftp, sl) / rad * 1.1 - offH * 8 * P.gear;
   tilt = Math.max(-45, Math.min(45, tilt));
-  const start = P.sf * face + (1 - P.sf) * path;
+  const start = P.sf * faceT + (1 - P.sf) * path;
   const ang = aimDeg + start, hx = Math.sin(ang * rad), hy = Math.cos(ang * rad);
   const b = { x: pos.x, y: pos.y, z: 0.01, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, roll: false, hx, hy, bounces: 0 };
   const lo = Math.max(1, launch) * rad;
@@ -759,7 +769,7 @@ function makeBall(club, pw, aimDeg, err, lie, ctl, pos, tq) {
   const rx = hy, ry = -hx;
   b.wx = bs * PH.K * rx; b.wy = bs * PH.K * ry; b.wz = -ss * PH.K;
   b.v0 = speed; b.launch = Math.atan2(b.vz, Math.hypot(b.vx, b.vy)) / rad; b.spin0 = spin;
-  b.imp = { cs, smash, face, path, ftp, aoa, dl, sl, tilt, start, offH, offV };
+  b.imp = { cs, smash, face: faceT, path, ftp, aoa, dl: dl + slopeDl, sl, tilt, start, offH, offV, slope: lsl || null, slopeFace };
   return b;
 }
 
@@ -1582,7 +1592,16 @@ function treeHit(b, h) {
   for (const t of h.trees) { const d2 = (b.x - t.x) ** 2 + (b.y - t.y) ** 2; if (d2 < (t.r * .78) ** 2 && b.z < t.h && (b.z > t.h * h.th.tree.lo || d2 < .6)) return t; }
   return null;
 }
+// Slope of the lie at pos for a shot aimed at aimDeg (degrees): along > 0 = uphill toward the target,
+// tilt > 0 = ball above a right-hander's feet (ground rising on the far side of the ball). null on flat ground or the tee.
+function lieSlope(pos, aimDeg, lk) {
+  const h = S.hole; if (!h || !h.hf || h.hf.flat || lk === 'tee' || lk === 'green') return null;
+  const g = hfGrad(h, pos.x, pos.y), ax = Math.sin(aimDeg * RAD), ay = Math.cos(aimDeg * RAD);
+  const along = Math.atan(g.x * ax + g.y * ay) / RAD, tilt = Math.atan(g.x * ay - g.y * ax) / RAD;
+  return Math.abs(along) < .4 && Math.abs(tilt) < .4 ? null : { along, tilt };
+}
 function flightSim(c, pw, aim, ctl, lk, pos, wind, rec, err) {
+  if (!c.putter && !ctl.slope) { const sl = lieSlope(pos, aim, lk); if (sl) ctl = Object.assign({}, ctl, { slope: sl }); }
   const b = makeBall(c, pw, aim, err || 0, lieMod(lk), ctl, pos), h = S.hole;
   const pts = rec ? [[b.x, b.y, 0]] : null, side = rec ? [[0, 0]] : null; let apex = 0, end = 'land';
   for (let i = 1; i < 2800; i++) {
@@ -2651,7 +2670,7 @@ function impRows(b) {
   const im = b.imp; if (!im) return [];
   const deg = (v, p, n) => Math.abs(v) < .05 ? '0.0°' : Math.abs(v).toFixed(1) + '° ' + (v > 0 ? p : n);
   if (im.putt) return [['Face', deg(im.face, 'open', 'closed')], ...(im.loss > .005 ? [['Off centre', '−' + Math.round(im.loss * 100) + '% speed']] : [])];
-  return [['Shape', shotShape(im)], ['Club speed', Math.round(im.cs * 2.045) + ' mph'], ['Smash', im.smash.toFixed(2)], ['Face', deg(im.face, 'open', 'closed')], ['Path', deg(im.path, 'in-out', 'out-in')], ['Face to path', deg(im.ftp, 'open', 'closed')], ['Attack', deg(im.aoa, 'up', 'down')], ['Dynamic loft', im.dl.toFixed(1) + '°'], ['Spin axis', deg(im.tilt, 'R', 'L')]];
+  return [['Shape', shotShape(im)], ['Club speed', Math.round(im.cs * 2.045) + ' mph'], ['Smash', im.smash.toFixed(2)], ['Face', deg(im.face, 'open', 'closed')], ['Path', deg(im.path, 'in-out', 'out-in')], ['Face to path', deg(im.ftp, 'open', 'closed')], ['Attack', deg(im.aoa, 'up', 'down')], ['Dynamic loft', im.dl.toFixed(1) + '°'], ['Spin axis', deg(im.tilt, 'R', 'L')], ...(im.slope && (Math.abs(im.slope.along) >= 1.5 || Math.abs(im.slope.tilt) >= 1.5) ? [['Lie', (Math.abs(im.slope.along) >= 1.5 ? (im.slope.along > 0 ? 'Up ' : 'Down ') + Math.abs(im.slope.along).toFixed(0) + '° ' : '') + (Math.abs(im.slope.tilt) >= 1.5 ? (im.slope.tilt > 0 ? 'above' : 'below') + ' feet' : '')], ['Lie aims face', deg(im.slopeFace, 'R', 'L')]] : [])];
 }
 function showShotData(b, total) {
   const ax = Math.sin(S.aim * RAD), ay = Math.cos(S.aim * RAD), dx = b.x - b.start.x, dy = b.y - b.start.y, off = dx * ay - dy * ax;
@@ -2854,7 +2873,7 @@ function doSwing(pw, e, tq, tempo = null, timingMiss = 0, imp = null) {
   const timingFace = clamp(timingMiss * .18 * DIFF.prec * S.pm.prec, -.18, .18);
   e = clamp(e + timingFace, -1, 1);
   if (imp) { const pf = Math.min(1.4, DIFF.prec * S.pm.prec); imp = { path: imp.path * pf, offH: imp.offH * pf }; }
-  const b = makeBall(c, pw, S.aim, e, lie, { back: S.back, side: S.side, imp }, S.ball, tq);
+  const b = makeBall(c, pw, S.aim, e, lie, { back: S.back, side: S.side, imp, slope: c.putter ? null : lieSlope(S.ball, S.aim, lk) }, S.ball, tq);
   b.start = { x: S.ball.x, y: S.ball.y }; b.t = 0; b.apex = 0; b.trail = [[b.x, b.y, 0]]; b.side = [[0, 0]]; b.n = 0; b.hit = new Set(); b.ox = b.x; b.oy = b.y; b.oz = b.z;
   b.club = c; b.lk = lk; b.pw = pw; b.err = e; b.tempo = tempo; b.timingFaceDeg = timingFace * (c.putter ? 5 : 9) * lie.err * (c.em || 1); const usedShot = PH.shot;
   const ee = Math.abs(e) * (c.em || 1), tqe = tq + (1 - tq) * (c.fg || 0);
@@ -3261,7 +3280,9 @@ function updateHUD() {
   $('dPin').textContent = Math.round(d);
   const lk = S.state === 'flight' && b ? '' : terrain(S.ball.x, S.ball.y), c = curClub();
   const sl = (() => { const s = slopeAt(h, S.ball.x, S.ball.y); return Math.hypot(s.x, s.y) / 10.72 * 100; })();
-  $('lie').textContent = lk ? LIES[lk].name + ((lk === 'rough' || lk === 'sand') ? ' · ' + Math.round(lieMod(lk).pow * 100) + '% power' : lk === 'green' ? ` · slope ${sl.toFixed(1)}%` : '') : 'In flight…';
+  const ls = lk && !curClub().putter ? lieSlope(S.ball, S.aim, lk) : null;
+  const lsTxt = ls ? [Math.abs(ls.along) >= 1.5 ? (ls.along > 0 ? 'uphill ' : 'downhill ') + Math.round(Math.abs(ls.along)) + '°' : '', Math.abs(ls.tilt) >= 1.5 ? 'ball ' + (ls.tilt > 0 ? 'above' : 'below') + ' feet ' + Math.round(Math.abs(ls.tilt)) + '°' : ''].filter(Boolean).join(', ') : '';
+  $('lie').textContent = lk ? LIES[lk].name + ((lk === 'rough' || lk === 'sand') ? ' · ' + Math.round(lieMod(lk).pow * 100) + '% power' : lk === 'green' ? ` · slope ${sl.toFixed(1)}%` : '') + (lsTxt ? ' · ' + lsTxt : '') : 'In flight…';
   $('plays').textContent = S.sug && S.state !== 'flight' && !c.putter ? `Plays like ${Math.round(S.sug.plays)} yd` : '';
   $('mhint').innerHTML = S.state === 'aim' && S.sug ? `<b>${c.putter ? 'Putt' : c.name}</b> · caddie ${Math.round(S.sug.pw * 100)}%${S.sug.short && S.club > 0 ? ' <span class="warn">(not enough club!)</span>' : ''}` : S.state === 'flight' ? 'Watch it go…' : '';
   $('wxTxt').textContent = `${WX[S.wx].ic} ${WX[S.wx].n} · ${TIMES[S.tm].n}`;

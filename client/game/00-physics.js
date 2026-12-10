@@ -117,7 +117,7 @@ function makeBall(club, pw, aimDeg, err, lie, ctl, pos, tq) {
   const forgive = 1 - Math.min(0.6, fg);
   // strike point on the face; without swing-pad data a poor tempo means a low (thin) strike
   const offH = Math.max(-1.2, Math.min(1.2, (im.offH !== undefined ? im.offH : 0) * forgive));
-  const offV = Math.max(-1.2, Math.min(1.2, (im.offV !== undefined ? im.offV : -(1 - tq) * 0.9) * forgive));
+  let offV = Math.max(-1.2, Math.min(1.2, (im.offV !== undefined ? im.offV : -(1 - tq) * 0.9) * forgive));
   if (club.putter) {
     const face = err * 5 * L.err, ang = aimDeg + face * 0.9 + (im.path || 0) * 0.1;
     const hx = Math.sin(ang * rad), hy = Math.cos(ang * rad);
@@ -136,18 +136,28 @@ function makeBall(club, pw, aimDeg, err, lie, ctl, pos, tq) {
   // spin intent: more backspin = steeper attack and more shaft lean
   const bk = ctl.back || 0;
   const aoa = P.aoa - 2.5 * bk, dl = club.loft - 1.0 * bk + 1.5 * offV + 0.35 * Math.max(0, face) - 0.25 * Math.max(0, -face); // an open face adds loft, a closed one takes it off
-  const sl = Math.max(2, dl - aoa), sl0 = club.loft - P.aoa;
+  // sloping lie (ctl.slope, degrees): uphill adds loft and launch, downhill takes them off; with the ball above the feet the
+  // tilted lie points a lofted face left (below the feet: right), more so the more loft the club has. Severe slopes hurt contact.
+  const lsl = ctl.slope; let slopeFace = 0, slopeLaunch = 0, slopeDl = 0, slopeOffV = 0;
+  if (lsl) {
+    slopeLaunch = 0.7 * lsl.along; slopeDl = 0.5 * lsl.along;
+    slopeFace = -Math.atan(Math.tan((club.loft + slopeDl) * rad) * Math.sin(lsl.tilt * rad)) / rad;
+    slopeOffV = -0.045 * Math.max(0, Math.abs(lsl.along) - 4) - 0.035 * Math.max(0, -lsl.tilt - 4);
+  }
+  const sl = Math.max(2, dl + slopeDl - aoa), sl0 = club.loft - P.aoa;
+  offV = Math.max(-1.2, offV + slopeOffV);
   // smash factor: off-centre and thin strikes lose ball speed
-  const smash = P.smash * (1 - 0.09 * offH * offH - (offV < 0 ? 0.13 : 0.04) * offV * offV);
+  const smash = P.smash * (1 - 0.09 * offH * offH - (offV < 0 ? 0.13 : 0.04) * offV * offV) * (1 - 0.006 * Math.max(0, sl - sl0)); // extra spin loft costs ball speed
   const speed = cs * smash;
-  const launch = club.loft + 0.85 * (dl - club.loft) + 0.15 * (aoa - P.aoa) + (offV < 0 ? 2.5 * offV : 0);
+  const launch = club.loft + 0.85 * (dl - club.loft) + 0.15 * (aoa - P.aoa) + (offV < 0 ? 2.5 * offV : 0) + slopeLaunch;
   let spin = club.spin * (0.45 + 0.55 * Math.min(1, pw)) * L.spin * (sl / sl0) * (bk >= 0 ? 1 + 0.4 * bk : 1 + 0.6 * bk);
   spin *= offV < 0 ? (P.gear > 0.5 ? 1 - 0.15 * offV : 1 + 0.25 * offV) : 1 - 0.1 * offV; // low on a driver adds spin, thin irons lose it
+  const faceT = face + slopeFace;
   // spin axis tilt from face-to-path over spin loft, plus gear effect (toe strike hooks, heel strike slices)
-  const ftp = face - path;
+  const ftp = faceT - path;
   let tilt = Math.atan2(ftp, sl) / rad * 1.1 - offH * 8 * P.gear;
   tilt = Math.max(-45, Math.min(45, tilt));
-  const start = P.sf * face + (1 - P.sf) * path;
+  const start = P.sf * faceT + (1 - P.sf) * path;
   const ang = aimDeg + start, hx = Math.sin(ang * rad), hy = Math.cos(ang * rad);
   const b = { x: pos.x, y: pos.y, z: 0.01, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, roll: false, hx, hy, bounces: 0 };
   const lo = Math.max(1, launch) * rad;
@@ -157,7 +167,7 @@ function makeBall(club, pw, aimDeg, err, lie, ctl, pos, tq) {
   const rx = hy, ry = -hx;
   b.wx = bs * PH.K * rx; b.wy = bs * PH.K * ry; b.wz = -ss * PH.K;
   b.v0 = speed; b.launch = Math.atan2(b.vz, Math.hypot(b.vx, b.vy)) / rad; b.spin0 = spin;
-  b.imp = { cs, smash, face, path, ftp, aoa, dl, sl, tilt, start, offH, offV };
+  b.imp = { cs, smash, face: faceT, path, ftp, aoa, dl: dl + slopeDl, sl, tilt, start, offH, offV, slope: lsl || null, slopeFace };
   return b;
 }
 

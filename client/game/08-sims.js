@@ -4,7 +4,16 @@ function treeHit(b, h) {
   for (const t of h.trees) { const d2 = (b.x - t.x) ** 2 + (b.y - t.y) ** 2; if (d2 < (t.r * .78) ** 2 && b.z < t.h && (b.z > t.h * h.th.tree.lo || d2 < .6)) return t; }
   return null;
 }
+// Slope of the lie at pos for a shot aimed at aimDeg (degrees): along > 0 = uphill toward the target,
+// tilt > 0 = ball above a right-hander's feet (ground rising on the far side of the ball). null on flat ground or the tee.
+function lieSlope(pos, aimDeg, lk) {
+  const h = S.hole; if (!h || !h.hf || h.hf.flat || lk === 'tee' || lk === 'green') return null;
+  const g = hfGrad(h, pos.x, pos.y), ax = Math.sin(aimDeg * RAD), ay = Math.cos(aimDeg * RAD);
+  const along = Math.atan(g.x * ax + g.y * ay) / RAD, tilt = Math.atan(g.x * ay - g.y * ax) / RAD;
+  return Math.abs(along) < .4 && Math.abs(tilt) < .4 ? null : { along, tilt };
+}
 function flightSim(c, pw, aim, ctl, lk, pos, wind, rec, err) {
+  if (!c.putter && !ctl.slope) { const sl = lieSlope(pos, aim, lk); if (sl) ctl = Object.assign({}, ctl, { slope: sl }); }
   const b = makeBall(c, pw, aim, err || 0, lieMod(lk), ctl, pos), h = S.hole;
   const pts = rec ? [[b.x, b.y, 0]] : null, side = rec ? [[0, 0]] : null; let apex = 0, end = 'land';
   for (let i = 1; i < 2800; i++) {

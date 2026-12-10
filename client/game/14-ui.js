@@ -66,7 +66,7 @@ function impRows(b) {
   const im = b.imp; if (!im) return [];
   const deg = (v, p, n) => Math.abs(v) < .05 ? '0.0°' : Math.abs(v).toFixed(1) + '° ' + (v > 0 ? p : n);
   if (im.putt) return [['Face', deg(im.face, 'open', 'closed')], ...(im.loss > .005 ? [['Off centre', '−' + Math.round(im.loss * 100) + '% speed']] : [])];
-  return [['Shape', shotShape(im)], ['Club speed', Math.round(im.cs * 2.045) + ' mph'], ['Smash', im.smash.toFixed(2)], ['Face', deg(im.face, 'open', 'closed')], ['Path', deg(im.path, 'in-out', 'out-in')], ['Face to path', deg(im.ftp, 'open', 'closed')], ['Attack', deg(im.aoa, 'up', 'down')], ['Dynamic loft', im.dl.toFixed(1) + '°'], ['Spin axis', deg(im.tilt, 'R', 'L')]];
+  return [['Shape', shotShape(im)], ['Club speed', Math.round(im.cs * 2.045) + ' mph'], ['Smash', im.smash.toFixed(2)], ['Face', deg(im.face, 'open', 'closed')], ['Path', deg(im.path, 'in-out', 'out-in')], ['Face to path', deg(im.ftp, 'open', 'closed')], ['Attack', deg(im.aoa, 'up', 'down')], ['Dynamic loft', im.dl.toFixed(1) + '°'], ['Spin axis', deg(im.tilt, 'R', 'L')], ...(im.slope && (Math.abs(im.slope.along) >= 1.5 || Math.abs(im.slope.tilt) >= 1.5) ? [['Lie', (Math.abs(im.slope.along) >= 1.5 ? (im.slope.along > 0 ? 'Up ' : 'Down ') + Math.abs(im.slope.along).toFixed(0) + '° ' : '') + (Math.abs(im.slope.tilt) >= 1.5 ? (im.slope.tilt > 0 ? 'above' : 'below') + ' feet' : '')], ['Lie aims face', deg(im.slopeFace, 'R', 'L')]] : [])];
 }
 function showShotData(b, total) {
   const ax = Math.sin(S.aim * RAD), ay = Math.cos(S.aim * RAD), dx = b.x - b.start.x, dy = b.y - b.start.y, off = dx * ay - dy * ax;
