@@ -105,15 +105,13 @@ The swing is turned into an impact, and the launch comes from the impact:
 - Physics constants (`PH`) and club table are calibration anchors; change them only with the swing test updated.
 
 ## Known issues
-- Dec 10 2026: course look + Profile & stats are on `overhaul` and every test passed, but this scheduled run was not
-  permitted to push `main`, so they are NOT live yet. To deploy: fast-forward `main` to `overhaul` and push.
 - Owner's PC: the Blender MCP add-on (needed for live Blender control) could not be installed: blender.org blocks automated
   downloads, and the PC's safety check refused starting a code-execution server from Blender's console. Use cloud Blender.
 - Swiftshader tests run at ~5 fps, so timing-based tests need long waits.
 
 ## Log
 - Dec 10 2026 (later): Profile & stats screen (profile, statistics, clubs, records tabs) with lifetime stats in
-  `sg3:stats`; `tests/stats-profile.mjs`.
+  `sg3:stats`; `tests/stats-profile.mjs`. Merged to `main` and pushed on the owner's go-ahead.
 - Dec 10 2026: course look: rectangular raised tee boxes, exact stair-free edges, bunker lips + rake marks, oak/ash/aspen
   tree species; `tests/browser-modes.mjs`, `tests/surface-edges.mjs`.
 - Dec 9 2026 (late): Unreal project scaffold + Blender-built holes 1-3; `window.__golf.terrainFor` test hook.
