@@ -2,8 +2,10 @@
 
 What's here
 - `PlaySpinGolf.uproject`: Unreal Engine 5.8 project (Blueprint-only for now: no C++ needed to open it).
-- `Import/PSG_Hole1-3.glb`: the first three holes of the Meadow course, modelled in Blender from the web game's own
-  terrain and surface data (same hills, fairways, greens, bunkers, water and tree positions as the website).
+- `Import/PSG_Hole1-18.glb`: all 18 holes of the Meadow course, modelled in Blender from the web game's own terrain data
+  (same hills, fairways, greens, bunkers, tees, water and tree positions as the website). The ground carries the web
+  game's own painted texture (mown stripes, crisp fairway/green/bunker edges, back and forward tees); trees are
+  three-blob broadleaves (stacked cones on conifer courses); flag, cup and tee markers are included.
 - `Import/holes.json`: tee and pin positions.
 - `Content/Python/build_course.py`: builds one level per hole (terrain, water, trees, flag, sun, sky, clouds, fog,
   sky light, and a player start on the tee facing the pin).
@@ -17,4 +19,6 @@ How to open it
 What's next
 - Gameplay (swing, ball flight using the web game's impact physics, scoring) needs C++. Install Visual Studio Community
   2022 with "Game development with C++", then the gameplay code can be added.
-- All 18 holes and the other courses: run `unreal/blender/build_holes.py` on more exported holes.
+- Other courses: serve the web game (`python3 -m http.server 8123 -d public`), then
+  `node unreal/blender/dump_course.mjs <dir> <courseId> 18` and `python unreal/blender/build_holes.py <dir>/course_dump.json
+  unreal/PlaySpinGolf/Import` (Blender's Python, `bpy`). Rerun `build_course.py` in the editor afterwards.

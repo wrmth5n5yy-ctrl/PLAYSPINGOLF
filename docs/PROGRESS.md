@@ -26,6 +26,8 @@ Never redo a finished item. Add to the log at the bottom when you finish somethi
   backswing follows the meter/pad, downswing, finish, set-up at the next ball, Golfer: Hide setting, outfit).
 - `node tests/golfer-poses.mjs [url] [shotDir] [clubs]`: poses the golfer at fixed phases (`window.__golferPh`) per club,
   face-on and down-the-line screenshots; the club sole must be within 4 cm of the ball at address and impact.
+- `node tests/menu-layout.mjs [url] [shotDir]`: main menu on desktop and phone sizes (TEE OFF on screen, tiles, summary,
+  folded sections, starting a round).
 - `node tests/stats-profile.mjs [url] [shotDir]`: plays a 3-hole stroke round and range shots through the real flow,
   checks the lifetime statistics and renders every Profile & stats tab.
 - Server flows (daily challenge, leaderboard, usernames, bans): `npx wrangler dev`.
@@ -50,7 +52,32 @@ Never redo a finished item. Add to the log at the bottom when you finish somethi
 | Crisp mown edges + first-cut band from signed-distance fields | `engine/src/edges.js`, ground shader in `core.js` | |
 | **Profile & statistics screen** (Dec 10) | `30b-stats-profile.js`, `#prof` in `index.html` | menu button 📊 Profile & stats |
 | **Course look** (Dec 10): real tee boxes, bunker lips + rake marks, exact edges, more tree species | see below | |
+| **Main menu restructure** (Dec 10) | `client/index.html` `#menu`, `client/css/zz-menu.css`, `15-menu.js` | see below |
+| **Forward tees, fairway starts out in front, spruce/fir, species in the background forest** (Dec 10) | see below | |
+| **Unreal: all 18 Meadow holes, textured ground, better trees** (Dec 10) | `unreal/blender/*`, `unreal/PlaySpinGolf/Import` | see below |
 | **3D golfer with a swing driven by the shot** (Dec 10) | `assets-src/golfer.py`, `engine/src/golfer.js` | see below; Settings → Golfer: Show/Hide |
+
+### Main menu (Dec 10)
+- Header with Pro Shop / Fairway Pass / Profile & stats on the right; "Play" tiles for Daily Challenge, Career, Road to
+  Glory and Play with friends; quick round: mode cards (one row on desktop), course cards, holes / CPU / assist;
+  Conditions, Difficulty and Settings fold away (`<details>`, summary shows the current choice); a TEE OFF bar that
+  stays on screen while scrolling, with a summary ("Stroke Play · Meadow Links · 9 holes · Normal") and the best record.
+  Every button keeps its old id, so all existing handlers work. `tests/menu-layout.mjs` (desktop + phone).
+### Course look, part 2 (Dec 10)
+- Forward tee: a 7 × 7 yd box 13.5-20.5 yd ahead of the back tee (`TEE2`, `teeBoxSD` in `02-course-geometry.js`), its own
+  raised level in `02b-terrain.js`, painted like the back tee. Not on the range.
+- Fairway starts out in front of the tees: `fwPath(h)` trims the hole path by `FW0(h)` (42 yd on par 4/5, half the hole on
+  par 3) with a rounded start; rough between the tees and the fairway. Used by `terrainFor`, `surfaceSD`, the painted
+  ground and the terrain blend. Cart path, trees and props still follow the full path.
+- Trees: spruce and fir presets made from the pine preset (`sp.Spruce`, `sp.Fir` in `core.js`) added to conifer
+  courses on High/Ultra (Medium/Low unchanged). The background forest (`Uv`) now uses the same species mix (pale aspens,
+  broadleaves among conifers, slim/tall outlines), with no extra draw calls on Medium.
+### Unreal holes (Dec 10)
+- `unreal/blender/dump_course.mjs <dir> [course] [holes] [step]` exports heights, surfaces, ponds, trees, pin and the web
+  game's painted ground (JPEG) via `window.__golf` (now also exposes `buildTexture`, `courseHoles`).
+- `build_holes.py`: terrain textured with that painted ground (crisp edges at any mesh density), decimated to 35%;
+  broadleaf trees as three-blob crowns (stacked cones on conifer courses); flag, cup, tee markers; writes `holes.json`.
+- All 18 Meadow holes exported to `unreal/PlaySpinGolf/Import` (~0.5-1.2 MB each, replaces the first three).
 
 ### 3D golfer (Dec 10)
 - Model: `assets-src/golfer.py` (Blender, `bpy`) builds a stylised golfer (17-bone rig, ~7k triangles, one skinned mesh)
@@ -107,18 +134,10 @@ The swing is turned into an impact, and the launch comes from the impact:
 - Shot panel shows shape, club speed, smash, face, path, face-to-path, attack, dynamic loft, spin axis, strike location.
 
 ## Not done yet (in priority order)
-1. Menus: restructure the main menu (statistics and player profile screens are done). Needs the owner's direction on
-   the layout first: it is the screen every player sees, and the run that built the stats screen left it as it was.
-2. Golfer, next steps (optional): owner feedback on the look; face detail/hair styles; a pre-shot routine (waggle, look at
-   the target); other players' golfers in co-op.
-3. Course look, next steps: fairway starts in a round cap right at the tee (a real course has rough/forward tees between),
-   background forest (`Uv`) still uses one species, more conifer species (spruce/fir) would need new presets.
-4. **Unreal desktop version** (owner chose this on Dec 9). Lives in `unreal/`. Done: `unreal/blender/build_holes.py` turns a
-   terrain export of the web game (height + surface grids) into glTF holes; `unreal/PlaySpinGolf/` is a UE 5.8 project whose
-   Python (`Content/Python/build_course.py`, auto-run on first open) builds one level per hole with sky, sun, fog and a
-   player start. Holes 1-3 of Meadow exported. A copy is on the owner's PC in `Documents/PlaySpinGolf/Unreal`.
-   NOT yet opened in Unreal, so the Python is untested there. Next: export the other holes (cloud can do it), better
-   trees/grass materials, then gameplay in C++ once the owner installs Visual Studio 2022 (no compiler on the PC now).
+1. Owner review of the Dec 10 changes: the new main menu layout, the 3D golfer's look, forward tees and the fairway start.
+2. Unreal: open `unreal/PlaySpinGolf` on the owner's PC (never opened in Unreal yet, so `build_course.py` is untested
+   there); gameplay in C++ once Visual Studio 2022 is installed; other courses via `dump_course.mjs` + `build_holes.py`.
+3. Golfer extras (optional): face detail / hair styles, other players' golfers in co-op.
 
 ## Decisions
 - Keep it a browser game on Cloudflare; Three.js, not Unreal.
@@ -130,8 +149,12 @@ The swing is turned into an impact, and the launch comes from the impact:
 - Owner's PC: the Blender MCP add-on (needed for live Blender control) could not be installed: blender.org blocks automated
   downloads, and the PC's safety check refused starting a code-execution server from Blender's console. Use cloud Blender.
 - Swiftshader tests run at ~5 fps, so timing-based tests need long waits.
+- `tests/golfer-swing.mjs`: the swing-pad flick check failed once in four runs on swiftshader (~2 fps; the flick is
+  timing-based) and passed on rerun. If it fails again, rerun before treating it as a bug.
 
 ## Log
+- Dec 10 2026 (late night): main menu restructure; forward tees + fairway start; spruce/fir + species in the
+  background forest; golfer glances at the target at address; Unreal: dump tool, textured holes, all 18 Meadow holes.
 - Dec 10 2026 (night): 3D golfer with a procedural swing driven by the input and the shot; `tests/golfer-swing.mjs`,
   `tests/golfer-poses.mjs`.
 - Dec 10 2026 (later): Profile & stats screen (profile, statistics, clubs, records tabs) with lifetime stats in

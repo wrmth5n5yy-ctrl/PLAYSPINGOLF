@@ -307,6 +307,7 @@ export function golferFrame(scene, inp, dt, heightAt, toWorld) {
   const pv = ph.kind === 'back' ? ph.u : ph.kind === 'down' ? ph.u : ph.q;
   const P = params(c, ph, sw);
   if (ph.kind === 'back' && !c.putt) { const br = Math.sin(st.t * 1.7) * 0.5; P.tilt += br * 0.4; } // breathing at address
+  if (ph.kind === 'back' && ph.u < 0.01 && inp.state === 'aim') { const cy = st.t % 7; P.look = 0.8 * ss(4.4, 5, cy) * (1 - ss(5.9, 6.5, cy)); } // a look at the target now and then
   const wD = Math.exp(-((pv / 0.32) ** 2)); P.hy += drop * (ph.kind === 'thru' ? 1 - 0.7 * ss(0.2, 1, ph.q) : 1);
   const o = solve(P, c, ground, D, wD);
   // club

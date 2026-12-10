@@ -32,11 +32,30 @@ function teeFrame(h) {
   const fx = (p1[0] - p0[0]) / l, fy = (p1[1] - p0[1]) / l;
   return (h._tee = { fx, fy, rx: fy, ry: -fx });
 }
-// signed distance in yards to the tee box edge: negative inside
-function teeSD(h, x, y) {
-  const f = teeFrame(h), lat = x * f.rx + y * f.ry, fwd = x * f.fx + y * f.fy, r = TEE.round;
-  const qx = Math.abs(lat) - (TEE.half - r), qy = Math.abs(fwd - (TEE.front - TEE.back) / 2) - ((TEE.front + TEE.back) / 2 - r);
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+// forward tee: a smaller box 13.5-20.5 yd ahead of the back tee, with rough between it and the fairway (not on the range)
+const TEE2 = { half: 3.5, at: 17, len: 3.5, round: 1 };
+const boxSD = (lat, fwd, hw, hl, r) => { const qx = Math.abs(lat) - (hw - r), qy = Math.abs(fwd) - (hl - r); return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
+// signed distance in yards to the tee box edges (back tee and forward tee): negative inside
+function teeBoxSD(h, x, y, fwdTee) {
+  const f = teeFrame(h), lat = x * f.rx + y * f.ry, fwd = x * f.fx + y * f.fy;
+  return fwdTee ? (h.targets ? 99 : boxSD(lat, fwd - TEE2.at, TEE2.half, TEE2.len, TEE2.round)) : boxSD(lat, fwd - (TEE.front - TEE.back) / 2, TEE.half, (TEE.front + TEE.back) / 2, TEE.round);
+}
+function teeSD(h, x, y) { return Math.min(teeBoxSD(h, x, y, false), teeBoxSD(h, x, y, true)); }
+// the fairway starts out in front of the tees (a rounded start), not at the back tee: the hole's path trimmed by FW0(h) yards
+const FW0 = (h) => h.targets ? 0 : h.par === 3 ? Math.min(80, h.len * 0.5) : 42;
+function fwPath(h) {
+  if (h._fwp && h._fwp.path === h.path) return h._fwp.p;
+  const P = h.path, s0 = FW0(h); let p = P;
+  if (s0 > 0 && P && P.length > 1) {
+    let acc = 0; p = null;
+    for (let i = 0; i < P.length - 1; i++) {
+      const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (acc + l >= s0) { const t = (s0 - acc) / (l || 1); p = [[a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], ...P.slice(i + 1)]; break; }
+      acc += l;
+    }
+    if (!p) p = P.slice(-2);
+  }
+  h._fwp = { path: h.path, p }; return p;
 }
 function terrainFor(h, x, y) {
   if (h.sea) { const d = (x - h.sea.x) * h.sea.side; if (d > 0) return 'water'; if (d > -7) return 'sand'; }
@@ -45,8 +64,8 @@ function terrainFor(h, x, y) {
   if (dg < h.gr) return 'green';
   for (const b of h.bunkers) if ((x - b.x) ** 2 + (y - b.y) ** 2 < b.r * b.r) return 'sand';
   if (dg < h.gr + 3.5) return 'fringe';
-  if (x * x + y * y < 100 && teeSD(h, x, y) < 0) return 'tee';
-  if (distPath(h.path, x, y) < h.fw / 2) return 'fairway';
+  if (x * x + y * y < 500 && teeSD(h, x, y) < 0) return 'tee';
+  if (distPath(fwPath(h), x, y) < h.fw / 2) return 'fairway';
   return 'rough';
 }
 // Exact signed distances in yards (+ inside) to each surface edge, in the same precedence as terrainFor
@@ -57,7 +76,7 @@ function surfaceSD(h, x, y, out) {
   if (h.sea) { const d = (x - h.sea.x) * h.sea.side; wat = d; bun = Math.min(-d, d + 7); }
   for (const w of h.water) { const dx = x - w.x, dy = y - w.y; if (Math.abs(dx) < w.r + 8 && Math.abs(dy) < w.r + 8) wat = Math.max(wat, w.r - Math.hypot(dx, dy)); }
   for (const b of h.bunkers) { const dx = x - b.x, dy = y - b.y; if (Math.abs(dx) < b.r + 8 && Math.abs(dy) < b.r + 8) bun = Math.max(bun, b.r - Math.hypot(dx, dy)); }
-  const dg = Math.hypot(x - h.gx, y - h.gy), g = h.gr - dg, fr = g + 3.5, te = x * x + y * y < 400 ? -teeSD(h, x, y) : -8, fa = h.fw / 2 - distPath(h.path, x, y);
+  const dg = Math.hypot(x - h.gx, y - h.gy), g = h.gr - dg, fr = g + 3.5, te = x * x + y * y < 800 ? -teeSD(h, x, y) : -8, fa = h.fw / 2 - distPath(fwPath(h), x, y);
   out[0] = Math.min(-wat, Math.max(g, Math.min(-bun, Math.max(fr, te, fa))));
   out[1] = Math.min(-wat, g);
   out[2] = Math.min(-wat, -g, -bun, -fr, -te, fa);
@@ -209,14 +228,14 @@ function buildTexture(h) {
   g.fillStyle = th.rough; g.fillRect(0, 0, w, hh);
   for (let i = 0; i < w * hh / 3500; i++) { g.fillStyle = R() < .5 ? th.pD : th.pL; g.beginPath(); g.arc(R() * w, R() * hh, 8 + R() * 40, 0, 7); g.fill(); }
   for (let i = 0; i < w * hh / 90; i++) { g.fillStyle = R() < .5 ? th.spD : th.spL; g.fillRect(R() * w, R() * hh, 1 + R() * 2, 1 + R() * 3); }
-  const strokePath = (width, col, dash, cap, off) => { g.beginPath(); h.path.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.lineWidth = width * PXY; g.strokeStyle = col; g.lineJoin = 'round'; g.lineCap = cap || 'round'; g.setLineDash(dash ? [dash * PXY, dash * PXY] : []); g.lineDashOffset = off || 0; g.stroke(); g.setLineDash([]); g.lineDashOffset = 0; };
+  const FP = fwPath(h), strokePath = (width, col, dash, cap, off) => { g.beginPath(); FP.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.lineWidth = width * PXY; g.strokeStyle = col; g.lineJoin = 'round'; g.lineCap = cap || 'round'; g.setLineDash(dash ? [dash * PXY, dash * PXY] : []); g.lineDashOffset = off || 0; g.stroke(); g.setLineDash([]); g.lineDashOffset = 0; };
   strokePath(h.fw + 17, 'rgba(0,30,5,.08)'); strokePath(h.fw + 12, 'rgba(0,30,5,.08)');
   strokePath(h.fw + 9, th.cut);
   strokePath(h.fw + 8.6, 'rgba(255,255,255,.07)', 4, 'butt'); strokePath(h.fw + 8.6, 'rgba(0,40,0,.08)', 4, 'butt', 4 * PXY);
   strokePath(h.fw + 1.4, 'rgba(0,40,5,.20)'); strokePath(h.fw, th.fair);
   strokePath(h.fw - 0.4, 'rgba(255,255,255,.15)', 6.5, 'butt'); strokePath(h.fw - 0.4, 'rgba(0,45,0,.13)', 6.5, 'butt', 6.5 * PXY);
   strokePath(h.fw * .5, 'rgba(255,255,255,.035)');
-  { g.save(); g.beginPath(); h.path.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.lineWidth = h.fw * PXY; g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,0)'; g.stroke();
+  { g.save(); g.beginPath(); FP.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.lineWidth = h.fw * PXY; g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,0)'; g.stroke();
     for (let i = 0; i < h.len * h.fw / 40; i++) { const k = R() * (h.path.length - 1) | 0, p = h.path[k], a = R() * 6.28, d = R() * h.fw * .55; const px = p[0] + Math.cos(a) * d, py = p[1] + Math.sin(a) * d; g.fillStyle = R() < .5 ? 'rgba(255,255,255,.035)' : 'rgba(0,40,0,.04)'; g.beginPath(); g.arc(X(px), Y(py), (3 + R() * 9) * PXY, 0, 7); g.fill(); } g.restore(); }
   { // tee box: same rotated rounded rectangle as teeSD, a darker mown edge, cross-mown stripes and a few sanded divots
     const f = teeFrame(h), dep = TEE.back + TEE.front;
@@ -232,6 +251,14 @@ function buildTexture(h) {
       g.beginPath(); g.ellipse(dx, dy, .1 + R() * .08, .22 + R() * .14, (R() - .5) * .5, 0, 7); g.fill();
     }
     g.globalAlpha = 1; g.restore();
+  }
+  if (!h.targets) { // forward tee: same look as the back tee, smaller
+    const f = teeFrame(h), w2 = TEE2.half * 2, l2 = TEE2.len * 2;
+    g.save(); g.translate(X(0), Y(0)); g.rotate(Math.atan2(f.fx, f.fy)); g.scale(PXY, PXY); g.translate(0, -TEE2.at);
+    g.fillStyle = 'rgba(0,35,5,.22)'; g.beginPath(); g.roundRect(-TEE2.half - .35, -TEE2.len - .35, w2 + .7, l2 + .7, TEE2.round + .35); g.fill();
+    g.fillStyle = th.tee; g.beginPath(); g.roundRect(-TEE2.half, -TEE2.len, w2, l2, TEE2.round); g.fill(); g.clip();
+    for (let k = 0, yy = -TEE2.len; yy < TEE2.len; k++, yy += 1.4) { g.fillStyle = k % 2 ? 'rgba(255,255,255,.10)' : 'rgba(0,45,0,.09)'; g.fillRect(-TEE2.half, yy, w2, 1.4); }
+    g.restore();
   }
   if (!window.__g3on) { g.fillStyle = '#e8e8e8'; for (const s of [-1, 1]) { g.beginPath(); g.arc(X(s * 3.2), Y(2), 3, 0, 7); g.fill(); } } // the 3D engine draws real tee markers
   { let acc = 0, marks = [[100, '#ff5a5a'], [150, '#ffffff'], [200, '#4a8cff']], mi = 0;

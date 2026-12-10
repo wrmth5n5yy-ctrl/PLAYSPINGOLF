@@ -696,6 +696,11 @@ var sp = {
   "Pine Large": np,
   Trellis: ip,
 };
+// More conifers made from the pine preset: spruce (dense, drooping, dark blue-green) and fir (flatter tiers, lighter green).
+// The game normalises every tree to the course's size, so their outline also comes from slim / tall in TREE_SP.
+var conifer = (base, f) => { let o = structuredClone(base); f(o); return o; };
+sp.Spruce = conifer(np, (o) => { o.seed = 52113; o.branch.children[0] = 140; o.branch.length[1] = 26; o.branch.angle[1] = 116; o.branch.start[1] = 0.16; o.branch.gnarliness[1] = 0.04; o.leaves.count = 24; o.leaves.size = 2.2; o.leaves.tint = 0xb4cbc2; });
+sp.Fir = conifer(np, (o) => { o.seed = 31477; o.branch.children[0] = 105; o.branch.length[1] = 33; o.branch.angle[1] = 96; o.branch.start[1] = 0.22; o.branch.taper[1] = 0.85; o.leaves.count = 20; o.leaves.size = 2.5; o.leaves.tint = 0xe2efcf; });
 function rp(i) {
   let e = sp[i];
   return e ? structuredClone(e) : new Hi();
@@ -2095,6 +2100,7 @@ var TREE_SP = {
   pine: [
     { p: "Pine Medium", w: 3 }, { p: "Pine Large", w: 2.4 }, { p: "Aspen Medium", w: 1, pale: 1, kind: "broad", slim: 1.45, tall: 0.62, lit: 0.13 },
     { p: "Pine Small", w: 1.8 }, { p: "Aspen Large", w: 0.6, pale: 1, kind: "broad", slim: 1.5, tall: 0.7, lit: 0.13 },
+    { p: "Spruce", w: 1.7, slim: 0.78, tall: 1.08 }, { p: "Fir", w: 1.3, slim: 0.95 },
   ],
 };
 function treeSpecies(tree, lvl) {
@@ -2318,11 +2324,16 @@ function Uv(i, e, t, n) {
       Z = s.forest(b, k, q, g);
     r() > Math.pow(Z, 1.4) * 1.15 || o.push([b, k, r(), q]);
   }
-  let c = t.tree.cols.length;
-  for (let v = 0; v < c; v++) {
-    let b = o.filter((X, I) => I % c === v);
+  let c = t.tree.cols.length,
+    pool = treeSpecies(t.tree, a),
+    groups = pool ? pool.length : c;
+  for (let v = 0; v < groups; v++) {
+    let b = pool ? o.filter((X) => pickSpecies(pool, X[0], X[1]) === v) : o.filter((X, I) => I % c === v);
     if (!b.length) continue;
-    let k = il(t.tree.kind, v, t.tree.cols[v], !1),
+    let sp = pool ? pool[v] : null,
+      cl = t.tree.cols[v % c];
+    sp && sp.pale && (cl = cl.map((q) => "#" + lt(q).offsetHSL(0.025, 0.03, sp.lit || 0.07).getHexString(zt)));
+    let k = il((sp && sp.kind) || t.tree.kind, v, cl, !1, sp),
       g = new Le(),
       q = new Be(),
       Z = new V(),
@@ -2332,7 +2343,7 @@ function Uv(i, e, t, n) {
       let T = t.tree.r[0] + X[2] * (t.tree.r[1] - t.tree.r[0]),
         N = t.tree.h[0] + X[2] * (t.tree.h[1] - t.tree.h[0]);
       (q.setFromAxisAngle(Lr.set(0, 1, 0), X[2] * 40),
-        Z.set(T * t.tree.tw * 1.1, N * 1.1, T * t.tree.tw * 1.1),
+        Z.set(T * t.tree.tw * 1.1 * ((sp && sp.slim) || 1), N * 1.1 * ((sp && sp.tall) || 1), T * t.tree.tw * 1.1 * ((sp && sp.slim) || 1)),
         g.compose(nn(X[0], X[1], X[3] - 0.3), q, Z),
         Y.setMatrixAt(I, g),
         R && R.setMatrixAt(I, g));

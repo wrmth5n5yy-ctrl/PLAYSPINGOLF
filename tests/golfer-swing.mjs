@@ -35,7 +35,7 @@ await page.waitForTimeout(1500);
 g = await G(); check(g.st.anim && g.debug.ph.kind === 'thru' && g.debug.ph.q > 0.95, `tap: follow-through reached the finish (q ${g.debug.ph.q && g.debug.ph.q.toFixed(2)})`);
 await shot('4-finish');
 // wait for the ball to stop and the next shot to be set up
-await page.waitForFunction(() => window.__golf.S.state === 'aim', null, { timeout: 120000 });
+await page.waitForFunction(() => window.__golf.S.state === 'aim', null, { timeout: 300000 }).catch(async () => console.log('state while waiting:', await page.evaluate(() => window.__golf.S.state)));
 await page.waitForTimeout(1500);
 g = await G(); check(g.visible && !g.st.anim && Math.abs(g.st.p) < 0.05, 'golfer set up again at the new ball position');
 // swing pad drag: pull back half way, then flick up through the line

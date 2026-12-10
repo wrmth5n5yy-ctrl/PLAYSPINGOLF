@@ -41,7 +41,7 @@ function buildTerrain(h) {
     const t = sstep(-20, h.len + 20, y);
     return n1(x / 150, y / 150) * 2.4 * H + n2(x / 55, y / 55) * .75 * H * B + trend * t;
   };
-  const fwBlend = (x, y) => { const d = distPath(h.path, x, y) - h.fw / 2; return { d, w: 1 - sstep(-2, 10, d) }; }; // 1 inside fairway
+  const fwBlend = (x, y) => { const d = distPath(fwPath(h), x, y) - h.fw / 2; return { d, w: 1 - sstep(-2, 10, d) }; }; // 1 inside fairway
   const natural = (x, y) => {
     const f = fwBlend(x, y), b0 = base(x, y);
     // fairways keep the long rolls but lose some of the medium humps (except on links), the rough gets mounds
@@ -55,11 +55,16 @@ function buildTerrain(h) {
   W.forEach((w, i) => { h.water[i].z = w.lv - .32; });                                   // water surface height for the renderer
   const teeH = natural(0, 0) + teeLift, gH = natural(h.gx, h.gy) + gElev;
   h.teeZ = teeH; h.greenZ = gH;
+  const tf = teeFrame(h), tee2H = natural(tf.fx * TEE2.at, tf.fy * TEE2.at) + teeLift * .7; // forward tee: its own level
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const x = x0 + i * HF_STEP, y = y0 + j * HF_STEP;
     let z = natural(x, y);
     // tee box: a flat, level platform the shape of the tee, with a short bank down to the surroundings
-    if (x * x + y * y < 225) { const sd = teeSD(h, x, y); if (sd < 4.5) z += (teeH - z) * (1 - sstep(.2, 4.2, sd)); }
+    if (x * x + y * y < 900) {
+      const sd = teeBoxSD(h, x, y, false), s2 = teeBoxSD(h, x, y, true);
+      if (sd < 4.5) z += (teeH - z) * (1 - sstep(.2, 4.2, sd));
+      else if (s2 < 3.5) z += (tee2H - z) * (1 - sstep(.2, 3.2, s2));
+    }
     // green: raised plateau tilted along the putting slope, with banks down to the surroundings
     const dg = Math.hypot(x - h.gx, y - h.gy);
     if (dg < h.gr + 9) {
