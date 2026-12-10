@@ -71,6 +71,7 @@ function gfxLabel() { // "Auto · Medium" shows what Auto picked for this device
 const SEGS = [
   { cls: 'seg-assist', opts: ASSIST, get: () => S.assist, set: v => { S.assist = v; } },
   { cls: 'seg-gfx', opts: ['Auto', 'Low', 'Medium', 'High', 'Ultra', 'Classic'], get: () => GFX_OPTS.indexOf(S.quality), set: v => { S.quality = GFX_OPTS[v]; gsAuto = 1.5; resize(); gfxLabel(); } },
+  { cls: 'seg-fly', opts: ['On', 'Off'], get: () => S.flyOn === false ? 1 : 0, set: v => { S.flyOn = v === 0; } },
   { cls: 'seg-sound', opts: ['On', 'Off'], get: () => S.sound ? 0 : 1, set: v => { S.sound = v === 0; } },
   { cls: 'seg-holes', opts: ['3', '6', '9', '18'], get: () => [3, 6, 9, 18].indexOf(S.nHoles), set: v => { S.nHoles = [3, 6, 9, 18][v]; } },
   { cls: 'seg-cpu', opts: ['Easy', 'Medium', 'Hard'], get: () => S.cpu, set: v => { S.cpu = v; } },

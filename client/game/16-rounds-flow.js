@@ -27,7 +27,7 @@ function startHole(i) {
   const go = () => {
     applyLook(h.th, h.wx || 'clear', h.tm || 'day'); applyWeatherPhys(); S.hi = i; S.hole = h; S.strokes = 0; S.ball = { x: 0, y: 0 }; S.last = { x: 0, y: 0 }; S.particles = []; S.flying = null; S.lastTrail = null; S.girDone = false;
     const old = S.round.holes[i - 2]; if (old) old.tex = null;
-    newWind(true); newShot(); snapV = true; snapCam = true; resize();
+    newWind(true); newShot(); snapV = true; snapCam = true; resize(); camEnd(); if (S.view === '3d') camFlyStart(h);
     const wxn = WX[S.wx], tmn = TIMES[S.tm], m = S.mode; if (wxn.id !== 'clear' || tmn.id !== 'day') setTimeout(() => $('wxTxt').classList.add('flash'), 50);
     toast(m === 'range' ? '<b>Driving Range</b> · pick a club and hit' : m === 'ctp' ? `<b>Shot ${i + 1}/5</b> · ${Math.round(h.len)} yd to the pin` : m === 'drive' ? `<b>Drive ${i + 1}/5</b> · stay on the fairway` : `<b>Hole ${i + 1}</b> · Par ${h.par} · ${Math.round(h.len)} yd`, 3200);
     if (wxn.id !== 'clear' || tmn.id !== 'day') setTimeout(() => S.hole === h && toast(`${wxn.ic} <b>${wxn.n}</b> · ${tmn.ic} ${tmn.n}${wxn.bonus > 1 ? ' · <b>+' + Math.round((wxn.bonus - 1) * 100) + '% tokens</b>' : ''}`, 3000), 3300);
@@ -47,6 +47,7 @@ function newShot() {
   $('overlay').classList.remove('show'); S.cKey = ''; setClub(S.mode === 'drive' ? 0 : recommendClub()); S.advKey = ''; computeCaddie(true); hkAuto();
 }
 function advance() {
+  if (camBusy()) { if (CAM.mode === 'fly') camEnd(); return; }
   ac(); if (Date.now() < S.frozenUntil) { toast('🧊 You are frozen!', 1200); return; }
   if (S.state === 'aim') { S.state = 'power'; S.meter = { v: 0, pw: 0 }; sfx.tick(); $('shotdata').classList.remove('show'); }
   else if (S.state === 'power' && S.swingMode === 'tap') { S.meter.pw = S.meter.v; S.state = 'acc'; sfx.tick(); }
@@ -57,6 +58,7 @@ function cancelSwing() { if (S.state === 'power' || S.state === 'acc') { S.state
 
 function doSwing(pw, e, tq, tempo = null, timingMiss = 0) {
   if (Date.now() < S.frozenUntil) { toast('🧊 You are frozen!', 1200); S.state = 'aim'; return; }
+  if (CAM.mode === 'green') camEnd();
   if (hk('perfect')) { e = 0; tq = 1; timingMiss = 0; } if (hk('power')) { computeCaddie(true); if (S.sug && S.sug.pw) pw = S.sug.pw; }
   e *= DIFF.prec * S.pm.prec; tq = 1 - (1 - tq) * Math.min(1.4, DIFF.prec * S.pm.prec);
   const c = curClub(), lk = terrain(S.ball.x, S.ball.y), lie = lieMod(lk);
@@ -168,7 +170,8 @@ function holeOut(pickup) {
   if (S.mode === 'match') { const c = cpuScore(h.par); S.match.cpu[S.hi] = c; const r = S.strokes < c ? 1 : S.strokes > c ? -1 : 0; S.match.up += r; if (r > 0) award(10, 'Hole won'); sub += `<br>CPU made ${c} — ${r > 0 ? 'you win the hole' : r < 0 ? 'CPU wins the hole' : 'hole halved'}<br><b>${S.match.up === 0 ? 'All square' : Math.abs(S.match.up) + (S.match.up > 0 ? ' UP' : ' DOWN')}</b>`; }
   if (S.mode === 'tour') sub += `<br><b>${tourPos(S.hi + 1)}</b> on the leaderboard`;
   if (d < 0) { sfx.cheer(); big(title, '#ffd54a'); }
-  setTimeout(() => showResult(title, sub, lastHole() ? 'See scorecard ▸' : 'Next hole ▸'), d < 0 ? 1400 : 500);
+  const orbit = !pickup && S.view === '3d'; if (orbit) camOrbitCup(h.px, h.py);
+  setTimeout(() => showResult(title, sub, lastHole() ? 'See scorecard ▸' : 'Next hole ▸'), orbit ? 2300 : d < 0 ? 1400 : 500);
 }
 function nextHole() { if (lastHole()) return finalCard(); $('overlay').classList.remove('show'); startHole(S.hi + 1); }
 function earnBlock() {

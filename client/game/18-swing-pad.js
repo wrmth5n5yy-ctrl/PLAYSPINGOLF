@@ -2,7 +2,7 @@
 const LANE = { x: 130, y0: 30, y1: 126 };
 let padActive = false, padPts = [], padPeak = 0, padPeakT = 0, padT0 = 0;
 function padPos(e) { const r = pad.getBoundingClientRect(); return { x: (e.clientX - r.left) * 260 / r.width, y: (e.clientY - r.top) * 160 / r.height, t: performance.now() }; }
-pad.addEventListener('pointerdown', e => {
+pad.addEventListener('pointerdown', e => { if (camBusy()) { if (CAM.mode === 'fly') camEnd(); return; }
   if (S.state !== 'aim') return; ac(); pad.setPointerCapture(e.pointerId);
   S.swingMode = 'drag'; S.state = 'power'; S.meter = { v: 0, pw: 0 }; padActive = true; padPts = [padPos(e)]; padPeak = 0; padT0 = 0; padPeakT = 0; $('shotdata').classList.remove('show');
 });

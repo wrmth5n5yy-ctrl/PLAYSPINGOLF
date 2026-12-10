@@ -72,7 +72,12 @@ function camTarget() {
   return { x: cx, y: cy, z: Math.max(gb + hgt, camGZ(cx, cy) + .9), yaw, pitch: pitch - tilt, k: S.state === 'aim' ? 2.6 : 5 };
 }
 function updateCam3(dt) {
-  const t = camTarget(), k = snapV ? 1 : 1 - Math.exp(-t.k * dt);
+  const t = camModeTarget() || camTarget(), k = snapV ? 1 : 1 - Math.exp(-t.k * dt);
+  if (CAM.mode !== 'free' && S.hole) { // rise over any tree the camera would sit inside, and tilt down to keep the same target in view
+    let lift = 0; const gz = camGZ(t.x, t.y);
+    for (const tr of S.hole.trees) { if (Math.abs(tr.x - t.x) > tr.r + 3 || Math.abs(tr.y - t.y) > tr.r + 3) continue; if (Math.hypot(tr.x - t.x, tr.y - t.y) < tr.r + 2.2) lift = Math.max(lift, gz + tr.h + 2 - t.z); }
+    if (lift > 0) { t.z += lift; t.pitch = clamp(t.pitch + Math.atan2(lift, 9), -.75, 1.2); }
+  }
   V.x = lerp(V.x, t.x, k); V.y = lerp(V.y, t.y, k); V.z = lerp(V.z, t.z, k);
   V.yaw += angWrap(t.yaw - V.yaw) * k; V.pitch = lerp(V.pitch, t.pitch, k); snapV = false;
   V.z = Math.max(V.z, camGZ(V.x, V.y) + .6); // never below the ground

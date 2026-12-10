@@ -513,7 +513,7 @@ body.xmas .mwrap h1 span{color:#ff6b6b}
 <div id="topbar">
   <div class="card" id="holeCard"><div class="big" id="hTitle"></div><div class="sm" id="hLine"></div></div>
   <div class="card" id="pinCard"><div class="sm">To pin</div><div class="v"><span id="dPin">0</span> <span class="sm">yd</span></div><div id="plays"></div><div class="sm" id="lie">Tee box</div></div>
-  <div class="card" id="menuBtns"><button class="ib" id="btnPause" title="Menu (Esc)">☰</button><button class="ib" id="btnMod" style="display:none">🛡 Mod</button><button class="ib" id="btnView" title="Toggle map view (Tab)">Map</button><button class="ib" id="btnAssist" title="Cycle assist (G)">Assist: Pro</button><button class="ib" id="btnSound" title="Mute (M)">🔊</button><button class="ib tok" id="btnTok" title="Pro Shop">⛁ <b id="tokN">0</b></button></div>
+  <div class="card" id="menuBtns"><button class="ib" id="btnPause" title="Menu (Esc)">☰</button><button class="ib" id="btnMod" style="display:none">🛡 Mod</button><button class="ib" id="btnView" title="Toggle map view (Tab)">Map</button><button class="ib" id="btnGreen" title="Read the green (B)">👁</button><button class="ib" id="btnFree" title="Free camera (F)">🎥</button><button class="ib" id="btnAssist" title="Cycle assist (G)">Assist: Pro</button><button class="ib" id="btnSound" title="Mute (M)">🔊</button><button class="ib tok" id="btnTok" title="Pro Shop">⛁ <b id="tokN">0</b></button></div>
   <div class="card" id="windCard"><canvas id="windc"></canvas><div><div class="sm">Wind (mph)</div><div id="windSpd">0</div><div class="sm" id="windTxt"></div><div class="sm" id="wxTxt"></div></div></div>
 </div>
 <canvas id="mini"></canvas><div id="shotdata"></div>
@@ -539,7 +539,7 @@ body.xmas .mwrap h1 span{color:#ff6b6b}
 <div id="loading"><div class="spinner"></div><div>Preparing the course…</div></div>
 <div id="pause"><div class="pcard"><h2>Paused</h2><div class="sm" id="pTitle"></div>
   <div class="orow"><label>Assist</label><div class="seg seg-assist"></div></div>
-  <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div>
+  <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div><div class="orow"><label>Hole flyover</label><div class="seg seg-fly"></div></div>
   <div class="orow"><label>Sound</label><div class="seg seg-sound"></div></div>
   <details class="pdiff"><summary>Difficulty <span class="dmult"></span></summary><div class="diffbox"></div></details>
   <div class="pbtns"><button class="ib on big" id="pResume">Resume</button><button class="ib big" id="pShop">⛁ Pro Shop</button><button class="ib big" id="pPass">🎖 Pass</button><button class="ib big" id="pRestart">Restart</button><button class="ib big" id="pQuit">Main menu</button></div></div></div>
@@ -559,7 +559,7 @@ body.xmas .mwrap h1 span{color:#ff6b6b}
     <div class="orow" id="optHoles"><label>Holes</label><div class="seg seg-holes"></div></div>
     <div class="orow" id="optCpu"><label>CPU skill</label><div class="seg seg-cpu"></div></div>
     <div class="orow"><label>Assist</label><div class="seg seg-assist"></div></div>
-    <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div>
+    <div class="orow"><label>Graphics</label><div class="seg seg-gfx"></div></div><div class="orow"><label>Hole flyover</label><div class="seg seg-fly"></div></div>
     <div class="orow"><label>Sound</label><div class="seg seg-sound"></div></div>
   </div>
   <h3>Conditions</h3>
@@ -1666,12 +1666,113 @@ function camTarget() {
   return { x: cx, y: cy, z: Math.max(gb + hgt, camGZ(cx, cy) + .9), yaw, pitch: pitch - tilt, k: S.state === 'aim' ? 2.6 : 5 };
 }
 function updateCam3(dt) {
-  const t = camTarget(), k = snapV ? 1 : 1 - Math.exp(-t.k * dt);
+  const t = camModeTarget() || camTarget(), k = snapV ? 1 : 1 - Math.exp(-t.k * dt);
+  if (CAM.mode !== 'free' && S.hole) { // rise over any tree the camera would sit inside, and tilt down to keep the same target in view
+    let lift = 0; const gz = camGZ(t.x, t.y);
+    for (const tr of S.hole.trees) { if (Math.abs(tr.x - t.x) > tr.r + 3 || Math.abs(tr.y - t.y) > tr.r + 3) continue; if (Math.hypot(tr.x - t.x, tr.y - t.y) < tr.r + 2.2) lift = Math.max(lift, gz + tr.h + 2 - t.z); }
+    if (lift > 0) { t.z += lift; t.pitch = clamp(t.pitch + Math.atan2(lift, 9), -.75, 1.2); }
+  }
   V.x = lerp(V.x, t.x, k); V.y = lerp(V.y, t.y, k); V.z = lerp(V.z, t.z, k);
   V.yaw += angWrap(t.yaw - V.yaw) * k; V.pitch = lerp(V.pitch, t.pitch, k); snapV = false;
   V.z = Math.max(V.z, camGZ(V.x, V.y) + .6); // never below the ground
 }
 
+// ---------------- camera modes ----------------
+// Extra cameras on top of the play camera (camTarget): a hole flyover at the start of each hole, a green-reading view,
+// a free camera to look around the course, and a short orbit around the cup when the ball drops.
+// Every target is in absolute height (terrain included), and updateCam3 keeps the camera above the ground.
+const CAM = { mode: null, t: 0, dur: 0, h: null, free: null, orbit: null, keys: {} };
+const easeIO = t => t * t * (3 - 2 * t);
+
+function camFlyStart(h) {
+  if (S.flyOn === false || S.coop || S.mode === 'range' || !h || !h.path || h.targets) return;
+  CAM.mode = 'fly'; CAM.t = 0; CAM.last = 0; CAM.dur = h.par === 3 ? 4.2 : 5.8; CAM.h = h;
+  toast('<span class="sm">Hole flyover · press any key or tap to skip</span>', 2200);
+}
+function camEnd() { if (!CAM.mode) return; CAM.mode = null; CAM.last = 0; CAM.orbit = null; snapV = true; }
+const camBusy = () => CAM.mode === 'fly' || CAM.mode === 'free';
+
+function pathAt(path, s) { // point and direction a fraction s (0..1) along a polyline
+  let L = 0; const seg = []; for (let i = 1; i < path.length; i++) { const l = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); seg.push(l); L += l; }
+  let d = clamp(s, 0, 1) * L;
+  for (let i = 0; i < seg.length; i++) { if (d <= seg[i] || i === seg.length - 1) { const f = seg[i] ? clamp(d / seg[i], 0, 1) : 0, a = path[i], b = path[i + 1]; return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, dx: (b[0] - a[0]) / (seg[i] || 1), dy: (b[1] - a[1]) / (seg[i] || 1) }; } d -= seg[i]; }
+  return { x: path[0][0], y: path[0][1], dx: 0, dy: 1 };
+}
+
+// returns a camera target for the active mode, or null to use the play camera
+function camModeTarget() {
+  if (!CAM.mode) return null;
+  // real elapsed time, so cinematics last as long on a slow laptop as on a fast one
+  const now = performance.now(), dt = Math.min(.25, CAM.last ? (now - CAM.last) / 1000 : 0); CAM.last = now;
+  if (CAM.mode === 'fly') {
+    const h = CAM.h; if (h !== S.hole) { camEnd(); return null; }
+    CAM.t += dt; const u = CAM.t / CAM.dur; if (u >= 1) { camEnd(); return null; }
+    if (u < .82) { // glide down the hole, high and looking ahead
+      const s = easeIO(u / .82) * .9, p = pathAt(h.path, s), ahead = pathAt(h.path, Math.min(1, s + .22));
+      const z = camGZ(p.x, p.y) + lerp(30, 16, s), lz = camGZ(ahead.x, ahead.y);
+      return { x: p.x - p.dx * 6, y: p.y - p.dy * 6, z, yaw: Math.atan2(ahead.x - p.x + p.dx * 6, ahead.y - p.y + p.dy * 6), pitch: clamp(Math.atan2(z - lz, Math.hypot(ahead.x - p.x, ahead.y - p.y) + 6), .1, .9), k: 6 };
+    }
+    // settle behind the green looking at the pin
+    const w = easeIO((u - .82) / .18), end = pathAt(h.path, .9), a = Math.atan2(h.px - end.x, h.py - end.y), r = lerp(26, 18, w);
+    const x = h.px - Math.sin(a) * r, y = h.py - Math.cos(a) * r, z = camGZ(x, y) + lerp(16, 9, w), pz = camGZ(h.px, h.py);
+    return { x, y, z, yaw: a, pitch: clamp(Math.atan2(z - pz, r), .05, .8), k: 4 };
+  }
+  if (CAM.mode === 'green') {
+    const h = S.hole, bx = S.ball.x, by = S.ball.y, a = Math.atan2(h.px - bx, h.py - by), d = Math.hypot(h.px - bx, h.py - by);
+    const back = Math.max(4, d * .45), x = bx - Math.sin(a) * back, y = by - Math.cos(a) * back, z = camGZ(bx, by) + Math.max(6, d * .55);
+    const mx = (bx + h.px) / 2, my = (by + h.py) / 2, mz = camGZ(mx, my);
+    return { x, y, z, yaw: a, pitch: clamp(Math.atan2(z - mz, Math.hypot(mx - x, my - y)), .2, 1.1), k: 4 };
+  }
+  if (CAM.mode === 'free') {
+    const F = CAM.free, K = CAM.keys, sp = (K.shift ? 40 : 14) * dt, fx = Math.sin(F.yaw), fy = Math.cos(F.yaw);
+    if (K.w) { F.x += fx * sp; F.y += fy * sp; } if (K.s) { F.x -= fx * sp; F.y -= fy * sp; }
+    if (K.a) { F.x -= fy * sp; F.y += fx * sp; } if (K.d) { F.x += fy * sp; F.y -= fx * sp; }
+    if (K.e) F.z += sp; if (K.q) F.z -= sp;
+    F.z = Math.max(F.z, camGZ(F.x, F.y) + 1.2); // no clipping into the ground
+    for (const tr of S.hole.trees) if (Math.hypot(tr.x - F.x, tr.y - F.y) < tr.r * .8 && F.z < camGZ(F.x, F.y) + tr.h + 1) F.z = camGZ(F.x, F.y) + tr.h + 1;
+    return { x: F.x, y: F.y, z: F.z, yaw: F.yaw, pitch: F.pitch, k: 12 };
+  }
+  if (CAM.mode === 'orbit') {
+    const O = CAM.orbit; O.t += dt; if (O.t > O.dur) { camEnd(); return null; }
+    const a = O.a0 + O.t * .55, r = 4.2 - O.t * .5, x = O.x - Math.sin(a) * r, y = O.y - Math.cos(a) * r, gz = camGZ(O.x, O.y);
+    return { x, y, z: gz + 1.6 + O.t * .4, yaw: a, pitch: clamp(Math.atan2(1.6 + O.t * .4, r), .1, .9), k: 5 };
+  }
+  return null;
+}
+function camGreenToggle() {
+  if (S.view !== '3d') return;
+  if (CAM.mode === 'green') { camEnd(); return; }
+  if (S.state !== 'aim' || terrain(S.ball.x, S.ball.y) !== 'green' && terrain(S.ball.x, S.ball.y) !== 'fringe') { toast('Green view works when your ball is on or next to the green.', 2200); return; }
+  CAM.mode = 'green'; snapV = true; toast('<span class="sm">Reading the green · B to go back</span>', 2000);
+}
+function camFreeToggle() {
+  if (S.view !== '3d' || S.menu) return;
+  if (CAM.mode === 'free') { camEnd(); return; }
+  if (S.state !== 'aim') return;
+  CAM.last = 0; CAM.mode = 'free'; CAM.free = { x: V.x, y: V.y, z: V.z, yaw: V.yaw, pitch: V.pitch }; CAM.keys = {};
+  toast('<span class="sm">Free camera · drag to look · WASD move · Q/E down/up · Shift faster · wheel zoom · F to exit</span>', 4500);
+}
+function camOrbitCup(x, y) { if (S.view !== '3d' || S.coop) return; CAM.last = 0; CAM.mode = 'orbit'; CAM.orbit = { x, y, t: 0, dur: 2.4, a0: S.aim * RAD }; }
+// input: returns true when the camera used the event
+function camKey(e, down) {
+  const k = (e.key || '').toLowerCase();
+  if (CAM.mode === 'fly') { if (down) { e.preventDefault(); camEnd(); } return true; }
+  if (CAM.mode === 'free') {
+    if (down && (k === 'f' || k === 'escape')) { e.preventDefault(); camEnd(); return true; }
+    const m = { w: 'w', arrowup: 'w', s: 's', arrowdown: 's', a: 'a', arrowleft: 'a', d: 'd', arrowright: 'd', q: 'q', e: 'e', shift: 'shift' }[k];
+    if (m) { e.preventDefault(); CAM.keys[m] = down; return true; }
+    return down && k !== 'm';
+  }
+  if (!down) return false;
+  if (k === 'f' && S.state === 'aim') { camFreeToggle(); return true; }
+  if (k === 'b') { camGreenToggle(); return true; }
+  if (CAM.mode === 'green' && (k === 'escape')) { camEnd(); return true; }
+  return false;
+}
+window.addEventListener('keyup', e => { if (CAM.mode === 'free') camKey(e, false); });
+cv.addEventListener('wheel', e => { if (CAM.mode !== 'free') return; e.preventDefault(); const F = CAM.free, d = -Math.sign(e.deltaY) * 4; F.x += Math.sin(F.yaw) * Math.cos(F.pitch) * d; F.y += Math.cos(F.yaw) * Math.cos(F.pitch) * d; F.z -= Math.sin(F.pitch) * d; }, { passive: false });
+$('btnGreen').onclick = () => { ac(); camGreenToggle(); };
+$('btnFree').onclick = () => { ac(); camFreeToggle(); };
 // ---------------- 3D drawing ----------------
 let HAZE = [214, 232, 240], TH = COURSES[0].th, SPR = [], OUT32 = 0xff3f8a3d, SEA32 = 0xffb8822a;
 const hex32 = hx => { const n = parseInt(hx.slice(1), 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; };
@@ -2364,9 +2465,9 @@ function drawDecor(it, t) {
 
 // ---------------- settings ----------------
 const SET = store.get('sg2:set', {});
-S.assist = SET.assist ?? 1; S.sound = SET.sound ?? true; S.quality = SET.quality ?? 0; S.mode = SET.mode || 'stroke'; S.course = SET.course ?? 0; S.nHoles = SET.nHoles || 9; S.cpu = SET.cpu ?? 1; if (SET.diff) Object.assign(DIFF, SET.diff); S.wxSel = SET.wxSel ?? 0; S.tmSel = SET.tmSel ?? 0;
+S.flyOn = SET.flyOn ?? true; S.assist = SET.assist ?? 1; S.sound = SET.sound ?? true; S.quality = SET.quality ?? 0; S.mode = SET.mode || 'stroke'; S.course = SET.course ?? 0; S.nHoles = SET.nHoles || 9; S.cpu = SET.cpu ?? 1; if (SET.diff) Object.assign(DIFF, SET.diff); S.wxSel = SET.wxSel ?? 0; S.tmSel = SET.tmSel ?? 0;
 let DIFFBK = null;
-const saveSet = () => store.set('sg2:set', { name: SET.name, pid: SET.pid, did: SET.did, assist: S.assist, sound: S.sound, quality: S.quality, mode: S.mode, course: S.course, nHoles: S.nHoles, cpu: S.cpu, wxSel: S.wxSel, tmSel: S.tmSel, diff: { ...(DIFFBK || DIFF) } });
+const saveSet = () => store.set('sg2:set', { flyOn: S.flyOn, name: SET.name, pid: SET.pid, did: SET.did, assist: S.assist, sound: S.sound, quality: S.quality, mode: S.mode, course: S.course, nHoles: S.nHoles, cpu: S.cpu, wxSel: S.wxSel, tmSel: S.tmSel, diff: { ...(DIFFBK || DIFF) } });
 
 const isRnd = m => m === 'stroke' || m === 'match' || m === 'tour';
 const MODES = [
@@ -2451,6 +2552,7 @@ function gfxLabel() { // "Auto · Medium" shows what Auto picked for this device
 const SEGS = [
   { cls: 'seg-assist', opts: ASSIST, get: () => S.assist, set: v => { S.assist = v; } },
   { cls: 'seg-gfx', opts: ['Auto', 'Low', 'Medium', 'High', 'Ultra', 'Classic'], get: () => GFX_OPTS.indexOf(S.quality), set: v => { S.quality = GFX_OPTS[v]; gsAuto = 1.5; resize(); gfxLabel(); } },
+  { cls: 'seg-fly', opts: ['On', 'Off'], get: () => S.flyOn === false ? 1 : 0, set: v => { S.flyOn = v === 0; } },
   { cls: 'seg-sound', opts: ['On', 'Off'], get: () => S.sound ? 0 : 1, set: v => { S.sound = v === 0; } },
   { cls: 'seg-holes', opts: ['3', '6', '9', '18'], get: () => [3, 6, 9, 18].indexOf(S.nHoles), set: v => { S.nHoles = [3, 6, 9, 18][v]; } },
   { cls: 'seg-cpu', opts: ['Easy', 'Medium', 'Hard'], get: () => S.cpu, set: v => { S.cpu = v; } },
@@ -2590,7 +2692,7 @@ function startHole(i) {
   const go = () => {
     applyLook(h.th, h.wx || 'clear', h.tm || 'day'); applyWeatherPhys(); S.hi = i; S.hole = h; S.strokes = 0; S.ball = { x: 0, y: 0 }; S.last = { x: 0, y: 0 }; S.particles = []; S.flying = null; S.lastTrail = null; S.girDone = false;
     const old = S.round.holes[i - 2]; if (old) old.tex = null;
-    newWind(true); newShot(); snapV = true; snapCam = true; resize();
+    newWind(true); newShot(); snapV = true; snapCam = true; resize(); camEnd(); if (S.view === '3d') camFlyStart(h);
     const wxn = WX[S.wx], tmn = TIMES[S.tm], m = S.mode; if (wxn.id !== 'clear' || tmn.id !== 'day') setTimeout(() => $('wxTxt').classList.add('flash'), 50);
     toast(m === 'range' ? '<b>Driving Range</b> · pick a club and hit' : m === 'ctp' ? `<b>Shot ${i + 1}/5</b> · ${Math.round(h.len)} yd to the pin` : m === 'drive' ? `<b>Drive ${i + 1}/5</b> · stay on the fairway` : `<b>Hole ${i + 1}</b> · Par ${h.par} · ${Math.round(h.len)} yd`, 3200);
     if (wxn.id !== 'clear' || tmn.id !== 'day') setTimeout(() => S.hole === h && toast(`${wxn.ic} <b>${wxn.n}</b> · ${tmn.ic} ${tmn.n}${wxn.bonus > 1 ? ' · <b>+' + Math.round((wxn.bonus - 1) * 100) + '% tokens</b>' : ''}`, 3000), 3300);
@@ -2610,6 +2712,7 @@ function newShot() {
   $('overlay').classList.remove('show'); S.cKey = ''; setClub(S.mode === 'drive' ? 0 : recommendClub()); S.advKey = ''; computeCaddie(true); hkAuto();
 }
 function advance() {
+  if (camBusy()) { if (CAM.mode === 'fly') camEnd(); return; }
   ac(); if (Date.now() < S.frozenUntil) { toast('🧊 You are frozen!', 1200); return; }
   if (S.state === 'aim') { S.state = 'power'; S.meter = { v: 0, pw: 0 }; sfx.tick(); $('shotdata').classList.remove('show'); }
   else if (S.state === 'power' && S.swingMode === 'tap') { S.meter.pw = S.meter.v; S.state = 'acc'; sfx.tick(); }
@@ -2620,6 +2723,7 @@ function cancelSwing() { if (S.state === 'power' || S.state === 'acc') { S.state
 
 function doSwing(pw, e, tq, tempo = null, timingMiss = 0) {
   if (Date.now() < S.frozenUntil) { toast('🧊 You are frozen!', 1200); S.state = 'aim'; return; }
+  if (CAM.mode === 'green') camEnd();
   if (hk('perfect')) { e = 0; tq = 1; timingMiss = 0; } if (hk('power')) { computeCaddie(true); if (S.sug && S.sug.pw) pw = S.sug.pw; }
   e *= DIFF.prec * S.pm.prec; tq = 1 - (1 - tq) * Math.min(1.4, DIFF.prec * S.pm.prec);
   const c = curClub(), lk = terrain(S.ball.x, S.ball.y), lie = lieMod(lk);
@@ -2731,7 +2835,8 @@ function holeOut(pickup) {
   if (S.mode === 'match') { const c = cpuScore(h.par); S.match.cpu[S.hi] = c; const r = S.strokes < c ? 1 : S.strokes > c ? -1 : 0; S.match.up += r; if (r > 0) award(10, 'Hole won'); sub += `<br>CPU made ${c} — ${r > 0 ? 'you win the hole' : r < 0 ? 'CPU wins the hole' : 'hole halved'}<br><b>${S.match.up === 0 ? 'All square' : Math.abs(S.match.up) + (S.match.up > 0 ? ' UP' : ' DOWN')}</b>`; }
   if (S.mode === 'tour') sub += `<br><b>${tourPos(S.hi + 1)}</b> on the leaderboard`;
   if (d < 0) { sfx.cheer(); big(title, '#ffd54a'); }
-  setTimeout(() => showResult(title, sub, lastHole() ? 'See scorecard ▸' : 'Next hole ▸'), d < 0 ? 1400 : 500);
+  const orbit = !pickup && S.view === '3d'; if (orbit) camOrbitCup(h.px, h.py);
+  setTimeout(() => showResult(title, sub, lastHole() ? 'See scorecard ▸' : 'Next hole ▸'), orbit ? 2300 : d < 0 ? 1400 : 500);
 }
 function nextHole() { if (lastHole()) return finalCard(); $('overlay').classList.remove('show'); startHole(S.hi + 1); }
 function earnBlock() {
@@ -2872,7 +2977,7 @@ $('shClose').onclick = closeShop; $('mShop').onclick = () => { ac(); openShop();
 const LANE = { x: 130, y0: 30, y1: 126 };
 let padActive = false, padPts = [], padPeak = 0, padPeakT = 0, padT0 = 0;
 function padPos(e) { const r = pad.getBoundingClientRect(); return { x: (e.clientX - r.left) * 260 / r.width, y: (e.clientY - r.top) * 160 / r.height, t: performance.now() }; }
-pad.addEventListener('pointerdown', e => {
+pad.addEventListener('pointerdown', e => { if (camBusy()) { if (CAM.mode === 'fly') camEnd(); return; }
   if (S.state !== 'aim') return; ac(); pad.setPointerCapture(e.pointerId);
   S.swingMode = 'drag'; S.state = 'power'; S.meter = { v: 0, pw: 0 }; padActive = true; padPts = [padPos(e)]; padPeak = 0; padT0 = 0; padPeakT = 0; $('shotdata').classList.remove('show');
 });
@@ -3035,9 +3140,9 @@ function render(dt) {
 }
 
 // ---------------- input ----------------
-let dragging = false, lastX = 0;
-cv.addEventListener('pointerdown', e => { if (S.menu || S.paused) return; ac(); dragging = true; lastX = e.clientX; cv.setPointerCapture(e.pointerId); if (S.view === 'map') aimFromPointer(e); });
-cv.addEventListener('pointermove', e => { if (!dragging || S.state !== 'aim') return; if (S.view === 'map') aimFromPointer(e); else { S.aim += (e.clientX - lastX) * .09; lastX = e.clientX; } });
+let dragging = false, lastX = 0, lastY = 0;
+cv.addEventListener('pointerdown', e => { if (S.menu || S.paused) return; if (CAM.mode === 'fly') { camEnd(); return; } ac(); dragging = true; lastX = e.clientX; lastY = e.clientY; cv.setPointerCapture(e.pointerId); if (S.view === 'map') aimFromPointer(e); });
+cv.addEventListener('pointermove', e => { if (dragging && CAM.mode === 'free') { CAM.free.yaw += (e.clientX - lastX) * .005; CAM.free.pitch = clamp(CAM.free.pitch + (e.clientY - lastY) * .004, -1, 1.35); lastX = e.clientX; lastY = e.clientY; return; } if (!dragging || S.state !== 'aim') return; if (S.view === 'map') aimFromPointer(e); else { S.aim += (e.clientX - lastX) * .09; lastX = e.clientX; } });
 cv.addEventListener('pointerup', () => dragging = false);
 function aimFromPointer(e) {
   if (S.state !== 'aim') return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -3048,6 +3153,7 @@ window.addEventListener('keydown', e => {
   const k = e.key, fine = e.shiftKey ? .25 : 1;
   if (shopOpen) { if (k === 'Escape') closeShop(); return; }
   if (S.menu) { if (k === 'Enter') { e.preventDefault(); $('startBtn').click(); } return; }
+  if (!S.paused && camKey(e, true)) return;
   if (k === 'Escape') { if (S.paused) closePause(); else if (S.state === 'power' || S.state === 'acc') cancelSwing(); else openPause(); return; }
   if (S.paused) return;
   if (k === ' ' || k === 'Enter') { e.preventDefault(); if (!e.repeat) { if (S.state === 'aim') S.swingMode = 'tap'; advance(); } return; }
@@ -4375,7 +4481,7 @@ if (HOLIDAY) {
   giftSync();
 }
 
-window.__golf = { terrain, newShot, stepBall, hfAt, hfGrad, buildTerrain, rollSlope, makeHole: (typeof makeHole !== 'undefined' ? makeHole : null), dailyStart, dailyOpen, DCUR, UN, unSave, dailyScore, S, applyLook, WX, TIMES, LIVE, liveLoad, COURSES, HK, ITEMS, APPAREL, APPAREL_BY, apparelAttr, SAVE, MOD, SHOTS, renderShots, applyShot, PH, finalCard, rtgNew, rtgSim, rtgFinish, rtgOpen, rtgRating, rtgOffers, rtgEndYear, rtgPro, rtgPlay, RTG_HS, RTG_COLLEGES, rtgRoster, rtgSeason, BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, get LK() { return LK; } };
+window.__golf = { CAM, camGreenToggle, camFreeToggle, camOrbitCup, terrain, newShot, stepBall, hfAt, hfGrad, buildTerrain, rollSlope, makeHole: (typeof makeHole !== 'undefined' ? makeHole : null), dailyStart, dailyOpen, DCUR, UN, unSave, dailyScore, S, applyLook, WX, TIMES, LIVE, liveLoad, COURSES, HK, ITEMS, APPAREL, APPAREL_BY, apparelAttr, SAVE, MOD, SHOTS, renderShots, applyShot, PH, finalCard, rtgNew, rtgSim, rtgFinish, rtgOpen, rtgRating, rtgOffers, rtgEndYear, rtgPro, rtgPlay, RTG_HS, RTG_COLLEGES, rtgRoster, rtgSeason, BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, get LK() { return LK; } };
 })();
 
 

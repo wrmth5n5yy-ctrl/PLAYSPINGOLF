@@ -46,9 +46,9 @@ function render(dt) {
 }
 
 // ---------------- input ----------------
-let dragging = false, lastX = 0;
-cv.addEventListener('pointerdown', e => { if (S.menu || S.paused) return; ac(); dragging = true; lastX = e.clientX; cv.setPointerCapture(e.pointerId); if (S.view === 'map') aimFromPointer(e); });
-cv.addEventListener('pointermove', e => { if (!dragging || S.state !== 'aim') return; if (S.view === 'map') aimFromPointer(e); else { S.aim += (e.clientX - lastX) * .09; lastX = e.clientX; } });
+let dragging = false, lastX = 0, lastY = 0;
+cv.addEventListener('pointerdown', e => { if (S.menu || S.paused) return; if (CAM.mode === 'fly') { camEnd(); return; } ac(); dragging = true; lastX = e.clientX; lastY = e.clientY; cv.setPointerCapture(e.pointerId); if (S.view === 'map') aimFromPointer(e); });
+cv.addEventListener('pointermove', e => { if (dragging && CAM.mode === 'free') { CAM.free.yaw += (e.clientX - lastX) * .005; CAM.free.pitch = clamp(CAM.free.pitch + (e.clientY - lastY) * .004, -1, 1.35); lastX = e.clientX; lastY = e.clientY; return; } if (!dragging || S.state !== 'aim') return; if (S.view === 'map') aimFromPointer(e); else { S.aim += (e.clientX - lastX) * .09; lastX = e.clientX; } });
 cv.addEventListener('pointerup', () => dragging = false);
 function aimFromPointer(e) {
   if (S.state !== 'aim') return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -59,6 +59,7 @@ window.addEventListener('keydown', e => {
   const k = e.key, fine = e.shiftKey ? .25 : 1;
   if (shopOpen) { if (k === 'Escape') closeShop(); return; }
   if (S.menu) { if (k === 'Enter') { e.preventDefault(); $('startBtn').click(); } return; }
+  if (!S.paused && camKey(e, true)) return;
   if (k === 'Escape') { if (S.paused) closePause(); else if (S.state === 'power' || S.state === 'acc') cancelSwing(); else openPause(); return; }
   if (S.paused) return;
   if (k === ' ' || k === 'Enter') { e.preventDefault(); if (!e.repeat) { if (S.state === 'aim') S.swingMode = 'tap'; advance(); } return; }
