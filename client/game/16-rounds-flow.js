@@ -22,7 +22,7 @@ function startRound() {
   S.menu = false; document.body.classList.remove('menu'); $('menu').classList.remove('show'); S.view = '3d'; $('btnView').classList.remove('on');
   startHole(0);
 }
-function startHole(i) {
+function startHole(i) { S.lastImp = null;
   const h = S.round.holes[i]; h.num = i + 1; S.state = 'loading';
   const go = () => {
     applyLook(h.th, h.wx || 'clear', h.tm || 'day'); applyWeatherPhys(); S.hi = i; S.hole = h; S.strokes = 0; S.ball = { x: 0, y: 0 }; S.last = { x: 0, y: 0 }; S.particles = []; S.flying = null; S.lastTrail = null; S.girDone = false;
@@ -75,6 +75,7 @@ function doSwing(pw, e, tq, tempo = null, timingMiss = 0, imp = null) {
   b.strike = clean ? 'Pure' : (ee < .15 && tqe > .65 && offA < .55) ? 'Solid' : (ee < .3 && tqe > .4 && offA < .85) ? 'Okay' : 'Mishit';
   if (b.imp && !c.putter && !clean) { const oh = b.imp.offH, ov = b.imp.offV; if (Math.abs(ov) > .45 && ov < 0) b.where = 'Thin'; else if (Math.abs(oh) > .35) b.where = oh > 0 ? 'Toe' : 'Heel'; }
   if (lk === 'rough' && !c.putter) b.strike += ' (rough)';
+  if (b.imp) { S.lastImp = Object.assign({ putt: !!c.putter }, b.imp); if (S.mode === 'range') { (S.impHist = S.impHist || []).push(S.lastImp); if (S.impHist.length > 12) S.impHist.shift(); } }
   S.strokes++; S.shots++; S.last = { x: S.ball.x, y: S.ball.y }; S.flying = b; S.state = 'flight'; S.acc = 0; S.lastTrail = null; padActive = false;
   S.flash = { text: [b.strike.split(' ')[0].toUpperCase(), tempo ? tempo.toUpperCase() : null].filter(Boolean).join(' · '), t: 1.6, col: clean ? '#7ee081' : b.strike.startsWith('Mishit') ? '#ff8a6a' : '#ffd54a' };
   if (c.putter && lk === 'green') S.stats.putts++;

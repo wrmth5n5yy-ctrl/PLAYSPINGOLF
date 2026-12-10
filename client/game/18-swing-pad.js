@@ -35,6 +35,43 @@ pad.addEventListener('pointermove', e => {
 const padEnd = () => { if (!padActive) return; padActive = false; if (S.state === 'power' || S.state === 'acc') { toast(S.state === 'acc' ? 'Swing aborted — flick up through the line to hit' : 'Pull back, then flick up', 1800); S.state = 'aim'; S.meter = { v: 0, pw: 0 }; padPts = []; } };
 pad.addEventListener('pointerup', padEnd); pad.addEventListener('pointercancel', padEnd);
 
+// Last swing drawn on the pad: path arrow and clubface line through the impact point (angles exaggerated 3x so a few degrees
+// is visible), a clubface with the strike point, and on the range a face-vs-path chart of recent swings.
+function drawImpact(x, y0) {
+  const im = S.lastImp, k = 3 * RAD, ex = 34;
+  pctx.save(); pctx.lineCap = 'round';
+  // path: travel direction is up the pad; + path (in-to-out) leans to the right
+  const pa = clamp(im.path || 0, -12, 12) * k; pctx.strokeStyle = '#9fd0ff'; pctx.lineWidth = 2.5;
+  const px = Math.sin(pa) * ex, py = Math.cos(pa) * ex;
+  pctx.beginPath(); pctx.moveTo(x - px, y0 + py); pctx.lineTo(x + px * .9, y0 - py * .9); pctx.stroke();
+  pctx.fillStyle = '#9fd0ff'; pctx.beginPath(); const hx = x + px, hy = y0 - py; pctx.moveTo(hx, hy); pctx.lineTo(hx - Math.sin(pa + .45) * 8, hy + Math.cos(pa + .45) * 8); pctx.lineTo(hx - Math.sin(pa - .45) * 8, hy + Math.cos(pa - .45) * 8); pctx.fill();
+  // face: square = horizontal; open (+) rotates so the face points right
+  const fa = clamp(im.face || 0, -12, 12) * k; pctx.strokeStyle = Math.abs(im.face || 0) < 1 ? '#ffffff' : '#ffd54a'; pctx.lineWidth = 4;
+  pctx.beginPath(); pctx.moveTo(x - Math.cos(fa) * 22, y0 - Math.sin(fa) * 22); pctx.lineTo(x + Math.cos(fa) * 22, y0 + Math.sin(fa) * 22); pctx.stroke();
+  pctx.font = '10px Fredoka,sans-serif'; pctx.textAlign = 'left'; pctx.fillStyle = '#9fd0ff';
+  const dg = (v, p, n) => Math.abs(v) < .05 ? '0°' : Math.abs(v).toFixed(1) + '° ' + (v > 0 ? p : n);
+  pctx.fillText('Path ' + (im.putt ? '—' : dg(im.path, 'in-out', 'out-in')), 12, 60); pctx.fillStyle = Math.abs(im.face || 0) < 1 ? '#7ee081' : '#ffd54a'; pctx.fillText('Face ' + dg(im.face, 'open', 'closed'), 12, 73);
+  // clubface with strike point (toe to the right for a right-hander looking down the line)
+  const cx = 44, cy = 112, fw = 30, fh = 13;
+  pctx.fillStyle = 'rgba(255,255,255,.12)'; pctx.strokeStyle = 'rgba(255,255,255,.45)'; pctx.lineWidth = 1;
+  pctx.beginPath(); pctx.roundRect(cx - fw, cy - fh, fw * 2, fh * 2, im.putt ? 3 : 9); pctx.fill(); pctx.stroke();
+  pctx.strokeStyle = 'rgba(255,255,255,.18)'; for (let i = -2; i <= 2; i++) { pctx.beginPath(); pctx.moveTo(cx - fw + 6, cy + i * 4.5); pctx.lineTo(cx + fw - 6, cy + i * 4.5); pctx.stroke(); }
+  const dot = (o, a) => { pctx.globalAlpha = a; pctx.fillStyle = Math.hypot(o.offH, o.offV || 0) < .3 ? '#7ee081' : '#ff8a6a'; pctx.beginPath(); pctx.arc(cx + clamp(o.offH, -1.2, 1.2) * fw * .8, cy - clamp(o.offV || 0, -1.2, 1.2) * fh * .8, 3.5, 0, 7); pctx.fill(); };
+  if (S.mode === 'range' && S.impHist) S.impHist.slice(0, -1).forEach((o, i, a) => dot(o, .25 + .4 * i / Math.max(1, a.length)));
+  dot(im, 1); pctx.globalAlpha = 1;
+  pctx.fillStyle = 'rgba(255,255,255,.55)'; pctx.textAlign = 'center'; pctx.fillText('heel', cx - fw + 9, cy + fh + 10); pctx.fillText('toe', cx + fw - 8, cy + fh + 10);
+  // range: face (up = open) vs path (right = in-to-out); the diagonal is face = path, a straight ball flight
+  if (S.mode === 'range' && S.impHist && S.impHist.length && !im.putt) {
+    const gx = 222, gy = 76, gr = 26, sc = gr / 8;
+    pctx.fillStyle = 'rgba(0,0,0,.25)'; pctx.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+    pctx.strokeStyle = 'rgba(255,255,255,.25)'; pctx.beginPath(); pctx.moveTo(gx - gr, gy); pctx.lineTo(gx + gr, gy); pctx.moveTo(gx, gy - gr); pctx.lineTo(gx, gy + gr); pctx.stroke();
+    pctx.strokeStyle = 'rgba(126,224,129,.6)'; pctx.beginPath(); pctx.moveTo(gx - gr, gy + gr); pctx.lineTo(gx + gr, gy - gr); pctx.stroke();
+    S.impHist.forEach((o, i, a) => { pctx.globalAlpha = i === a.length - 1 ? 1 : .35; pctx.fillStyle = i === a.length - 1 ? '#ffd54a' : '#fff'; pctx.beginPath(); pctx.arc(gx + clamp(o.path || 0, -8, 8) * sc, gy - clamp(o.face || 0, -8, 8) * sc, 3, 0, 7); pctx.fill(); });
+    pctx.globalAlpha = 1; pctx.fillStyle = 'rgba(255,255,255,.6)'; pctx.font = '9px Fredoka,sans-serif';
+    pctx.fillText('fade', gx - gr + 10, gy - gr + 9); pctx.fillText('draw', gx + gr - 11, gy + gr - 3); pctx.fillText('face ↑ · path →', gx, gy + gr + 10);
+  }
+  pctx.restore();
+}
 function drawPad() {
   const w = 260, h = 160; pctx.setTransform(DPR, 0, 0, DPR, 0, 0); pctx.clearRect(0, 0, w, h);
   pctx.fillStyle = 'rgba(0,0,0,.28)'; pctx.beginPath(); pctx.roundRect(0, 0, w, h, 16); pctx.fill();
@@ -56,6 +93,7 @@ function drawPad() {
   if (padActive && padPts.length) { const p = padPts[padPts.length - 1]; cx = clamp(p.x, 8, 252); cyy = clamp(p.y, 8, 150); }
   if (S.state === 'power' || S.state === 'acc') { pctx.fillStyle = '#ffd54a'; pctx.shadowColor = '#ffd54a'; pctx.shadowBlur = 12; pctx.beginPath(); pctx.arc(cx, cyy, 8, 0, 7); pctx.fill(); pctx.shadowBlur = 0; }
   else { pctx.fillStyle = 'rgba(255,255,255,.9)'; pctx.beginPath(); pctx.arc(x, y(0), 7, 0, 7); pctx.fill(); }
+  if (S.lastImp && S.state !== 'power' && S.state !== 'acc') drawImpact(x, y(0));
   pctx.textAlign = 'center'; pctx.fillStyle = 'rgba(255,255,255,.7)'; pctx.font = '11px Fredoka,sans-serif';
   const hint = S.state === 'aim' ? 'Drag ↓ to pull back, flick ↑ to hit' : S.state === 'power' ? 'Pull back…' : S.state === 'acc' ? (S.swingMode === 'drag' ? 'Now flick up through the line!' : 'Press when it hits the line') : '';
   pctx.fillText(hint, w / 2, h - 5);
