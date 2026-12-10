@@ -12,13 +12,15 @@
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
 #include "GameFramework/PlayerController.h"
+#include "PSGSession.h"
+#include "PSGUI.h"
 
 using namespace PSG;
 
 namespace
 {
 	const FLinearColor Panel(0.012f, 0.030f, 0.024f, 0.78f), PanelLo(0.0f, 0.0f, 0.0f, 0.55f);
-	const FLinearColor Gold(1.f, 0.80f, 0.28f), Mint(0.45f, 0.92f, 0.55f), Soft(0.80f, 0.88f, 0.82f), Dim(0.55f, 0.62f, 0.58f);
+	const FLinearColor Gold(1.f, 0.80f, 0.28f), Mint(0.45f, 0.92f, 0.55f), Soft(0.80f, 0.88f, 0.82f), Dim(0.55f, 0.62f, 0.58f), Red(1.f, 0.55f, 0.5f);
 	FLinearColor WithA(FLinearColor C, float A) { C.A *= A; return C; }
 	FLinearColor SurfColour(ESurf S)
 	{
@@ -34,20 +36,8 @@ namespace
 	}
 }
 
-void APSGHUD::Text(const FString& S, float X, float Y, const FLinearColor& C, float Scale)
-{
-	if (!Canvas) return;
-	UFont* F = GEngine->GetMediumFont();
-	Canvas->SetDrawColor(FColor(0, 0, 0, (uint8)(150 * C.A)));
-	Canvas->DrawText(F, S, X + 1.5f, Y + 1.5f, Scale, Scale);
-	Canvas->SetDrawColor(C.ToFColor(true));
-	Canvas->DrawText(F, S, X, Y, Scale, Scale);
-}
-
-float APSGHUD::TextW(const FString& S, float Scale)
-{
-	float W = 0, H = 0; Canvas->StrLen(GEngine->GetMediumFont(), S, W, H); return W * Scale;
-}
+void APSGHUD::Text(const FString& S, float X, float Y, const FLinearColor& C, float Scale) { PSGUI::Text(Canvas, S, X, Y, C, Scale); }
+float APSGHUD::TextW(const FString& S, float Scale) { return PSGUI::TextW(Canvas, S, Scale); }
 
 void APSGHUD::TextC(const FString& S, float Cx, float Y, const FLinearColor& C, float Scale) { Text(S, Cx - TextW(S, Scale) * 0.5f, Y, C, Scale); }
 
@@ -78,7 +68,8 @@ void APSGHUD::DrawHUD()
 	const FClub& Club = Clubs()[Golfer->ClubIdx];
 
 	// ---------- world overlays ----------
-	if (Golfer->Trail.Num() > 1 && (St == EPSGState::Flight || St == EPSGState::Result || St == EPSGState::Holed))
+	const PSGSession::FSettings& Opt = PSGSession::Settings();
+	if (Opt.bTracer && Golfer->Trail.Num() > 1 && (St == EPSGState::Flight || St == EPSGState::Result || St == EPSGState::Holed))
 	{
 		FVector2D A, B; bool bA = ToScreen(Golfer->Trail[0], A);
 		const int32 N = Golfer->Trail.Num();
@@ -90,7 +81,7 @@ void APSGHUD::DrawHUD()
 			A = B; bA = bB;
 		}
 	}
-	if (bAddress && UiA > 0.5f)
+	if (bAddress && UiA > 0.5f && Opt.bAimRing)
 	{
 		FVector Tw; double Yd; FVector2D P;
 		if (Golfer->AimTargetWorld(Tw, Yd) && ToScreen(Tw + FVector(0, 0, 5), P))
@@ -123,10 +114,28 @@ void APSGHUD::DrawHUD()
 		const FString Info = FString::Printf(TEXT("PAR %d    %d YDS"), Golfer->Par, Golfer->HoleYards);
 		Text(Info, X + Wd - TextW(Info, 0.95f * S) - 14 * S, Y + 14 * S, WithA(Soft, UiA), 0.95f * S);
 		DrawRect(WithA(PanelLo, UiA), X, Y + 44 * S, Wd, 30 * S);
-		Text(FString::Printf(TEXT("Stroke %d"), Golfer->Strokes + (St == EPSGState::Holed ? 0 : 1)), X + 18 * S, Y + 50 * S, WithA(FLinearColor::White, UiA), S);
+		using namespace PSGSession;
+		const FRound& R = Round();
+		const bool bLocked = St == EPSGState::Holed || St == EPSGState::Finished;
+		FString Left = FString::Printf(TEXT("Stroke %d"), Golfer->Strokes + (bLocked ? 0 : 1)), Right;
+		FLinearColor RC = Mint;
 		const int32 Tot = Golfer->TotalStrokes, TP = Golfer->TotalPar;
-		const FString Rd = TP > 0 ? (Tot == TP ? FString(TEXT("Round E")) : FString::Printf(TEXT("Round %s%d"), Tot > TP ? TEXT("+") : TEXT(""), Tot - TP)) : FString(TEXT("Round E"));
-		Text(Rd, X + Wd - TextW(Rd, S) - 14 * S, Y + 50 * S, WithA(Tot > TP && TP > 0 ? FLinearColor(1.f, 0.6f, 0.5f) : Mint, UiA), S);
+		switch (R.Mode)
+		{
+		case EMode::Practice: Left = TEXT("PRACTICE"); Right = TEXT("P green  O pitch  B bunker  T tee"); RC = Dim; break;
+		case EMode::Challenge:
+			Left = Challenges().IsValidIndex(R.Challenge) ? Challenges()[R.Challenge].Name : FString(TEXT("Challenge"));
+			Right = FString::Printf(TEXT("Ball %d of 3   %d stars"), FMath::Min(Golfer->Attempt + 1, 3), Golfer->AttemptStars); RC = Gold; break;
+		case EMode::Stableford:
+		{ int32 Pts = 0; for (int32 i = 0; i < R.Strokes.Num(); i++) Pts += StablefordPoints(R.Strokes[i], R.Pars[i]); Right = FString::Printf(TEXT("%d points"), Pts); break; }
+		case EMode::Match:
+		{ const int32 M = MatchStatus(); Right = R.Strokes.Num() == 0 ? FString(TEXT("vs CPU")) : M == 0 ? FString::Printf(TEXT("All square thru %d"), R.Strokes.Num()) : FString::Printf(TEXT("%d %s thru %d"), FMath::Abs(M), M > 0 ? TEXT("UP") : TEXT("DOWN"), R.Strokes.Num()); RC = M < 0 ? Red : Mint; break; }
+		case EMode::Tournament: case EMode::Career:
+		{ int32 Tied = 0; const int32 Pos = R.Strokes.Num() ? PlayerPosition(Tied) : 1; Right = FString::Printf(TEXT("%s%d   %s"), Tied ? TEXT("T") : TEXT(""), Pos, *ToPar(Tot - TP)); RC = Pos <= 3 ? Gold : Mint; break; }
+		default: Right = FString::Printf(TEXT("Round %s"), *ToPar(Tot - TP)); RC = Tot > TP ? Red : Mint; break;
+		}
+		Text(Left, X + 18 * S, Y + 50 * S, WithA(FLinearColor::White, UiA), S);
+		Text(Right, X + Wd - TextW(Right, S * 0.9f) - 14 * S, Y + 51 * S, WithA(RC, UiA), S * 0.9f);
 		// lie chip
 		const ESurf L = Golfer->LieSurf();
 		const FString Lie = FString::Printf(TEXT("%s    %.0f yd to pin"), LieFor(L).Name, Golfer->DistToPinYd());
@@ -249,9 +258,13 @@ void APSGHUD::DrawHUD()
 		DrawRect(WithA(Gold, A), X, Y, Cw, 5 * S);
 		TextC(FString::Printf(TEXT("HOLE %d"), Golfer->HoleNum), W * 0.5f, Y + 16 * S, WithA(FLinearColor::White, A), 2.2f * S);
 		TextC(FString::Printf(TEXT("Par %d    %d yards"), Golfer->Par, Golfer->HoleYards), W * 0.5f, Y + 66 * S, WithA(Gold, A), 1.1f * S);
+		const PSGSession::FRound& IR = PSGSession::Round();
+		TextC(IR.EventName.IsEmpty() ? FString(PSGSession::ModeName(IR.Mode)) : IR.EventName, W * 0.5f, Y - 30 * S, WithA(Soft, A), 0.9f * S);
 		const double Mph = GWind.Size() / 0.48889;
 		TextC(Mph > 0.5 ? FString::Printf(TEXT("Wind %.0f mph"), Mph) : FString(TEXT("Calm")), W * 0.5f, Y + 92 * S, WithA(Soft, A), 0.9f * S);
 	}
+
+	DrawRoundPanels(Golfer, W, H, S, UiA);
 
 	// ---------- help (bottom left; hidden after the first shot, H toggles) ----------
 	if (Golfer->bShowHelp && bAddress && UiA > 0)
@@ -272,4 +285,98 @@ void APSGHUD::DrawHUD()
 		DrawRect(WithA(Gold, A), W * 0.5f - Tw * 0.5f - 22 * S, Y + 33 * S, Tw + 44 * S, 3 * S);
 		TextC(Golfer->Message, W * 0.5f, Y, WithA(FLinearColor::White, A), Sc);
 	}
+}
+
+// ---------- mouse button used by the pause menu ----------
+bool APSGHUD::Btn(const FString& Label, float X, float Y, float Wd, float Ht)
+{
+	float Mx = 0, My = 0; if (PlayerOwner) PlayerOwner->GetMousePosition(Mx, My);
+	const bool bIn = Mx >= X && Mx <= X + Wd && My >= Y && My <= Y + Ht;
+	DrawRect(bIn ? FLinearColor(0.08f, 0.32f, 0.12f, 0.95f) : Panel, X, Y, Wd, Ht);
+	DrawRect(bIn ? Gold : Mint, X, Y, 5, Ht);
+	TextC(Label, X + Wd * 0.5f, Y + Ht * 0.5f - 12, FLinearColor::White, 1.1f * Ht / 52.f);
+	return bIn && PlayerOwner && PlayerOwner->WasInputKeyJustPressed(EKeys::LeftMouseButton);
+}
+
+// ---------- tournament leaderboard, pause menu, scorecard and challenge result ----------
+void APSGHUD::DrawRoundPanels(APSGGolfer* Golfer, float W, float H, float S, float UiA)
+{
+	using namespace PSGSession;
+	const FRound& R = Round();
+	const EPSGState St = Golfer->State;
+	// leaderboard (tournaments and career events): top five and you
+	if ((R.Mode == EMode::Tournament || R.Mode == EMode::Career) && R.Field.Num() > 0 && UiA > 0 && St != EPSGState::Finished)
+	{
+		struct FRow { FString N; int32 T; bool bMe; };
+		TArray<FRow> Rows; const int32 Nh = R.Strokes.Num();
+		int32 MyPar = 0; for (int32 i = 0; i < Nh; i++) MyPar += R.Pars[i];
+		Rows.Add({ TEXT("You"), R.Total() - MyPar, true });
+		for (const FAIPlayer& A : R.Field) { int32 T = 0; for (int32 i = 0; i < Nh && i < A.Scores.Num(); i++) T += A.Scores[i]; Rows.Add({ A.Name, T - MyPar, false }); }
+		Rows.Sort([](const FRow& A, const FRow& B) { return A.T < B.T || (A.T == B.T && A.bMe); });
+		const float X = 24 * S, Y = 160 * S, Pw = 300 * S;
+		DrawRect(WithA(Panel, UiA), X, Y, Pw, (40 + 6 * 24) * S);
+		Text(FString::Printf(TEXT("LEADERBOARD  -  thru %d"), Nh), X + 14 * S, Y + 8 * S, WithA(Gold, UiA), 0.8f * S);
+		float Ry = Y + 34 * S; int32 Shown = 0, Me = 0;
+		for (int32 i = 0; i < Rows.Num(); i++) if (Rows[i].bMe) Me = i;
+		for (int32 i = 0; i < Rows.Num() && Shown < 6; i++)
+		{
+			if (i >= 5 && i != Me) continue;
+			const FLinearColor C = Rows[i].bMe ? Gold : FLinearColor::White;
+			Text(FString::Printf(TEXT("%d. %s"), i + 1, *Rows[i].N), X + 14 * S, Ry, WithA(C, UiA), 0.85f * S);
+			const FString T = ToPar(Rows[i].T);
+			Text(T, X + Pw - TextW(T, 0.85f * S) - 14 * S, Ry, WithA(C, UiA), 0.85f * S);
+			Ry += 24 * S; Shown++;
+		}
+	}
+	// pause menu
+	if (Golfer->bPaused)
+	{
+		DrawRect(FLinearColor(0, 0, 0, 0.55f), 0, 0, W, H);
+		const float Bw = 360 * S, Bh = 56 * S, X = W * 0.5f - Bw * 0.5f; float Y = H * 0.32f;
+		TextC(TEXT("PAUSED"), W * 0.5f, Y - 70 * S, Gold, 2.f * S);
+		if (Btn(TEXT("RESUME"), X, Y, Bw, Bh)) Golfer->PauseAction(0); Y += Bh + 12 * S;
+		if (Btn(TEXT("RESTART HOLE"), X, Y, Bw, Bh)) Golfer->PauseAction(1); Y += Bh + 12 * S;
+		if (Btn(TEXT("QUIT TO MAIN MENU"), X, Y, Bw, Bh)) Golfer->PauseAction(2);
+		return;
+	}
+	if (St != EPSGState::Finished) return;
+	DrawRect(FLinearColor(0, 0, 0, 0.6f), 0, 0, W, H);
+	if (R.Mode == EMode::Challenge)
+	{
+		const float Pw = 620 * S, X = W * 0.5f - Pw * 0.5f, Y = H * 0.3f;
+		DrawRect(Panel, X, Y, Pw, 230 * S); DrawRect(Gold, X, Y, Pw, 5 * S);
+		TextC(Challenges().IsValidIndex(R.Challenge) ? Challenges()[R.Challenge].Name : FString(TEXT("Challenge")), W * 0.5f, Y + 22 * S, FLinearColor::White, 1.6f * S);
+		FString Stars; for (int32 i = 0; i < 3; i++) Stars += i < R.ChallengeStars ? TEXT("*  ") : TEXT("-  ");
+		TextC(FString::Printf(TEXT("%d of 3 stars   %s"), R.ChallengeStars, *Stars), W * 0.5f, Y + 90 * S, Gold, 1.4f * S);
+		TextC(TEXT("Enter: main menu      R: try again"), W * 0.5f, Y + 170 * S, Soft, 0.9f * S);
+		return;
+	}
+	// scorecard: up to 18 holes in two rows of nine
+	const int32 N = R.Strokes.Num();
+	const float Cw = 52 * S, Lw = 130 * S, Pw = Lw + Cw * 10 + 40 * S, X = W * 0.5f - Pw * 0.5f; float Y = H * 0.16f;
+	DrawRect(Panel, X, Y, Pw, (N > 9 ? 470 : 300) * S); DrawRect(Gold, X, Y, Pw, 5 * S);
+	TextC(R.EventName.IsEmpty() ? FString::Printf(TEXT("%s  -  Scorecard"), ModeName(R.Mode)) : R.EventName, W * 0.5f, Y + 16 * S, FLinearColor::White, 1.4f * S);
+	float Ry = Y + 70 * S;
+	for (int32 Half = 0; Half < (N > 9 ? 2 : 1); Half++)
+	{
+		const int32 A = Half * 9, B = FMath::Min(N, A + 9);
+		auto RowOf = [&](const FString& Lab, TFunctionRef<FString(int32)> V, const FLinearColor& C, const FString& Sum)
+		{
+			Text(Lab, X + 20 * S, Ry, Dim, 0.85f * S);
+			for (int32 i = A; i < B; i++) TextC(V(i), X + Lw + Cw * (i - A) + Cw * 0.5f, Ry, C, 0.9f * S);
+			TextC(Sum, X + Lw + Cw * 9 + Cw * 0.5f, Ry, Gold, 0.9f * S); Ry += 30 * S;
+		};
+		int32 Sp = 0, Ss = 0; for (int32 i = A; i < B; i++) { Sp += R.Pars[i]; Ss += R.Strokes[i]; }
+		RowOf(TEXT("Hole"), [&](int32 i) { return FString::FromInt(R.First + i); }, Dim, Half ? TEXT("IN") : TEXT("OUT"));
+		RowOf(TEXT("Par"), [&](int32 i) { return FString::FromInt(R.Pars[i]); }, Soft, FString::FromInt(Sp));
+		RowOf(TEXT("You"), [&](int32 i) { return FString::FromInt(R.Strokes[i]); }, FLinearColor::White, FString::FromInt(Ss));
+		if (R.Mode == EMode::Match && R.Opp.Num() >= B) { int32 So = 0; for (int32 i = A; i < B; i++) So += R.Opp[i]; RowOf(TEXT("CPU"), [&](int32 i) { return FString::FromInt(R.Opp[i]); }, Soft, FString::FromInt(So)); }
+		if (R.Mode == EMode::Stableford) { int32 Pt = 0; for (int32 i = A; i < B; i++) Pt += StablefordPoints(R.Strokes[i], R.Pars[i]); RowOf(TEXT("Points"), [&](int32 i) { return FString::FromInt(StablefordPoints(R.Strokes[i], R.Pars[i])); }, Mint, FString::FromInt(Pt)); }
+		Ry += 16 * S;
+	}
+	FString Result = FString::Printf(TEXT("Total %d  (%s)"), R.Total(), *ToPar(R.Total() - R.TotalPar()));
+	if (R.Mode == EMode::Match) { const int32 M = MatchStatus(); Result = M > 0 ? FString::Printf(TEXT("You win the match %d up"), M) : M < 0 ? FString::Printf(TEXT("CPU wins the match %d up"), -M) : FString(TEXT("Match halved")); }
+	if (R.Mode == EMode::Tournament || R.Mode == EMode::Career) { int32 Tied = 0; const int32 Pos = PlayerPosition(Tied); Result += FString::Printf(TEXT("   -   finished %s%d of %d"), Tied ? TEXT("T") : TEXT(""), Pos, R.Field.Num() + 1); }
+	TextC(Result, W * 0.5f, Ry, Gold, 1.2f * S);
+	TextC(TEXT("Enter: back to the main menu"), W * 0.5f, Ry + 44 * S, Soft, 0.9f * S);
 }

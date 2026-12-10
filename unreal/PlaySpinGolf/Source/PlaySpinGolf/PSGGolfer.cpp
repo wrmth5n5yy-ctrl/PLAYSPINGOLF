@@ -14,14 +14,14 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "UObject/ConstructorHelpers.h"
+#include "PSGSession.h"
+#include "PSGUI.h"
 
 using namespace PSG;
 using namespace PSGTiming;
 
 namespace
 {
-	// running round totals survive level changes (one level per hole)
-	int32 GRoundStrokes = 0, GRoundPar = 0;
 	constexpr double PullFull = 320.0;   // mouse counts for a full backswing
 	constexpr double FaceScale = 140.0;  // mouse counts sideways at impact for a fully open/closed face
 	// objects the ball has already hit this shot (it falls through them afterwards)
@@ -71,10 +71,20 @@ void APSGGolfer::BeginPlay()
 	Super::BeginPlay();
 	FString Map = UGameplayStatics::GetCurrentLevelName(this, true);
 	Map.RemoveFromStart(TEXT("UEDPIE_0_"));
-	FString Num = Map; Num.RemoveFromStart(TEXT("Hole"));
-	HoleNum = FMath::Max(1, FCString::Atoi(*Num));
-	if (HoleNum == 1) { GRoundStrokes = 0; GRoundPar = 0; }
-	TotalStrokes = GRoundStrokes; TotalPar = GRoundPar;
+	// level names are <course prefix><hole number>, e.g. Hole3 or Cliffs_Hole3
+	int32 Cut = Map.Len(); while (Cut > 0 && FChar::IsDigit(Map[Cut - 1])) Cut--;
+	HoleNum = FMath::Max(1, FCString::Atoi(*Map.Mid(Cut)));
+	PSGSession::LoadAll();
+	PSGSession::FRound& R = PSGSession::Round();
+	if (!R.bActive)
+	{
+		// started straight from the editor on a hole level: play stroke play from here to the end of the course
+		const FString Prefix = Map.Left(Cut); int32 Ci = 0;
+		const TArray<PSGSession::FCourse>& Cs = PSGSession::Courses();
+		for (int32 i = 0; i < Cs.Num(); i++) if (Cs[i].Prefix == Prefix) Ci = i;
+		PSGSession::BeginRound(PSGSession::EMode::Stroke, Ci, HoleNum, Cs.IsValidIndex(Ci) ? Cs[Ci].Holes : 18);
+	}
+	TotalStrokes = R.Total(); TotalPar = R.TotalPar();
 	LoadHoleData();
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
@@ -85,17 +95,20 @@ void APSGGolfer::BeginPlay()
 	const FVector Start = ToYards(GetActorLocation());
 	double Gz; FVector N;
 	Ball.P = FVector(Start.X, Start.Y, GroundAt(Start.X, Start.Y, Gz, N) ? Gz : Start.Z - 1.3);
+	TeeXY = FVector2D(Ball.P.X, Ball.P.Y);
 	AimDeg = FMath::RadiansToDegrees(FMath::Atan2(Pin.X - Ball.P.X, Pin.Y - Ball.P.Y));
 	CamYaw = AimDeg;
 	ClubIdx = 0; AutoClub();
-	// conditions for this hole: wind up to 16 mph from any direction, 8-32 C, firmness 0.85-1.2
+	// conditions for this hole from the round settings: wind calm (0-3 mph), normal (0-16) or windy (10-24);
+	// 8-32 C; greens receptive, normal or firm and fast
 	{
 		FRandomStream Rs((int32)(FDateTime::Now().GetTicks() % 100000) + HoleNum * 7919);
-		const double Mph = FMath::Square(Rs.FRand()) * 16.0, Dir = Rs.FRandRange(0, 360);
+		const int32 Wl = R.Wind;
+		const double Mph = Wl == 0 ? Rs.FRand() * 3.0 : Wl == 2 ? Rs.FRandRange(10.0, 24.0) : FMath::Square(Rs.FRand()) * 16.0, Dir = Rs.FRandRange(0, 360);
 		GWind = FVector2D(FMath::Sin(FMath::DegreesToRadians(Dir)), FMath::Cos(FMath::DegreesToRadians(Dir))) * (Mph * 0.48889);
 		GTempC = Rs.FRandRange(8, 32);
 		GAir = AirDensity(GTempC, 0);
-		GFirm = Rs.FRandRange(0.85, 1.2);
+		GFirm = R.Pins == 0 ? Rs.FRandRange(0.82, 0.95) : R.Pins == 2 ? Rs.FRandRange(1.1, 1.25) : Rs.FRandRange(0.95, 1.08);
 	}
 	Arm->bDoCollisionTest = true;   // keep the camera out of trees
 	Arm->ProbeSize = 15.f;
@@ -107,7 +120,9 @@ void APSGGolfer::BeginPlay()
 		PC->bShowMouseCursor = false;
 	}
 	HoleYards = FMath::RoundToInt(DistToPinYd());
-	IntroTime = IntroLen;   // the HUD shows the hole card while the camera drops from a high view behind the tee
+	SetupStart();
+	PSGUI::StartAmbience(this);
+	IntroTime = (R.Mode == PSGSession::EMode::Practice || R.Mode == PSGSession::EMode::Challenge) ? 1.2 : IntroLen;   // the HUD shows the hole card while the camera drops from a high view behind the tee
 	PlaceVisuals();
 }
 
@@ -174,10 +189,7 @@ ESurf APSGGolfer::SurfAt(double X, double Y) const
 }
 ESurf APSGGolfer::LieSurf() const { return SurfAt(Ball.P.X, Ball.P.Y); }
 double APSGGolfer::DistToPinYd() const { return FVector2D::Distance(FVector2D(Ball.P.X, Ball.P.Y), Pin); }
-bool APSGGolfer::HasNextHole() const
-{
-	return FPaths::FileExists(FPaths::Combine(FPaths::ProjectDir(), TEXT("Import"), FString::Printf(TEXT("PSG_Hole%d.glb"), HoleNum + 1)));
-}
+bool APSGGolfer::HasNextHole() const { return HoleNum < PSGSession::Round().Last; }
 
 FVector APSGGolfer::PinWorld() const
 {
@@ -244,6 +256,9 @@ void APSGGolfer::Tick(float Dt)
 	IntroTime = FMath::Max(0.0, IntroTime - Dt);
 	APlayerController* PC = Cast<APlayerController>(GetController());
 	if (!PC) return;
+	// pause menu: M (or Esc in a packaged game; in the editor Esc stops play)
+	if (PC->WasInputKeyJustPressed(EKeys::M) || PC->WasInputKeyJustPressed(EKeys::Escape)) PauseAction(bPaused ? 0 : -1);
+	if (bPaused) { PlaceVisuals(); return; }
 	if (PC->WasInputKeyJustPressed(EKeys::H)) bShowHelp = !bShowHelp;
 	if (PC->WasInputKeyJustPressed(EKeys::Tab)) bShowMonitor = !bShowMonitor;
 	switch (State)
@@ -251,17 +266,21 @@ void APSGGolfer::Tick(float Dt)
 	case EPSGState::Result:
 		// hold on the ball for a moment so the shot registers, then ease back to address (a click skips the wait)
 		ResultTime -= Dt;
-		if (ResultTime <= 0 || PC->WasInputKeyJustPressed(EKeys::LeftMouseButton) || PC->WasInputKeyJustPressed(EKeys::SpaceBar)) ResetToBall();
+		if (ResultTime <= 0 || PC->WasInputKeyJustPressed(EKeys::LeftMouseButton) || PC->WasInputKeyJustPressed(EKeys::SpaceBar)) AfterResult();
 		break;
 	case EPSGState::Aim: TickAim(Dt); break;
 	case EPSGState::Swing: TickSwing(Dt); break;
 	case EPSGState::Flight: TickFlight(Dt); break;
 	case EPSGState::Holed:
-	case EPSGState::Finished:
 		if (PC->WasInputKeyJustPressed(EKeys::Enter) || PC->WasInputKeyJustPressed(EKeys::SpaceBar))
+			UGameplayStatics::OpenLevel(this, FName(*PSGSession::LevelFor(PSGSession::Round().Course, HoleNum + 1)));
+		break;
+	case EPSGState::Finished:
+		if (PC->WasInputKeyJustPressed(EKeys::Enter) || PC->WasInputKeyJustPressed(EKeys::SpaceBar)) GoToMenu();
+		else if (PC->WasInputKeyJustPressed(EKeys::R) && PSGSession::Round().Mode == PSGSession::EMode::Challenge)
 		{
-			if (HasNextHole()) UGameplayStatics::OpenLevel(this, FName(*FString::Printf(TEXT("Hole%d"), HoleNum + 1)));
-			else { GRoundStrokes = 0; GRoundPar = 0; UGameplayStatics::OpenLevel(this, FName(TEXT("Hole1"))); }
+			PSGSession::BeginRound(PSGSession::EMode::Challenge, PSGSession::Round().Course, HoleNum, HoleNum);
+			UGameplayStatics::OpenLevel(this, FName(*PSGSession::LevelFor(PSGSession::Round().Course, HoleNum)));
 		}
 		break;
 	}
@@ -282,9 +301,20 @@ void APSGGolfer::TickAim(float Dt)
 	if (PC->WasInputKeyJustPressed(EKeys::X)) Shape = 0;
 	if (PC->WasInputKeyJustPressed(EKeys::R)) SpinIntent = FMath::Min(1.0, SpinIntent + 0.5);
 	if (PC->WasInputKeyJustPressed(EKeys::F)) SpinIntent = FMath::Max(-1.0, SpinIntent - 0.5);
+	// practice: P green (9 yd), O pitch (40 yd), B greenside bunker, T back to the tee; the ball returns to the new spot
+	if (PSGSession::Round().Mode == PSGSession::EMode::Practice)
+	{
+		int32 K = -1; double Want = 0;
+		if (PC->WasInputKeyJustPressed(EKeys::P)) { K = 0; Want = 9; }
+		else if (PC->WasInputKeyJustPressed(EKeys::O)) { K = 1; Want = 40; }
+		else if (PC->WasInputKeyJustPressed(EKeys::B)) { K = 2; Want = 15; }
+		else if (PC->WasInputKeyJustPressed(EKeys::T)) { K = 3; }
+		FVector2D Sp;
+		if (K >= 0 && FindSpot(K, Want, Sp)) { PlaceBallAt(Sp); SpotStart = Sp; bHaveSpot = true; Say(FString::Printf(TEXT("%s - %.0f yd to the pin"), LieFor(LieSurf()).Name, DistToPinYd())); }
+	}
 #if WITH_EDITOR
 	// testing (editor builds only): P drops the ball on the green about 9 yards from the pin, O on the fairway about 40 yards out
-	if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::O))
+	else if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::O))
 	{
 		const bool bGreen = PC->WasInputKeyJustPressed(EKeys::P);
 		const double Want = bGreen ? 9 : 40; double Best = 1e9; FVector2D BestP = Pin;
@@ -346,8 +376,14 @@ void APSGGolfer::TickSwing(float Dt)
 void APSGGolfer::HitShot(double Power, double FaceErr, double Tempo, double Path, double OffH)
 {
 	const FClub& Club = Clubs()[ClubIdx];
-	FSwing Sw; Sw.Power = Power; Sw.FaceErr = FaceErr; Sw.Tempo = Tempo; Sw.Path = Path; Sw.OffH = OffH; Sw.Shape = Shape; Sw.Back = SpinIntent;
+	// difficulty scales how much a mouse error opens or closes the face and twists the path (amateur forgives)
+	const PSGSession::FRound& Rd = PSGSession::Round();
+	const double DiffK = Rd.Mode == PSGSession::EMode::Practice ? 1.0 : Rd.Difficulty == 0 ? 0.6 : Rd.Difficulty == 2 ? 1.3 : 1.0;
+	FSwing Sw; Sw.Power = Power; Sw.FaceErr = FaceErr * DiffK; Sw.Tempo = Tempo; Sw.Path = Path * DiffK; Sw.OffH = OffH * DiffK; Sw.Shape = Shape; Sw.Back = SpinIntent;
 	const ESurf Lie = LieSurf();
+	if (Lie == ESurf::Green) PuttsThisHole++;
+	if (Club.bPutter) PSGUI::Play(this, TEXT("A_PSG_Putt"), 0.9f);
+	else { PSGUI::Play(this, TEXT("A_PSG_Swing"), 0.7f); PSGUI::Play(this, TEXT("A_PSG_Strike"), 0.6f + 0.4f * (float)Power); }
 	if (!Club.bPutter && Lie != ESurf::Tee)
 	{
 		double Gz; FVector N;
@@ -400,7 +436,7 @@ void APSGGolfer::TickFlight(float Dt)
 			if (S == ESurf::Out && Ball.P.Z < -50) { EndShot(false, true, false); return; }
 			if (GroundAt(Ball.P.X, Ball.P.Y, Gz, N) && Ball.P.Z <= Gz && Ball.V.Z < 0)
 			{
-				if (!bCarryDone) { bCarryDone = true; LastCarry = FVector2D::Distance(FVector2D(ShotStart.X, ShotStart.Y), FVector2D(Ball.P.X, Ball.P.Y)); }
+				if (!bCarryDone) { PSGUI::Play(this, TEXT("A_PSG_Land"), 0.6f); bCarryDone = true; LastCarry = FVector2D::Distance(FVector2D(ShotStart.X, ShotStart.Y), FVector2D(Ball.P.X, Ball.P.Y)); }
 				if (S == ESurf::Water) { EndShot(true, false, false); return; }
 				if (S == ESurf::Out) { EndShot(false, true, false); return; }
 				Ball.P.Z = Gz;
@@ -428,26 +464,22 @@ void APSGGolfer::EndShot(bool bWater, bool bOut, bool bHoled)
 {
 	LastTotal = FVector2D::Distance(FVector2D(ShotStart.X, ShotStart.Y), FVector2D(Ball.P.X, Ball.P.Y));
 	if (!bCarryDone) LastCarry = LastTotal;
+	const PSGSession::EMode Mode = PSGSession::Round().Mode;
 	if (bWater || bOut)
 	{
-		Strokes++;
+		if (Mode == PSGSession::EMode::Challenge) { Ball = FBall(); Ball.P = ShotStart; ChallengeShot(false, true); return; }
+		if (Mode != PSGSession::EMode::Practice) Strokes++;
 		Ball = FBall(); Ball.P = ShotStart;
 		Say(bWater ? TEXT("In the water - penalty stroke, replay from where you hit") : TEXT("Out of bounds - penalty stroke"));
 		ResetToBall(); return;
 	}
-	if (bHoled)
-	{
-		State = EPSGState::Holed;
-		GRoundStrokes += Strokes; GRoundPar += Par; TotalStrokes = GRoundStrokes; TotalPar = GRoundPar;
-		const int32 D = Strokes - Par;
-		static const TCHAR* Names[] = { TEXT("Albatross!"), TEXT("Eagle!"), TEXT("Birdie!"), TEXT("Par"), TEXT("Bogey"), TEXT("Double bogey") };
-		const FString Name = Strokes == 1 ? FString(TEXT("Hole in one!")) : (D >= -3 && D <= 2) ? FString(Names[D + 3]) : FString::Printf(TEXT("+%d"), D);
-		Say(FString::Printf(TEXT("%s  %d stroke%s.  Press Enter for %s"), *Name, Strokes, Strokes == 1 ? TEXT("") : TEXT("s"), HasNextHole() ? TEXT("the next hole") : TEXT("a new round")));
-		MessageTime = 1e9;
-		return;
-	}
+	if (bHoled) { HoleDone(); return; }
 	Ball.V = FVector::ZeroVector; Ball.W = FVector::ZeroVector; Ball.bRoll = false; Ball.Bounces = 0; Ball.Creep = 0;
 	if (!Trail.IsEmpty()) Trail.Add(ToWorld(Ball.P));
+	// per-hole stats: fairway off the tee on par 4s and 5s, driving distance, green in regulation
+	if (Strokes == 1 && Par >= 4) { bFairwayHit = LieSurf() == ESurf::Fairway; DriveYd = ClubIdx == 0 && bFairwayHit ? LastTotal : 0; }
+	if (LieSurf() == ESurf::Green && Strokes <= Par - 2) bGIR = true;
+	if (Mode == PSGSession::EMode::Challenge) { ChallengeShot(false, false); return; }
 	// result beat: name the lie and what's left
 	const ESurf L = LieSurf(); const double Left = DistToPinYd();
 	ResultLine = L == ESurf::Green ? (Left * 3 < 10 ? FString::Printf(TEXT("On the green, %.0f ft"), Left * 3) : FString::Printf(TEXT("On the green, %.0f ft to the hole"), Left * 3))
@@ -480,4 +512,177 @@ void APSGGolfer::PlaceVisuals()
 	const double UeYaw = FMath::RadiansToDegrees(FMath::Atan2(-FMath::Cos(R), FMath::Sin(R)));
 	Arm->SetWorldLocation(W + FVector(0, 0, 60));
 	Arm->SetWorldRotation(FRotator(Pitch, UeYaw, 0));
+}
+
+// ======================================================================= round flow
+bool APSGGolfer::RoundOver() const
+{
+	const PSGSession::FRound& R = PSGSession::Round();
+	const int32 Played = R.Strokes.Num(), Total = R.Last - R.First + 1;
+	if (Played >= Total || HoleNum >= R.Last) return true;
+	// match play ends early once one side is more holes up than there are holes left
+	return R.Mode == PSGSession::EMode::Match && FMath::Abs(PSGSession::MatchStatus()) > Total - Played;
+}
+
+void APSGGolfer::HoleDone()
+{
+	using namespace PSGSession;
+	FRound& R = Round();
+	PSGUI::Play(this, TEXT("A_PSG_Cup"));
+	Ball.V = FVector::ZeroVector; Ball.W = FVector::ZeroVector;
+	if (R.Mode == EMode::Challenge) { ChallengeShot(true, false); return; }
+	if (R.Mode == EMode::Practice)
+	{
+		ResultLine = TEXT("In the hole!"); ResultSub = FString::Printf(TEXT("%d stroke%s"), Strokes, Strokes == 1 ? TEXT("") : TEXT("s"));
+		bBackToTee = R.Practice == 4; State = EPSGState::Result; ResultTime = ResultLen; return;
+	}
+	if (Strokes <= Par - 2) bGIR = true;   // holed from off the green in regulation
+	RecordHole(Strokes, Par, PuttsThisHole, Par >= 4, bFairwayHit, bGIR, DriveYd);
+	if (R.Field.Num() > 0) SimFieldHole(Par);
+	TotalStrokes = R.Total(); TotalPar = R.TotalPar();
+	const int32 D = Strokes - Par;
+	static const TCHAR* Names[] = { TEXT("Albatross!"), TEXT("Eagle!"), TEXT("Birdie!"), TEXT("Par"), TEXT("Bogey"), TEXT("Double bogey") };
+	FString Line = Strokes == 1 ? FString(TEXT("Hole in one!")) : (D >= -3 && D <= 2) ? FString(Names[D + 3]) : FString::Printf(TEXT("+%d"), D);
+	if (R.Mode == EMode::Stableford) Line += FString::Printf(TEXT("  -  %d point%s"), StablefordPoints(Strokes, Par), StablefordPoints(Strokes, Par) == 1 ? TEXT("") : TEXT("s"));
+	if (R.Mode == EMode::Match && R.Opp.Num() > 0)
+	{
+		const int32 O = R.Opp.Last(), M = MatchStatus();
+		Line += FString::Printf(TEXT("  -  CPU %d, %s  -  %s"), O, Strokes < O ? TEXT("you win the hole") : Strokes > O ? TEXT("CPU wins the hole") : TEXT("halved"),
+			M == 0 ? TEXT("all square") : *FString::Printf(TEXT("%d %s"), FMath::Abs(M), M > 0 ? TEXT("up") : TEXT("down")));
+	}
+	if (R.Mode == EMode::Tournament || R.Mode == EMode::Career)
+	{
+		int32 Tied = 0; const int32 Pos = PlayerPosition(Tied);
+		Line += FString::Printf(TEXT("  -  %s%d at %s"), Tied ? TEXT("T") : TEXT(""), Pos, *ToPar(R.Total() - R.TotalPar()));
+	}
+	if (RoundOver())
+	{
+		FinishRound();
+		State = EPSGState::Finished;
+		Say(Line); MessageTime = 3;
+	}
+	else
+	{
+		State = EPSGState::Holed;
+		Say(FString::Printf(TEXT("%s.  Press Enter for hole %d"), *Line, HoleNum + 1)); MessageTime = 1e9;
+	}
+}
+
+void APSGGolfer::PauseAction(int32 Action)
+{
+	APlayerController* PC = Cast<APlayerController>(GetController());
+	if (Action < 0)
+	{
+		bPaused = true;
+		if (PC) { PC->bShowMouseCursor = true; FInputModeGameAndUI M; M.SetHideCursorDuringCapture(false); PC->SetInputMode(M); }
+		return;
+	}
+	bPaused = false;
+	if (PC) { PC->bShowMouseCursor = false; PC->SetInputMode(FInputModeGameOnly()); }
+	if (Action == 1) UGameplayStatics::OpenLevel(this, FName(*PSGSession::LevelFor(PSGSession::Round().Course, HoleNum)));
+	else if (Action == 2) GoToMenu();
+}
+
+void APSGGolfer::GoToMenu()
+{
+	PSGSession::Round().bActive = false;
+	UGameplayStatics::OpenLevel(this, FName(TEXT("MainMenu")));
+}
+
+bool APSGGolfer::FindSpot(int32 Kind, double Want, FVector2D& Out) const
+{
+	if (Kind == 3) { Out = TeeXY; return true; }
+	const ESurf Need = Kind == 0 ? ESurf::Green : Kind == 1 ? ESurf::Fairway : ESurf::Sand;
+	double Best = 1e9; bool bFound = false;
+	for (int32 J = 0; J < SurfNy; J++) for (int32 I = 0; I < SurfNx; I++)
+	{
+		if ((ESurf)Surf[J * SurfNx + I] != Need) continue;
+		const FVector2D P(SurfX0 + I * SurfSt, SurfY0 + J * SurfSt);
+		const double D = FVector2D::Distance(P, Pin);
+		if (Kind == 2 && D > 45) continue;                          // greenside sand only
+		const double E = FMath::Abs(D - Want) + (Kind != 2 && P.Y > Pin.Y ? 3 : 0);   // prefer coming in from the front
+		if (E < Best) { Best = E; Out = P; bFound = true; }
+	}
+	return bFound;
+}
+
+void APSGGolfer::PlaceBallAt(const FVector2D& P)
+{
+	double Gz; FVector N;
+	Ball = FBall(); Ball.P = FVector(P.X, P.Y, GroundAt(P.X, P.Y, Gz, N) ? Gz : Ball.P.Z);
+	ResetToBall(); CamYaw = AimDeg; Trail.Reset();
+}
+
+void APSGGolfer::SetupStart()
+{
+	using namespace PSGSession;
+	const FRound& R = Round();
+	Attempt = 0; AttemptStars = 0; PuttsThisHole = 0; bFairwayHit = false; bGIR = false; DriveYd = 0;
+	FVector2D Sp = TeeXY; bool bOk = true;
+	if (R.Mode == EMode::Practice)
+	{
+		static const int32 Kinds[] = { 3, 1, 0, 2, 3 }; static const double Wants[] = { 0, 40, 9, 15, 0 };
+		const int32 Pk = FMath::Clamp(R.Practice, 0, 4);
+		bOk = FindSpot(Kinds[Pk], Wants[Pk], Sp);
+	}
+	else if (R.Mode == EMode::Challenge)
+	{
+		static const int32 Kinds[] = { 1, 3, 2, 0, 0 }; static const double Wants[] = { 150, 0, 15, 13.3, 6.7 };
+		const int32 Ck = FMath::Clamp(R.Challenge, 0, 4);
+		bOk = FindSpot(Kinds[Ck], Wants[Ck], Sp);
+		Say(PSGSession::Challenges()[Ck].Goal); MessageTime = 6;
+	}
+	else if (R.Tees == 0 && Par >= 4)
+	{
+		// forward tees: 25 yards up the line toward the pin
+		const FVector2D Dir = (Pin - TeeXY).GetSafeNormal();
+		Sp = TeeXY + Dir * 25.0;
+	}
+	if (!bOk) Sp = TeeXY;
+	if (Sp != TeeXY || R.Mode == EMode::Practice || R.Mode == EMode::Challenge) PlaceBallAt(Sp);
+	SpotStart = Sp; bHaveSpot = true;
+}
+
+void APSGGolfer::AfterResult()
+{
+	using namespace PSGSession;
+	const FRound& R = Round();
+	if (R.Mode == EMode::Challenge || (R.Mode == EMode::Practice && R.Practice != 4)) { PlaceBallAt(SpotStart); return; }
+	if (bBackToTee) { bBackToTee = false; Strokes = 0; PlaceBallAt(TeeXY); return; }
+	ResetToBall();
+}
+
+void APSGGolfer::ChallengeShot(bool bHoled, bool bLost)
+{
+	using namespace PSGSession;
+	FRound& R = Round();
+	const int32 K = FMath::Clamp(R.Challenge, 0, 4);
+	const double Ft = DistToPinYd() * 3.0;
+	const bool bGreen = !bLost && LieSurf() == ESurf::Green;
+	int32 St = 0;
+	if (!bLost)
+		switch (K)
+		{
+		case 0: St = bHoled || Ft <= 15 ? 3 : Ft <= 30 ? 2 : bGreen ? 1 : 0; break;
+		case 1: St = LieSurf() == ESurf::Fairway ? 1 : 0; break;
+		case 2: St = bHoled || Ft <= 6 ? 3 : Ft <= 15 ? 2 : bGreen ? 1 : 0; break;
+		case 3: St = bHoled || Ft <= 3 ? 3 : Ft <= 6 ? 2 : Ft <= 10 ? 1 : 0; break;
+		default: St = bHoled ? 3 : Ft <= 2 ? 1 : 0; break;
+		}
+	Attempt++;
+	AttemptStars = K == 1 ? AttemptStars + St : FMath::Max(AttemptStars, St);
+	const FString What = bLost ? FString(TEXT("Lost ball")) : bHoled ? FString(TEXT("In the hole!")) : K == 1 ? FString(LieFor(LieSurf()).Name) : FString::Printf(TEXT("%.0f ft from the hole"), Ft);
+	ResultLine = FString::Printf(TEXT("Ball %d: %s"), Attempt, *What);
+	ResultSub = FString::Printf(TEXT("%d star%s this ball  -  %d so far"), St, St == 1 ? TEXT("") : TEXT("s"), AttemptStars);
+	if (Attempt >= 3)
+	{
+		R.ChallengeStars = AttemptStars;
+		FProfile& P = Profile();
+		if (P.ChallengeBest.IsValidIndex(K)) P.ChallengeBest[K] = FMath::Max(P.ChallengeBest[K], AttemptStars);
+		SaveProfile();
+		State = EPSGState::Finished;
+		PSGUI::Play(this, TEXT("A_PSG_UIClick"));
+		return;
+	}
+	State = EPSGState::Result; ResultTime = ResultLen;
 }

@@ -16,4 +16,6 @@ private:
 	float TextW(const FString& S, float Scale);
 	void Ring(float Cx, float Cy, float R, const FLinearColor& C, float Th, int32 Segs = 32);
 	bool ToScreen(const FVector& W, FVector2D& Out) const;
+	void DrawRoundPanels(class APSGGolfer* Golfer, float W, float H, float S, float UiA);
+	bool Btn(const FString& Label, float X, float Y, float Wd, float Ht);
 };

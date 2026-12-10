@@ -255,3 +255,14 @@ clubhouse at dusk. Plan, in order:
   - Quixel's own listing says Megaplants and the PVE are experimental and not recommended for shipping.
 - `Content/Python/fab_foliage.py` replaces our tufts with a 40% subsample of the Megascans grasses (30-80 cm, culled at 90 m). It has not been run yet; first test is on hole 1 via go.py.
 - Unreal sometimes stops accepting injected mouse clicks (keys still work). It came back after the owner touched the PC. If stuck, ask them to click.
+
+### 2026-12-10 16:15 (local): Unreal front end and game modes, written but NOT compiled
+- New Unreal C++ (cloud only so far, not copied to the PC, not built):
+  - PSGSession: courses, round config, scoring, AI field, career, challenges, profile/settings JSON
+  - PSGUI: Fredoka, palette, sounds
+  - PSGMenu: MainMenu game mode, cinematic camera, title/main menu and every sub-screen
+  - Golfer round flow: formats, practice spots, challenges, stats, pause (M)
+  - HUD: mode scorebug, leaderboard, pause menu, scorecard
+- Assets in Import/UI (logo, Fredoka TTFs + OFL) and Import/Audio (synthesized ambience/swing/strike/putt/cup/land/UI).
+- Still to do in Unreal: import those assets and create the MainMenu map (duplicate Hole1, GameMode override PSGMenuGameMode, GameDefaultMap); copy the source to the PC; full rebuild; test.
+- Paused at the owner's request to overhaul the web game (button audit, Playwright suite, PLAYSPINGOLF branding).

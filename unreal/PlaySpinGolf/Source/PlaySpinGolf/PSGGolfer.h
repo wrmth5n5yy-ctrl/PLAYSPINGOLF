@@ -44,6 +44,14 @@ public:
 	TArray<FVector> Trail;           // world positions of the last shot's flight, for the tracer
 	bool bShowHelp = true, bShowMonitor = true;
 	int32 HoleYards = 0;
+	// round flow (PSGSession holds the round): pause menu, per-hole stats, practice spots and challenge attempts
+	bool bPaused = false;
+	int32 Attempt = 0, AttemptStars = 0, PuttsThisHole = 0;
+	bool bFairwayHit = false, bGIR = false;
+	double DriveYd = 0;
+	void PauseAction(int32 Action);   // 0 resume, 1 restart hole, 2 quit to the main menu
+	void GoToMenu();
+	bool RoundOver() const;
 
 	PSG::ESurf LieSurf() const;
 	double DistToPinYd() const;
@@ -84,6 +92,13 @@ private:
 	void PlaceVisuals();
 	void Say(const FString& M) { Message = M; MessageTime = 4; }
 	void AutoClub();
+	FVector2D SpotStart = FVector2D::ZeroVector, TeeXY = FVector2D::ZeroVector; bool bHaveSpot = false, bBackToTee = false;
+	bool FindSpot(int32 Kind, double Want, FVector2D& Out) const;   // Kind: 0 green, 1 fairway, 2 sand, 3 tee
+	void PlaceBallAt(const FVector2D& P);
+	void SetupStart();
+	void AfterResult();
+	void ChallengeShot(bool bHoled, bool bLost);
+	void HoleDone();
 
 	static FVector ToWorld(const FVector& Yd) { return FVector(Yd.X * PSG::YardCm, -Yd.Y * PSG::YardCm, Yd.Z * PSG::YardCm); }
 	static FVector ToYards(const FVector& W) { return FVector(W.X / PSG::YardCm, -W.Y / PSG::YardCm, W.Z / PSG::YardCm); }
