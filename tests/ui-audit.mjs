@@ -14,17 +14,23 @@ const reportPath = process.argv[3] || null;
 const PANELS = ['shop', 'pass', 'prof', 'daily', 'career', 'rtg', 'coop', 'mod', 'dev', 'pause', 'overlay', 'gift', 'giftBox'];
 
 // how to reach each screen from a fresh menu (runs in the page)
+// entries are opened with DOM clicks: the software renderer in CI draws 1-2 frames a second, too slow for pointer clicks
+const dom = (p, sel) => p.evaluate(sel => document.querySelector(sel).click(), sel);
 const CONTEXTS = {
-  menu: async (p) => {},
-  shop: async (p) => p.click('#mShop', { force: true }),
-  pass: async (p) => p.click('#mPass', { force: true }),
-  profile: async (p) => p.click('#mProf', { force: true }),
-  daily: async (p) => p.click('#mDaily', { force: true }),
-  career: async (p) => p.click('#mCareer', { force: true }),
-  roadToGlory: async (p) => p.click('#mRtg', { force: true }),
-  coop: async (p) => p.click('#mCoop', { force: true }),
-  game: async (p) => { await p.click('#startBtn', { force: true }); await p.waitForFunction(() => window.__golf.S.state === 'aim' && !window.__golf.S.menu, null, { timeout: 60000 }); },
-  pause: async (p) => { await CONTEXTS.game(p); await p.click('#btnPause', { force: true }); },
+  hub: async (p) => {},
+  title: async (p) => p.evaluate(() => window.__golf.feShow('title')),
+  settings: async (p) => dom(p, '[data-fe="set"]'),
+  challenges: async (p) => dom(p, '[data-fe="chal"]'),
+  setup: async (p) => dom(p, '[data-fe="play"]'),
+  shop: async (p) => dom(p, '#mShop'),
+  pass: async (p) => dom(p, '#mPass'),
+  profile: async (p) => dom(p, '#mProf'),
+  daily: async (p) => dom(p, '#mDaily'),
+  career: async (p) => dom(p, '#mCareer'),
+  roadToGlory: async (p) => dom(p, '#mRtg'),
+  coop: async (p) => dom(p, '#mCoop'),
+  game: async (p) => { await dom(p, '#startBtn'); await p.waitForFunction(() => window.__golf.S.state === 'aim' && !window.__golf.S.menu, null, { timeout: 90000 }); },
+  pause: async (p) => { await CONTEXTS.game(p); await dom(p, '#btnPause'); },
 };
 
 async function toMenu(p) {
@@ -34,6 +40,7 @@ async function toMenu(p) {
     document.querySelectorAll('.show').forEach(e => { if (e.id !== 'menu' && !e.closest('#menu')) e.classList.remove('show'); });
     // reopening the menu rebuilds the 3D hole (slow); only do it when a round or another screen replaced the menu
     if (!g.S.menu || g.S.state !== 'menu' || !document.getElementById('menu').classList.contains('show')) g.openMenu();
+    g.feShow('hub');
     const m = document.getElementById('menu'); if (m) m.scrollTop = 0;
   }, PANELS);
   await p.waitForTimeout(250);
@@ -68,7 +75,7 @@ const ENUM = () => {
     if (el.closest('canvas, svg text')) continue;
     const pointer = getComputedStyle(el).cursor === 'pointer' && !(el.parentElement && getComputedStyle(el.parentElement).cursor === 'pointer');
     if (!(el.matches(sel) || pointer)) continue;
-    if (el.matches('label') && el.querySelector('input')) continue;
+    if (el.matches('label') && (el.querySelector('input') || !el.htmlFor)) continue;   // plain caption labels are not controls
     if (!vis(el) || !top(el)) continue;
     // a clickable inside another clickable: keep the inner one only if it has its own handler/data
     const p = path(el);
@@ -98,8 +105,10 @@ let browser = null, page = null, errs = [];
 // a fresh browser and page; the software renderer used in CI can crash the whole browser, so this also recovers
 async function fresh() {
   try { if (browser) await browser.close(); } catch (e) { }
-  browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] });
+  browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] });
   page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  // lowest graphics so the software renderer keeps up (the audit is about buttons, not pixels)
+  await page.addInitScript(() => { try { if (!localStorage.getItem('sg2:set')) localStorage.setItem('sg2:set', JSON.stringify({ quality: 2, resMul: .7, grassMul: 0, sound: false })); localStorage.setItem('sg2:fe:seen', '1'); } catch (e) { } });
   page.on('pageerror', e => errs.push(e.message));
   page.on('dialog', d => d.dismiss().catch(() => {}));
   page.on('crash', () => console.log('   (page crashed)'));
@@ -138,7 +147,7 @@ for (const [ctx, enter] of Object.entries(CONTEXTS)) {
         // force: several menu buttons animate continuously (shimmer/pulse), which Playwright would wait on forever;
         // the enumerator already checked that the element is the top-most thing at its centre
         await page.locator(it.sel).first().scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
-        await page.click(it.sel, { timeout: 4000, force: true });
+        await page.$eval(it.sel, el => el.click());
       }
     } catch (e) { note = 'click failed: ' + e.message.split('\n')[0].slice(0, 100); }
     await page.waitForTimeout(700);

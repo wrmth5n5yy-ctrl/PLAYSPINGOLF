@@ -266,3 +266,18 @@ clubhouse at dusk. Plan, in order:
 - Assets in Import/UI (logo, Fredoka TTFs + OFL) and Import/Audio (synthesized ambience/swing/strike/putt/cup/land/UI).
 - Still to do in Unreal: import those assets and create the MainMenu map (duplicate Hole1, GameMode override PSGMenuGameMode, GameDefaultMap); copy the source to the PC; full rebuild; test.
 - Paused at the owner's request to overhaul the web game (button audit, Playwright suite, PLAYSPINGOLF branding).
+
+### 2026-12-10 evening: web opening experience, button audit, branding
+- **New front end** (client/game/15b-frontend.js, client/css/zz-fe.css), built into the game over the live 3D course:
+  - Boot: studio card, then the PLAYSPIN GOLF mark assembles (tile, swirl, ball drop, flag, wordmark). Any key or click skips; returning players get a short version.
+  - Title: letterboxed cinematic camera (fairway tracking shot, green orbit, crane over the trees, tee push-in) that cycles courses, course caption, ambience (wind, birds, water), "Press any key".
+  - Main menu hub: Play, Quick Play, Career, Tournaments, Challenges, Practice, Road to Glory, Multiplayer, plus Profile & stats, Pro shop, Fairway Pass, Settings, Title screen. Live preview card with real data and a course picker; hover/select sounds; arrow keys, Enter, Esc.
+  - Settings and Challenges dialogs. Round setup now has "Main menu" back and keeps to the round itself.
+  - Every entry calls the game's existing functions; no placeholders.
+- **Fixed:** a course-preview rebuild timer could fire just after TEE OFF and pull the started round back into the menu (setMenuHole now does nothing once a round is running).
+- Fairway Pass "Next big reward" and "Go to my level" now highlight the level they jump to (before, at Lv 0 nothing visibly happened).
+- Greens are mown in a 3-yard checkerboard; the collar has its own mown ring.
+- PLAYSPINGOLF metadata: description, Open Graph tags, application name, manifest short name. Live URL stays playspingolf.nrkhkw2y98.workers.dev; no domain bought.
+- **Tests (run in the cloud, software renderer):** tests/frontend.mjs (58 checks, all pass, screenshots at 6 sizes), tests/menu-layout.mjs pass, tests/browser-modes.mjs pass, tests/swing-physics.mjs pass.
+- tests/ui-audit.mjs ran over hub, title, settings, challenges, setup, shop, pass, profile, daily, career, Road to Glory, co-op, in-round and pause. Remaining "DEAD" lines are already-selected options (clicking the current choice), caption labels, or false negatives checked by hand (career/RtG playing-style buttons and co-op Join with no code both work). Disabled "Pass Lv N" shop buttons are status labels.
+- Not deployed; branch `overhaul`.

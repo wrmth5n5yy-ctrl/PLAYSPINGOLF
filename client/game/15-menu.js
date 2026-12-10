@@ -31,6 +31,7 @@ function syncCards() {
 }
 function menuLook() { if (!S.menu) return; const c = COURSES[S.course]; applyLook(c.th, S.wxSel ? WX_IDS[S.wxSel - 1] : 'clear', S.tmSel ? TM_IDS[S.tmSel - 1] : 'day'); }
 function setMenuHole() {
+  if (!S.menu) return; // a delayed preview rebuild must not pull a round that has started back into the menu
   const c = COURSES[S.course], h = makeHole(c, { seed: c.seed, par: 4 }); buildTexture(h); S.menu = true; menuLook(); S.hole = h; S.ball = { x: 0, y: 0 }; S.flying = null; S.particles = []; S.lastTrail = null;
 }
 function openMenu() {

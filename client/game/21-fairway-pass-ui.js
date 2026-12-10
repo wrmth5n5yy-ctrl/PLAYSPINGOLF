@@ -35,7 +35,7 @@ function gainXP(n) {
 }
 function showLvQ() { if (!lvQ.length || S.menu) { if (S.menu) lvQ = lvQ.slice(-3); return; } const m = lvQ.shift(); toast(m, 5000); sfx.perfect(); if (lvQ.length) setTimeout(showLvQ, 5200); }
 function updatePassChip() { const e = $('mPassN'); if (e) e.textContent = SAVE.bp.lv; const f = $('passN'); if (f) f.textContent = SAVE.bp.lv; if ($('pass').classList.contains('show')) renderPass(); }
-let ppPage = -1;
+let ppPage = -1, ppFlash = 0;
 function renderPass() {
   const b = SAVE.bp, need = bpNeed(Math.min(b.lv, BP_MAX - 1)), pct = b.lv >= BP_MAX ? 100 : b.xp / need * 100;
   const desc = (r, plus) => { const o = [`⛁ ${r.tok}`]; for (const id of r.items) o.push('🏌️ ' + ITEMS[id].name); if (r.attr) o.push('📈 +1 ' + ATTRS.find(a => a.id === r.attr).name); if (r.map) o.push('🗺️ ' + COURSES.find(c => c.id === r.map).name); if (r.shot) o.push('🎯 ' + SHOTS.find(x => x.id === r.shot).n + ' shot'); return o; };
@@ -45,8 +45,8 @@ function renderPass() {
   h += `<div class="pnav"><button class="ib" id="ppPrev" ${ppPage ? '' : 'disabled'}>◀</button><b>Levels ${ppPage * per + 1}–${ppPage * per + per}</b><button class="ib" id="ppNext" ${ppPage < pages - 1 ? '' : 'disabled'}>▶</button><button class="ib" id="ppNow">Go to my level</button><button class="ib" id="ppBig">Next big reward</button></div>`;
   h += '<div class="plegend"><span><i class="f"></i>Free track</span><span><i class="p"></i>Plus track</span></div><div class="pgrid">';
   for (let l = ppPage * per + 1; l <= ppPage * per + per; l++) { const r = BP[l], q = BPP[l], st = l <= b.lv ? 'got' : l === b.lv + 1 ? 'next' : '', pst = b.plus && l <= b.lv ? 'got' : '';
-    h += `<div class="pcol"><div class="pcell ${st}${r.items.length || r.map || r.attr ? ' big' : ''}"><em>${l}</em>${desc(r).map(t => `<span>${t}</span>`).join('')}<u>${l <= b.lv ? '✓' : '🔒'}</u></div><div class="pcell plus ${pst}${b.plus ? '' : ' off'}"><em>👑</em>${desc(q).map(t => `<span>${t}</span>`).join('')}<u>${b.plus && l <= b.lv ? '✓' : '🔒'}</u></div></div>`; }
-  $('pBody').innerHTML = h + '</div>'; $('ppPrev').onclick = () => { ppPage--; renderPass(); }; $('ppNext').onclick = () => { ppPage++; renderPass(); }; $('ppNow').onclick = () => { ppPage = -1; renderPass(); }; $('ppBig').onclick = () => { let l = b.lv + 1; while (l < BP_MAX && !(BP[l].items.length || BP[l].map)) l++; ppPage = Math.floor((Math.min(l, BP_MAX) - 1) / per); renderPass(); }; const g = $('pGetPlus'); if (g) g.onclick = () => { $('pass').classList.remove('show'); openShop(); shTab = 'store'; renderShop(); };
+    h += `<div class="pcol"><div class="pcell ${st}${r.items.length || r.map || r.attr ? ' big' : ''}${l === ppFlash ? ' flash' : ''}" data-lv="${l}"><em>${l}</em>${desc(r).map(t => `<span>${t}</span>`).join('')}<u>${l <= b.lv ? '✓' : '🔒'}</u></div><div class="pcell plus ${pst}${b.plus ? '' : ' off'}"><em>👑</em>${desc(q).map(t => `<span>${t}</span>`).join('')}<u>${b.plus && l <= b.lv ? '✓' : '🔒'}</u></div></div>`; }
+  $('pBody').innerHTML = h + '</div>'; $('ppPrev').onclick = () => { ppPage--; renderPass(); }; $('ppNext').onclick = () => { ppPage++; renderPass(); }; $('ppNow').onclick = () => { ppPage = -1; ppFlash = Math.min(b.lv + 1, BP_MAX); renderPass(); ppFlash = 0; }; $('ppBig').onclick = () => { let l = b.lv + 1; while (l < BP_MAX && !(BP[l].items.length || BP[l].map)) l++; l = Math.min(l, BP_MAX); ppPage = Math.floor((l - 1) / per); ppFlash = l; renderPass(); ppFlash = 0; const c = document.querySelector(`#pBody .pcell[data-lv="${l}"]`); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; const g = $('pGetPlus'); if (g) g.onclick = () => { $('pass').classList.remove('show'); openShop(); shTab = 'store'; renderShop(); };
 }
 function openPass() { ppPage = -1; $('pass').classList.add('show'); renderPass(); }
 $('pClose').onclick = () => $('pass').classList.remove('show');

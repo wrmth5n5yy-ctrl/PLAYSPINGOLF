@@ -10,13 +10,18 @@ const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable
 let fail = 0; const check = (ok, msg) => { if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${msg}`); };
 for (const [name, vp] of [['desktop', { width: 1366, height: 768 }], ['phone', { width: 390, height: 844 }]]) {
   const page = await browser.newPage({ viewport: vp }); const errs = [];
+  await page.addInitScript(() => { try { if (!localStorage.getItem("sg2:set")) localStorage.setItem("sg2:set", JSON.stringify({ quality: 2, resMul: .7, grassMul: 0, sound: false })); } catch (e) { } }); // keeps the software renderer responsive
   page.on('pageerror', e => errs.push(e.message));
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__golf && window.__golf.startRound, null, { timeout: 60000 });
+  // the round setup screen is reached from the main menu with PLAY
+  await page.evaluate(() => window.__golf.feShow("setup"));
   await page.waitForTimeout(1500);
   const inView = (sel) => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight + 1; }, sel);
   check(await inView('#startBtn'), `${name}: TEE OFF on screen without scrolling`);
-  for (const id of ['mShop', 'mPass', 'mProf', 'mDaily', 'mCareer', 'mRtg', 'mCoop']) check(await page.isVisible('#' + id), `${name}: #${id} shown`);
+  // the clubhouse and the other ways to play live in the main menu hub now; the setup screen keeps to the round
+  for (const id of ['mShop', 'mPass', 'mProf', 'mDaily', 'mCareer', 'mRtg', 'mCoop']) check(!(await page.isVisible('#' + id)), `${name}: #${id} left to the main menu`);
+  check(await page.isVisible('#mBack'), `${name}: back to main menu shown`);
   await page.click('.mcard[data-id="match"]'); await page.click('.ccard[data-i="1"]');
   const sum = await page.textContent('#mSum'); check(/Match Play/.test(sum) && /Desert Mesa/.test(sum), `${name}: summary follows the picks ("${sum}")`);
   await page.evaluate(() => { document.getElementById('menu').scrollTop = 1e5; });

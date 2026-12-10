@@ -136,3 +136,7 @@ body.fe-hub .fe-item{animation:feItem .42s cubic-bezier(.2,.8,.2,1) calc(.08s + 
 @media (prefers-reduced-motion:reduce){
   #fe *,#fe *::before{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}
 }
+.pcell.flash{animation:ppFlash 1.6s ease-out}@keyframes ppFlash{0%,40%{box-shadow:0 0 0 3px var(--acc),0 0 24px rgba(255,213,74,.6)}100%{box-shadow:0 0 0 0 rgba(255,213,74,0)}}
+
+/* the main menu already has the clubhouse and the other ways to play, so the setup screen keeps to the round itself */
+body.fe-setup #menu .fe-hide{display:none!important}

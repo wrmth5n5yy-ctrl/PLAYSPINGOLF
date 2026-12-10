@@ -264,10 +264,14 @@ function buildTexture(h) {
   { let acc = 0, marks = [[100, '#ff5a5a'], [150, '#ffffff'], [200, '#4a8cff']], mi = 0;
     for (let i = h.path.length - 1; i > 0 && mi < marks.length; i--) { acc += Math.hypot(h.path[i][0] - h.path[i - 1][0], h.path[i][1] - h.path[i - 1][1]); if (acc >= marks[mi][0]) { g.fillStyle = marks[mi][1]; g.beginPath(); g.arc(X(h.path[i][0]), Y(h.path[i][1]), 1.2 * PXY, 0, 7); g.fill(); mi++; } } }
   g.fillStyle = th.collar; g.beginPath(); g.arc(X(h.gx), Y(h.gy), (h.gr + 3.5) * PXY, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 1.2 * PXY; g.beginPath(); g.arc(X(h.gx), Y(h.gy), (h.gr + 1.6) * PXY, 0, 7); g.stroke();
   const gg = g.createRadialGradient(X(h.gx - 4), Y(h.gy + 4), 2, X(h.gx), Y(h.gy), h.gr * PXY); gg.addColorStop(0, th.gcol[0]); gg.addColorStop(1, th.gcol[1]);
   g.fillStyle = gg; g.beginPath(); g.arc(X(h.gx), Y(h.gy), h.gr * PXY, 0, 7); g.fill();
   g.save(); g.beginPath(); g.arc(X(h.gx), Y(h.gy), h.gr * PXY, 0, 7); g.clip();
-  g.fillStyle = 'rgba(255,255,255,.06)'; for (let k = -12; k < 12; k += 2) { g.save(); g.translate(X(h.gx), Y(h.gy)); g.rotate(.5); g.fillRect(-h.gr * PXY, k * 3 * PXY * .5, h.gr * 2 * PXY, 3 * PXY * .5); g.restore(); }
+  { // checkerboard mowing like a tour green: two passes of 3-yard stripes at right angles, light where the mower went away
+    const cs = 3, n = Math.ceil(h.gr / cs) + 1; g.save(); g.translate(X(h.gx), Y(h.gy)); g.rotate(.5); g.scale(PXY, PXY);
+    for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) { const a = (i + j) & 1; g.fillStyle = a ? 'rgba(255,255,255,.055)' : 'rgba(0,40,10,.05)'; g.fillRect(i * cs, j * cs, cs, cs); }
+    g.restore(); }
   for (let gx = -h.gr; gx < h.gr; gx += 1.6) for (let gy = -h.gr; gy < h.gr; gy += 1.6) { const s = slopeAt(h, h.gx + gx, h.gy + gy); const sh = clamp(s.x * 0.9 + s.y * 0.4, -.5, .5); g.fillStyle = sh > 0 ? `rgba(255,255,255,${sh * .25})` : `rgba(0,40,0,${-sh * .3})`; g.fillRect(X(h.gx + gx), Y(h.gy + gy + 1.6), 1.7 * PXY, 1.7 * PXY); }
   g.restore();
   g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 2; g.beginPath(); g.arc(X(h.gx), Y(h.gy), h.gr * PXY, 0, 7); g.stroke();

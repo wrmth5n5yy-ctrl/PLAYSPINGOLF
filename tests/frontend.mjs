@@ -123,7 +123,8 @@ await page.keyboard.press('Enter'); await waitScreen('hub', 5000);
 
 // a round, then quit back: the hub comes back
 await click('[data-fe="quick"]');
-await page.waitForFunction(() => !window.__golf.S.menu, null, { timeout: 60000 }).catch(() => {});
+await page.waitForFunction(() => !window.__golf.S.menu, null, { timeout: 120000 }).catch(() => {});
+await page.waitForFunction(() => !document.body.classList.contains('fe-on'), null, { timeout: 5000 }).catch(() => {});
 ok(await screen() === 'off', 'front end hides during play');
 await page.evaluate(() => window.__golf.openMenu());
 ok(await waitScreen('hub', 10000), 'quitting a round returns to the main menu');

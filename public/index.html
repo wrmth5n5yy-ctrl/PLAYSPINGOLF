@@ -6,9 +6,16 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="PlaySpinGolf">
+<meta name="apple-mobile-web-app-title" content="PLAYSPINGOLF">
+<meta name="application-name" content="PLAYSPINGOLF">
+<meta name="description" content="PLAYSPINGOLF: 3D golf in your browser. Real swing physics, tour venues, career, Road to Glory, daily challenges and live games with friends.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PLAYSPINGOLF">
+<meta property="og:title" content="PLAYSPINGOLF">
+<meta property="og:description" content="3D golf in your browser with real swing physics, tour venues, career and live games with friends.">
+<meta property="og:image" content="/icon-512.png">
+<meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#0b3d24">
-<meta name="mobile-web-app-capable" content="yes">
 <title>PLAYSPINGOLF</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -660,6 +667,10 @@ body.fe-hub .fe-item{animation:feItem .42s cubic-bezier(.2,.8,.2,1) calc(.08s + 
 @media (prefers-reduced-motion:reduce){
   #fe *,#fe *::before{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}
 }
+.pcell.flash{animation:ppFlash 1.6s ease-out}@keyframes ppFlash{0%,40%{box-shadow:0 0 0 3px var(--acc),0 0 24px rgba(255,213,74,.6)}100%{box-shadow:0 0 0 0 rgba(255,213,74,0)}}
+
+/* the main menu already has the clubhouse and the other ways to play, so the setup screen keeps to the round itself */
+body.fe-setup #menu .fe-hide{display:none!important}
 
 /* Main menu layout (Dec 2026): account chips top right, the four ways to play as tiles, a quick round (mode, course,
    holes), then folded Conditions / Difficulty / Settings, and a TEE OFF bar that stays on screen while scrolling. */
@@ -842,13 +853,13 @@ body.fe-hub .fe-item{animation:feItem .42s cubic-bezier(.2,.8,.2,1) calc(.08s + 
 <div id="menu"><div class="mwrap">
 
   <button id="mBack" class="fe-back">&#8249; Main menu</button>
-  <header class="mhead"><div class="mtitle"><h1><img class="mlogo" src="/favicon.svg" alt="">PLAYSPIN<span>GOLF</span></h1><div class="tag">Pick a mode and a course, then tee it up.</div></div>
-  <div class="macct"><button id="mShop" class="shopbtn">⛁ <b id="mTok">0</b> tokens · Pro Shop</button>
+  <header class="mhead"><div class="mtitle"><h1><img class="mlogo" src="/favicon.svg" alt="">PLAYSPIN<span>GOLF</span></h1><div class="tag">Round setup: pick a format and a course, then tee it up.</div></div>
+  <div class="macct fe-hide"><button id="mShop" class="shopbtn">⛁ <b id="mTok">0</b> tokens · Pro Shop</button>
   <button id="mPass" class="shopbtn">🎖 Fairway Pass · Lv <b id="mPassN">0</b></button>
   <button id="mProf" class="shopbtn profbtn">📊 Profile &amp; stats</button></div></header>
-  <button id="mGift" class="shopbtn giftbtn" style="display:none">🎁 Open today's present</button>
-  <h3>Play</h3>
-  <div class="mfeat">
+  <button id="mGift" class="shopbtn giftbtn fe-hide" style="display:none">🎁 Open today's present</button>
+  <h3 class="fe-hide">Play</h3>
+  <div class="mfeat fe-hide">
   <button id="mDaily" class="shopbtn dailybtn ftile"><span id="mDailyT">📅 Daily Challenge</span><small>New every day · live leaderboard</small></button>
   <button id="mCareer" class="shopbtn ftile"><span id="mCareerT">🏆 Career mode</span><small>Climb the tours, season by season</small></button>
   <button id="mRtg" class="shopbtn ftile"><span id="mRtgT">🏈 Road to Glory</span><small>High school to the NCAA title</small></button>
@@ -1485,10 +1496,14 @@ function buildTexture(h) {
   { let acc = 0, marks = [[100, '#ff5a5a'], [150, '#ffffff'], [200, '#4a8cff']], mi = 0;
     for (let i = h.path.length - 1; i > 0 && mi < marks.length; i--) { acc += Math.hypot(h.path[i][0] - h.path[i - 1][0], h.path[i][1] - h.path[i - 1][1]); if (acc >= marks[mi][0]) { g.fillStyle = marks[mi][1]; g.beginPath(); g.arc(X(h.path[i][0]), Y(h.path[i][1]), 1.2 * PXY, 0, 7); g.fill(); mi++; } } }
   g.fillStyle = th.collar; g.beginPath(); g.arc(X(h.gx), Y(h.gy), (h.gr + 3.5) * PXY, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 1.2 * PXY; g.beginPath(); g.arc(X(h.gx), Y(h.gy), (h.gr + 1.6) * PXY, 0, 7); g.stroke();
   const gg = g.createRadialGradient(X(h.gx - 4), Y(h.gy + 4), 2, X(h.gx), Y(h.gy), h.gr * PXY); gg.addColorStop(0, th.gcol[0]); gg.addColorStop(1, th.gcol[1]);
   g.fillStyle = gg; g.beginPath(); g.arc(X(h.gx), Y(h.gy), h.gr * PXY, 0, 7); g.fill();
   g.save(); g.beginPath(); g.arc(X(h.gx), Y(h.gy), h.gr * PXY, 0, 7); g.clip();
-  g.fillStyle = 'rgba(255,255,255,.06)'; for (let k = -12; k < 12; k += 2) { g.save(); g.translate(X(h.gx), Y(h.gy)); g.rotate(.5); g.fillRect(-h.gr * PXY, k * 3 * PXY * .5, h.gr * 2 * PXY, 3 * PXY * .5); g.restore(); }
+  { // checkerboard mowing like a tour green: two passes of 3-yard stripes at right angles, light where the mower went away
+    const cs = 3, n = Math.ceil(h.gr / cs) + 1; g.save(); g.translate(X(h.gx), Y(h.gy)); g.rotate(.5); g.scale(PXY, PXY);
+    for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) { const a = (i + j) & 1; g.fillStyle = a ? 'rgba(255,255,255,.055)' : 'rgba(0,40,10,.05)'; g.fillRect(i * cs, j * cs, cs, cs); }
+    g.restore(); }
   for (let gx = -h.gr; gx < h.gr; gx += 1.6) for (let gy = -h.gr; gy < h.gr; gy += 1.6) { const s = slopeAt(h, h.gx + gx, h.gy + gy); const sh = clamp(s.x * 0.9 + s.y * 0.4, -.5, .5); g.fillStyle = sh > 0 ? `rgba(255,255,255,${sh * .25})` : `rgba(0,40,0,${-sh * .3})`; g.fillRect(X(h.gx + gx), Y(h.gy + gy + 1.6), 1.7 * PXY, 1.7 * PXY); }
   g.restore();
   g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 2; g.beginPath(); g.arc(X(h.gx), Y(h.gy), h.gr * PXY, 0, 7); g.stroke();
@@ -3170,6 +3185,7 @@ function syncCards() {
 }
 function menuLook() { if (!S.menu) return; const c = COURSES[S.course]; applyLook(c.th, S.wxSel ? WX_IDS[S.wxSel - 1] : 'clear', S.tmSel ? TM_IDS[S.tmSel - 1] : 'day'); }
 function setMenuHole() {
+  if (!S.menu) return; // a delayed preview rebuild must not pull a round that has started back into the menu
   const c = COURSES[S.course], h = makeHole(c, { seed: c.seed, par: 4 }); buildTexture(h); S.menu = true; menuLook(); S.hole = h; S.ball = { x: 0, y: 0 }; S.flying = null; S.particles = []; S.lastTrail = null;
 }
 function openMenu() {
@@ -3998,7 +4014,7 @@ function gainXP(n) {
 }
 function showLvQ() { if (!lvQ.length || S.menu) { if (S.menu) lvQ = lvQ.slice(-3); return; } const m = lvQ.shift(); toast(m, 5000); sfx.perfect(); if (lvQ.length) setTimeout(showLvQ, 5200); }
 function updatePassChip() { const e = $('mPassN'); if (e) e.textContent = SAVE.bp.lv; const f = $('passN'); if (f) f.textContent = SAVE.bp.lv; if ($('pass').classList.contains('show')) renderPass(); }
-let ppPage = -1;
+let ppPage = -1, ppFlash = 0;
 function renderPass() {
   const b = SAVE.bp, need = bpNeed(Math.min(b.lv, BP_MAX - 1)), pct = b.lv >= BP_MAX ? 100 : b.xp / need * 100;
   const desc = (r, plus) => { const o = [`⛁ ${r.tok}`]; for (const id of r.items) o.push('🏌️ ' + ITEMS[id].name); if (r.attr) o.push('📈 +1 ' + ATTRS.find(a => a.id === r.attr).name); if (r.map) o.push('🗺️ ' + COURSES.find(c => c.id === r.map).name); if (r.shot) o.push('🎯 ' + SHOTS.find(x => x.id === r.shot).n + ' shot'); return o; };
@@ -4008,8 +4024,8 @@ function renderPass() {
   h += `<div class="pnav"><button class="ib" id="ppPrev" ${ppPage ? '' : 'disabled'}>◀</button><b>Levels ${ppPage * per + 1}–${ppPage * per + per}</b><button class="ib" id="ppNext" ${ppPage < pages - 1 ? '' : 'disabled'}>▶</button><button class="ib" id="ppNow">Go to my level</button><button class="ib" id="ppBig">Next big reward</button></div>`;
   h += '<div class="plegend"><span><i class="f"></i>Free track</span><span><i class="p"></i>Plus track</span></div><div class="pgrid">';
   for (let l = ppPage * per + 1; l <= ppPage * per + per; l++) { const r = BP[l], q = BPP[l], st = l <= b.lv ? 'got' : l === b.lv + 1 ? 'next' : '', pst = b.plus && l <= b.lv ? 'got' : '';
-    h += `<div class="pcol"><div class="pcell ${st}${r.items.length || r.map || r.attr ? ' big' : ''}"><em>${l}</em>${desc(r).map(t => `<span>${t}</span>`).join('')}<u>${l <= b.lv ? '✓' : '🔒'}</u></div><div class="pcell plus ${pst}${b.plus ? '' : ' off'}"><em>👑</em>${desc(q).map(t => `<span>${t}</span>`).join('')}<u>${b.plus && l <= b.lv ? '✓' : '🔒'}</u></div></div>`; }
-  $('pBody').innerHTML = h + '</div>'; $('ppPrev').onclick = () => { ppPage--; renderPass(); }; $('ppNext').onclick = () => { ppPage++; renderPass(); }; $('ppNow').onclick = () => { ppPage = -1; renderPass(); }; $('ppBig').onclick = () => { let l = b.lv + 1; while (l < BP_MAX && !(BP[l].items.length || BP[l].map)) l++; ppPage = Math.floor((Math.min(l, BP_MAX) - 1) / per); renderPass(); }; const g = $('pGetPlus'); if (g) g.onclick = () => { $('pass').classList.remove('show'); openShop(); shTab = 'store'; renderShop(); };
+    h += `<div class="pcol"><div class="pcell ${st}${r.items.length || r.map || r.attr ? ' big' : ''}${l === ppFlash ? ' flash' : ''}" data-lv="${l}"><em>${l}</em>${desc(r).map(t => `<span>${t}</span>`).join('')}<u>${l <= b.lv ? '✓' : '🔒'}</u></div><div class="pcell plus ${pst}${b.plus ? '' : ' off'}"><em>👑</em>${desc(q).map(t => `<span>${t}</span>`).join('')}<u>${b.plus && l <= b.lv ? '✓' : '🔒'}</u></div></div>`; }
+  $('pBody').innerHTML = h + '</div>'; $('ppPrev').onclick = () => { ppPage--; renderPass(); }; $('ppNext').onclick = () => { ppPage++; renderPass(); }; $('ppNow').onclick = () => { ppPage = -1; ppFlash = Math.min(b.lv + 1, BP_MAX); renderPass(); ppFlash = 0; }; $('ppBig').onclick = () => { let l = b.lv + 1; while (l < BP_MAX && !(BP[l].items.length || BP[l].map)) l++; l = Math.min(l, BP_MAX); ppPage = Math.floor((l - 1) / per); ppFlash = l; renderPass(); ppFlash = 0; const c = document.querySelector(`#pBody .pcell[data-lv="${l}"]`); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; const g = $('pGetPlus'); if (g) g.onclick = () => { $('pass').classList.remove('show'); openShop(); shTab = 'store'; renderShop(); };
 }
 function openPass() { ppPage = -1; $('pass').classList.add('show'); renderPass(); }
 $('pClose').onclick = () => $('pass').classList.remove('show');
@@ -5376,7 +5392,7 @@ if (HOLIDAY) {
   giftSync();
 }
 
-window.__golf = { CAM, terrainFor, buildTexture, courseHoles, lieSlope, camGreenToggle, camFreeToggle, camOrbitCup, terrain, newShot, stepBall, hfAt, hfGrad, buildTerrain, rollSlope, makeHole: (typeof makeHole !== 'undefined' ? makeHole : null), dailyStart, dailyOpen, DCUR, UN, unSave, dailyScore, S, applyLook, WX, TIMES, LIVE, liveLoad, COURSES, HK, ITEMS, APPAREL, APPAREL_BY, apparelAttr, SAVE, MOD, SHOTS, renderShots, applyShot, PH, finalCard, rtgNew, rtgSim, rtgFinish, rtgOpen, rtgRating, rtgOffers, rtgEndYear, rtgPro, rtgPlay, RTG_HS, RTG_COLLEGES, rtgRoster, rtgSeason, BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, profOpen, pfRender, get STATS() { return STATS; }, get LK() { return LK; } };
+window.__golf = { CAM, FE, feShow, terrainFor, buildTexture, courseHoles, lieSlope, camGreenToggle, camFreeToggle, camOrbitCup, terrain, newShot, stepBall, hfAt, hfGrad, buildTerrain, rollSlope, makeHole: (typeof makeHole !== 'undefined' ? makeHole : null), dailyStart, dailyOpen, DCUR, UN, unSave, dailyScore, S, applyLook, WX, TIMES, LIVE, liveLoad, COURSES, HK, ITEMS, APPAREL, APPAREL_BY, apparelAttr, SAVE, MOD, SHOTS, renderShots, applyShot, PH, finalCard, rtgNew, rtgSim, rtgFinish, rtgOpen, rtgRating, rtgOffers, rtgEndYear, rtgPro, rtgPlay, RTG_HS, RTG_COLLEGES, rtgRoster, rtgSeason, BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, profOpen, pfRender, get STATS() { return STATS; }, get LK() { return LK; } };
 })();
 
 
