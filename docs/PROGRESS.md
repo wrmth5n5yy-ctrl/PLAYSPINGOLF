@@ -156,7 +156,9 @@ clubhouse at dusk. Plan, in order:
    quality), reflective rippled water material `M_PSG_Water` using `Import/Textures/T_PSG_WaterRipples_N.png`.
    Also `build_course.fix_materials()` marks course materials for Nanite (SM6 is on; without the flag the default
    material shows in game). Run: `py import importlib, build_course, look_dev; build_course.fix_materials(); look_dev.apply_all()`
-2. Pines: Blender loblolly-pine set (tall bare trunks, high crowns, 3 LODs) replacing the round broadleaf crowns.
+2. Pines: DONE in Blender (`unreal/blender/pines.py`, 3 variants ~4.6k tris, wired into `build_holes.py`: 70% pine /
+   30% broadleaf). 18 holes rebuilt in the cloud (dump step 2) but NOT yet copied into `unreal/PlaySpinGolf/Import` or
+   re-imported in Unreal (rebuild: dump_course.mjs ... 18 2, then build_holes.py, copy GLBs, run build_course.build_all()).
 3. Grass: Nanite/instanced blade clumps per surface (fairway short + stripes, rough long, green very short), wind sway.
 4. Bunkers: rake-pattern height + normal textures, lips; sand material with sparkle/roughness variation.
 5. Terrain material: per-surface PBR (fairway/rough/fringe/green) instead of the painted ground texture; mowing stripes.
@@ -183,6 +185,8 @@ clubhouse at dusk. Plan, in order:
   timing-based) and passed on rerun. If it fails again, rerun before treating it as a bug.
 
 ## Log
+- Dec 10 2026 10:41: paused by the owner. Pending on the PC: confirm the C++ rebuild, run fix_materials + look_dev.apply_all,
+  test wind/clubs in play, re-import holes with pines.
 - Dec 10 2026: Unreal C++ gameplay written (Source/PlaySpinGolf); VS 2026 C++ workloads installed on the owner's PC;
   first compile failed on C4459 (locals G/K shadowing PSG constants in PSGHUD.cpp), fixed. Compiles and plays in UE 5.8:
   full driver = 156 mph ball / 104 mph club / 1.49 smash / 11 deg / 2,583 rpm (matches the web game); trees knock the ball

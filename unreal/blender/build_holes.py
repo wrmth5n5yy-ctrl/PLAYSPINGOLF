@@ -4,9 +4,12 @@
 # Terrain: one mesh textured with the game's own painted ground (mown stripes, fairway/green edges, bunkers, tees), so
 # edges are as crisp as on the website at any mesh density; the mesh is decimated where the ground is flat.
 # Without a texture in the dump it falls back to one material per surface type.
-# Trees: broadleaf (trunk + three-blob crown) or conifer (trunk + stacked cones), shared meshes, per-tree size and turn.
+# Trees: mostly tall pines (pines.py: bare trunk, high clumpy crown, 3 variants) mixed with broadleaf trees, as on the
+# owner's reference board; shared meshes, per-tree size and turn.
 # Also: water sheets, flag and cup, tee markers, and TeeMarker / PinMarker empties for the Unreal level script.
 import bpy, bmesh, json, sys, math, random, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pines import make_pine
 from mathutils import Vector
 YD = 0.9144
 src, outdir = sys.argv[-2], sys.argv[-1]
@@ -97,8 +100,15 @@ for h in holes:
     if not conifer: bpy.ops.object.shade_smooth()
     proto_t, proto_c = trunk.data, crown.data; bpy.data.objects.remove(trunk); bpy.data.objects.remove(crown)
     trees = bpy.data.collections.new('Trees'); bpy.context.scene.collection.children.link(trees)
+    pine_bark = mat('M_PineBark', hexcol('#3b2d22'), .95); pine_needles = mat('M_PineNeedles', hexcol('#2c4a24'), .82)
+    pines = [make_pine(h['n'] * 31 + v * 7, pine_bark, pine_needles, 'Pine%d' % v) for v in range(3)]
     for k, (tx, ty, r, ht) in enumerate(h['trees']):
         z = hat(tx, ty) * YD - .1; hm = ht * YD; rot = rnd.random() * 6.28
+        if rnd.random() < 0.7:
+            # pine: 25-45% taller than the broadleaf it replaces, crown about as wide as the game's tree radius
+            p = bpy.data.objects.new(f'Pine_{k}', pines[k % 3]); p.location = (tx * YD, ty * YD, z)
+            hp = hm * (1.25 + rnd.random() * .2); wp = r * YD * 5.2
+            p.scale = (wp, wp, hp); p.rotation_euler[2] = rot; link(p, trees); continue
         t = bpy.data.objects.new(f'Trunk_{k}', proto_t); t.location = (tx * YD, ty * YD, z); t.scale = (1 + r * .12, 1 + r * .12, hm * (.3 if conifer else .5)); link(t, trees)
         c = bpy.data.objects.new(f'Crown_{k}', proto_c); c.location = (tx * YD, ty * YD, z)
         c.scale = ((r * YD * 1.9,) * 2 + (hm,)) if conifer else (r * YD * 3.2, r * YD * 3.2, hm)
