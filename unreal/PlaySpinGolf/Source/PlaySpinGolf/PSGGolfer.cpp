@@ -24,6 +24,8 @@ namespace
 	const double FullCarry[] = { 250, 225, 190, 160, 132, 110, 85 };
 	constexpr double PullFull = 320.0;   // mouse counts for a full backswing
 	constexpr double FaceScale = 140.0;  // mouse counts sideways at impact for a fully open/closed face
+	// objects the ball has already hit this shot (it falls through them afterwards)
+	TArray<TWeakObjectPtr<UPrimitiveComponent>> HitThisShot;
 
 	bool IsTerrain(const UPrimitiveComponent* C)
 	{
@@ -85,6 +87,8 @@ void APSGGolfer::BeginPlay()
 	AimDeg = FMath::RadiansToDegrees(FMath::Atan2(Pin.X - Ball.P.X, Pin.Y - Ball.P.Y));
 	CamYaw = AimDeg;
 	ClubIdx = 0; AutoClub();
+	Arm->bDoCollisionTest = true;   // keep the camera out of trees
+	Arm->ProbeSize = 15.f;
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
 		PC->SetInputMode(FInputModeGameOnly());
@@ -231,7 +235,8 @@ void APSGGolfer::TickSwing(float Dt)
 	float Mx = 0, My = 0; PC->GetInputMouseDelta(Mx, My);
 	if (!PC->IsInputKeyDown(EKeys::LeftMouseButton)) { State = EPSGState::Aim; SwingPower = 0; Say(TEXT("Swing cancelled")); return; }
 	const double T = GetWorld()->GetTimeSeconds();
-	SwingY += -My; SwingX += Mx;                  // mouse down = backswing (positive SwingY)
+	// Unreal scales raw mouse movement by about 0.07; convert back to screen pixels so the swing distances below are pixels
+	SwingY += -My * 14.0; SwingX += Mx * 14.0;    // mouse down = backswing (positive SwingY)
 	if (SwingY > SwingPeak) { SwingPeak = SwingY; TopT = T; TopX = SwingX; DownPts.Reset(); }
 	else DownPts.Add(FVector2D(SwingX, SwingY));
 	SwingPower = FMath::Clamp(SwingPeak / PullFull, 0.0, 1.0);
@@ -275,7 +280,7 @@ void APSGGolfer::HitShot(double Power, double FaceErr, double Tempo, double Path
 	ShotStart = Ball.P;
 	Ball = Launch(Club, Lie == ESurf::Out ? ESurf::Rough : Lie, Sw, AimDeg, Ball.P, LastImpact);
 	bHaveShot = true; bCarryDone = Club.bPutter; LastCarry = 0; LastTotal = 0;
-	Strokes++; FlightTime = 0; Accum = 0;
+	Strokes++; FlightTime = 0; Accum = 0; HitThisShot.Reset();
 	State = EPSGState::Flight;
 }
 
@@ -293,11 +298,16 @@ void APSGGolfer::TickFlight(float Dt)
 			AirStep(Ball, Step, FVector2D::ZeroVector);
 			// trees and other objects in the way: knock the ball down
 			FHitResult H; FCollisionQueryParams Q(SCENE_QUERY_STAT(PSGFlight), true, this);
-			if (GetWorld()->LineTraceSingleByChannel(H, ToWorld(Prev), ToWorld(Ball.P), ECC_Visibility, Q) && !IsTerrain(H.GetComponent()) && !IsWater(H.GetComponent()))
+			for (const TWeakObjectPtr<UPrimitiveComponent>& C : TerrainComps) if (C.IsValid()) Q.AddIgnoredComponent(C.Get());
+			for (const TWeakObjectPtr<UPrimitiveComponent>& C : HitThisShot) if (C.IsValid()) Q.AddIgnoredComponent(C.Get());
+			if (GetWorld()->LineTraceSingleByChannel(H, ToWorld(Prev), ToWorld(Ball.P), ECC_Visibility, Q) && !IsWater(H.GetComponent()))
 			{
+				// a tree (or the flag) knocks the ball down; it then falls through that object instead of hitting it again
 				const FVector N(H.ImpactNormal.X, -H.ImpactNormal.Y, H.ImpactNormal.Z);
 				Ball.V = (Ball.V - 2 * FVector::DotProduct(Ball.V, N) * N) * 0.25;
 				Ball.W *= 0.3; Ball.P = Prev;
+				HitThisShot.Add(H.GetComponent());
+				if (HitThisShot.Num() == 1) Say(TEXT("Into the trees!"));
 			}
 			double Gz; FVector N;
 			const ESurf S = SurfAt(Ball.P.X, Ball.P.Y);

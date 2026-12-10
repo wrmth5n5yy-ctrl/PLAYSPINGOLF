@@ -154,7 +154,11 @@ The swing is turned into an impact, and the launch comes from the impact:
 
 ## Log
 - Dec 10 2026: Unreal C++ gameplay written (Source/PlaySpinGolf); VS 2026 C++ workloads installed on the owner's PC;
-  first compile failed on C4459 (locals G/K shadowing PSG constants in PSGHUD.cpp), fixed; recompile not yet confirmed.
+  first compile failed on C4459 (locals G/K shadowing PSG constants in PSGHUD.cpp), fixed. Compiles and plays in UE 5.8:
+  full driver = 156 mph ball / 104 mph club / 1.49 smash / 11 deg / 2,583 rpm (matches the web game); trees knock the ball
+  down and it falls through; camera collision on; mouse deltas scaled x14 to pixels. Lumen needs mesh distance fields
+  (set in DefaultEngine.ini, applies after an editor restart). Next: putting test, holing out + Enter to the next hole,
+  aim/club UI polish, golfer character, sounds.
 - Dec 10 2026: Unreal project opened and verified on the owner's PC; rotation and lighting fixes.
 - Dec 10 2026 (late night): main menu restructure; forward tees + fairway start; spruce/fir + species in the
   background forest; golfer glances at the target at address; Unreal: dump tool, textured holes, all 18 Meadow holes.
