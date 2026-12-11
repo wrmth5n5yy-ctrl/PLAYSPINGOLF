@@ -910,7 +910,7 @@ body.fe-setup #menu .fe-hide{display:none!important}
   <div id="rtgBody"></div></div></div>
 <div id="dev"><div class="lcard"><button id="devClose" class="x">✕</button><h2>🛠 Owner tools</h2><div id="devBody"></div><div id="devMsg" class="sm"></div></div></div>
 <div id="overlay"><div id="ocard"></div></div>
-<script src="/engine.js?v=441376a2dc"></script>
+<script src="/engine.js?v=dc27f38b5a"></script>
 <script>
 // ---------- Physics (units: yards, seconds) ----------
 const PH = { G: 10.72, KD: 0.00437, CD: 0.25, CLK: 1.6, CLMAX: 0.27, RB: 0.0233, K: 0.10472 };
@@ -1326,9 +1326,15 @@ function lakeBlob(h, w, R, n, away) {
     h.water.push(c);
   }
 }
+// Downhill pull on a putt (yd/s^2). It comes straight from the green's surface in the height map (built from the same
+// designed tilt), so the break a player reads from the 3D green, the green grid and the caddie is the break the ball takes.
 function slopeAt(h, x, y) {
+  const f = h.path ? buildTerrain(h) : null; // cached; rebuilt only if the green speed setting changed
+  if (f && !f.flat) { const g = hfGrad(h, x, y); return { x: -PH.G * g.x, y: -PH.G * g.y }; }
   const k = DIFF.green; return { x: k * (h.slx + 0.17 * Math.sin((y - h.gy) * 0.23 + h.ph1)), y: k * (h.sly + 0.17 * Math.sin((x - h.gx) * 0.23 + h.ph2)) };
 }
+// trunk radius at the ground in yards, matching the 3D trees (engine core.js il(): trunk radius x canopy scale r*tw)
+function trunkR(h, t) { const tr = h.th.tree, k = tr.kind; return k === 'bush' ? 0 : t.r * (tr.tw || 2.7) * (k === 'pine' ? .045 : k === 'cactus' ? .088 : .06); }
 // o: { seed, par, len?, fw?, dog?, noHaz?, noTrees?, range? }
 function makeHole(course, o) {
   const g = course.gen, th = course.th, R = rng(o.seed), par = o.par;
@@ -1350,7 +1356,7 @@ function makeHole(course, o) {
   let minX = 1e9, maxX = -1e9; for (const p of path) { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); }
   if (g.sea && !o.noHaz) { const s = R() < .5 ? -1 : 1; h.sea = { side: s, x: s > 0 ? maxX + h.fw / 2 + 20 + R() * 26 : minX - h.fw / 2 - 20 - R() * 26 }; }
   if (!o.noHaz) {
-    if (par === 3) { if (R() < g.pond3) { const r = 11 + R() * 4, s = R() < .5 ? -1 : 1, d = h.gr + r + 2.5; const w = { x: h.gx + s * (h.gr * .55), y: h.gy - d + 1, r }; lakeBlob(h, w, R, 2, Math.atan2(w.y - h.gy, w.x - h.gx)); } }
+    if (par === 3) { if (R() < g.pond3) { const r = 11 + R() * 4, s = R() < .5 ? -1 : 1, d = h.gr + r + 5; const w = { x: h.gx + s * (h.gr * .55), y: h.gy - d + 1, r }; lakeBlob(h, w, R, 2, Math.atan2(w.y - h.gy, w.x - h.gx)); } }
     else if (R() < g.water) {
       const t = 0.55 + R() * 0.2, p = at(t), s = R() < .5 ? -1 : 1, r = 9 + R() * 6, off = h.fw / 2 + r * .55;
       const w = { x: p.x + p.nx * off * s, y: p.y + p.ny * off * s, r };
@@ -1371,6 +1377,8 @@ function makeHole(course, o) {
     }
   }
   if (o.feat && !o.noHaz) applyFeat(h, o.feat, R, at, minX, maxX);
+  // a bunker that ended up mostly under water or on the green is not a bunker any more: remove it
+  h.bunkers = h.bunkers.filter(b => { let n = 0; for (let k = 0; k < 24; k++) { const a = k * 2.39996, d = b.r * .9 * Math.sqrt((k + .5) / 24); if (terrainFor(h, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d) === 'sand') n++; } return n >= 12; });
   h.nm = o.nm || '';
   const tt = th.tree;
   if (!o.noTrees) for (let n = 0; n < 700 && h.trees.length < g.trees; n++) {
@@ -1380,6 +1388,8 @@ function makeHole(course, o) {
     if (Math.hypot(x - h.gx, y - h.gy) < h.gr + 10 || Math.hypot(x, y) < 32 || y < -10 || y > len + 40) continue;
     if (h.trees.some(q => Math.hypot(q.x - x, q.y - y) < (q.r + r) * .9)) continue;
     if (h.water.some(w => Math.hypot(w.x - x, w.y - y) < w.r + r)) continue;
+    const tr = trunkR(h, { r }); // keep trunks and their roots out of bunkers and bunker lips
+    if (h.bunkers.some(b => Math.hypot(b.x - x, b.y - y) < b.r + tr + 2.2)) continue;
     h.trees.push({ x, y, r, h: tt.h[0] + R() * (tt.h[1] - tt.h[0]), v: Math.floor(R() * 3) });
   }
   if (th.decor && !o.noTrees && !o.range) placeDecor(h, th, R, o);
@@ -1396,19 +1406,61 @@ function applyFeat(h, f, R, at, minX, maxX) {
   if (f.island) { const m = 16; for (let k = 0; k < m; k++) { const ang = k / m * Math.PI * 2, rr = h.gr + 7.5; h.water.push({ x: G.x + Math.cos(ang) * rr, y: G.y + Math.sin(ang) * rr, r: 6.5 }); } }
   if (f.lake) { const t = f.lake.t, k = Math.round(t * (n - 1)), q = p[k], q0 = p[Math.max(0, k - 1)], q1 = p[Math.min(n - 1, k + 1)]; let ex = q1[0] - q0[0], ey = q1[1] - q0[1]; const el = Math.hypot(ex, ey) || 1; ex /= el; ey /= el; const s = f.lake.s || 1, r = f.lake.r || 16, off = h.fw / 2 + r * .55 + (f.lake.d || 8); lakeBlob(h, { x: q[0] + ey * s * off, y: q[1] - ex * s * off, r }, R, 3); }
   if (f.sea) { const s = f.sea.s; h.sea = { side: s, x: s > 0 ? maxX + h.fw / 2 + (f.sea.d || 18) : minX - h.fw / 2 - (f.sea.d || 18) }; }
-  h.water = h.water.filter(w => Math.hypot(w.x - G.x, w.y - G.y) > h.gr + w.r * .35 + 1.5 || f.island === true && Math.hypot(w.x - G.x, w.y - G.y) > h.gr + 1);
+  // water hugs the green but never covers the putting surface or its fringe: circles that would are pushed out
+  for (const w of h.water) { const dx = w.x - G.x, dy = w.y - G.y, d = Math.hypot(dx, dy) || 1, need = h.gr + w.r + (f.island ? 1 : 4); if (d < need) { w.x = G.x + dx / d * need; w.y = G.y + dy / d * need; } }
 }
 // spectators, grandstands, azaleas...
+// Each structure faces the nearest point of the hole's centre line (the 3D engine turns it the same way) and has a
+// rectangular footprint: half width w2 across, z0..z1 along the facing direction, height hh. Footprints must sit on
+// clear rough (no fairway, green, sand, water, trees) and become solid obstacles for the ball (see obstHit).
+const DECOR_BOX = { stand: d => [-5.7, .9, 5.2], crowd: d => [-1.3, .5, 2.1], tent: d => [-.36 * d.w, .36 * d.w, d.h], club: d => [-.25 * d.w - .2, .25 * d.w + .2, d.h] };
+function decorFace(h, d) { let r = 1e9, ox = 0, oy = 0; for (const p of h.path) { const c = (p[0] - d.x) ** 2 + (p[1] - d.y) ** 2; if (c < r) { r = c; ox = p[0]; oy = p[1]; } } const a = Math.atan2(ox - d.x, oy - d.y); d.fx = Math.sin(a); d.fy = Math.cos(a); return d; }
+function decorBox(d) { const f = DECOR_BOX[d.k]; if (!f) return null; const [z0, z1, hh] = f(d); return { x: d.x, y: d.y, fx: d.fx, fy: d.fy, w2: d.w / 2 + .3, z0, z1, h: hh, k: d.k }; }
+// point inside a box footprint -> push-out vector, else null
+function boxPush(o, x, y, pad) {
+  const dx = x - o.x, dy = y - o.y, along = dx * o.fx + dy * o.fy, lat = dx * o.fy - dy * o.fx;
+  const p = pad || 0, gx = o.w2 + p - Math.abs(lat), gz0 = along - (o.z0 - p), gz1 = (o.z1 + p) - along;
+  if (gx <= 0 || gz0 <= 0 || gz1 <= 0) return null;
+  const m = Math.min(gx, gz0, gz1);
+  if (m === gx) { const s = lat >= 0 ? 1 : -1; return { nx: o.fy * s, ny: -o.fx * s, d: gx }; }
+  if (m === gz0) return { nx: -o.fx, ny: -o.fy, d: gz0 };
+  return { nx: o.fx, ny: o.fy, d: gz1 };
+}
 function placeDecor(h, th, R, o) {
   const dc = th.decor, path = h.path, n = path.length, out = h.decor = [];
   const a = path[n - 2], b = path[n - 1]; let dx = b[0] - a[0], dy = b[1] - a[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; const px = dy, py = -dx;
-  const free = (x, y, r) => terrainFor(h, x, y) !== 'water' && !h.water.some(w => Math.hypot(w.x - x, w.y - y) < w.r + r) && Math.hypot(x - h.gx, y - h.gy) > h.gr + 2;
-  if (dc.crowd) for (let k = 0; k < 4; k++) { const s = k % 2 ? 1 : -1, d = h.gr + 9 + R() * 10, along = 4 + R() * 12 + (k > 1 ? 20 : 0), x = h.gx + px * s * d + dx * along, y = h.gy + py * s * d + dy * along; if (free(x, y, 4) && terrainFor(h, x, y) !== 'sand') out.push({ k: 'crowd', x, y, w: 11 + R() * 5, h: 2.6, v: k & 1 }); }
-  if (dc.crowd) for (let k = 0; k < 2; k++) { const s = k ? 1 : -1, x = px * s * (h.fw / 2 + 9 + R() * 4) + R() * 4, y = 8 + R() * 14; if (terrainFor(h, x, y) !== 'water') out.push({ k: 'crowd', x, y, w: 9 + R() * 4, h: 2.6, v: k }); }
-  if (dc.stand && (o.finale || R() < .22)) { const s = R() < .5 ? 1 : -1, d = h.gr + 17, x = h.gx + px * s * d + dx * 6, y = h.gy + py * s * d + dy * 6; if (free(x, y, 9)) out.push({ k: 'stand', x, y, w: 24, h: 8, v: 0 }); }
-  if (dc.tent && R() < .35) { const x = h.gx + dx * (h.gr + 22) + px * (R() - .5) * 14, y = h.gy + dy * (h.gr + 22) + py * (R() - .5) * 14; if (free(x, y, 7)) out.push({ k: 'tent', x, y, w: 14, h: 6, v: 0 }); }
-  if (dc.club && (o.finale || o.first)) { const x = h.gx + dx * (h.gr + 38) + px * 10, y = h.gy + dy * (h.gr + 38) + py * 10; out.push({ k: 'club', x, y, w: 46, h: 16, v: 0 }); }
-  if (dc.flowers) for (let k = 0; k < 26; k++) { const t = k < 12 ? .82 + R() * .18 : R(), kk = Math.round(t * (n - 1)), q = path[kk], s = R() < .5 ? 1 : -1, off = h.fw / 2 + 2.5 + R() * 9, x = q[0] + py * -s * off * -1 * 0 + (path[Math.min(n - 1, kk + 1)][1] - path[Math.max(0, kk - 1)][1]) / Math.max(1, Math.hypot(path[Math.min(n - 1, kk + 1)][0] - path[Math.max(0, kk - 1)][0], path[Math.min(n - 1, kk + 1)][1] - path[Math.max(0, kk - 1)][1])) * s * off, y = q[1] - (path[Math.min(n - 1, kk + 1)][0] - path[Math.max(0, kk - 1)][0]) / Math.max(1, Math.hypot(path[Math.min(n - 1, kk + 1)][0] - path[Math.max(0, kk - 1)][0], path[Math.min(n - 1, kk + 1)][1] - path[Math.max(0, kk - 1)][1])) * s * off; if (free(x, y, 3) && terrainFor(h, x, y) === 'rough') out.push({ k: 'azalea', x, y, w: 5 + R() * 4, h: 3.2 + R() * 2, v: Math.floor(R() * 3) }); }
+  const FP = fwPath(h);
+  // a structure fits where every point of its footprint (sampled every ~1.5 yd) is clear rough away from trees and play
+  const fits = d => {
+    const box = decorBox(decorFace(h, d)); if (!box) return true;
+    const rx = box.fy, ry = -box.fx;
+    for (let u = -box.w2; u <= box.w2 + .01; u += Math.max(1, box.w2 / 6)) for (let v = box.z0; v <= box.z1 + .01; v += Math.max(1, (box.z1 - box.z0) / 3)) {
+      const x = d.x + rx * u + box.fx * v, y = d.y + ry * u + box.fy * v;
+      if (terrainFor(h, x, y) !== 'rough') return false;
+      if (Math.hypot(x - h.gx, y - h.gy) < h.gr + 5 || x * x + y * y < 15 * 15) return false;
+      if (distPath(FP, x, y) < h.fw / 2 + 2) return false;
+      if (h.water.some(w => Math.hypot(w.x - x, w.y - y) < w.r + 2)) return false;
+      if (h.bunkers.some(q => Math.hypot(q.x - x, q.y - y) < q.r + 1.5)) return false;
+      if (h.trees.some(t => Math.hypot(t.x - x, t.y - y) < Math.max(trunkR(h, t) + 1, t.r * .55))) return false;
+      if (h.decor.some(e => e !== d && decorBox(e) && boxPush(decorBox(e), x, y, 1))) return false;
+    }
+    return true;
+  };
+  // try the spot, then a few spots further from the hole (structures back away from play rather than vanish)
+  const tryAdd = (d, ox, oy) => { for (let k = 0; k < 7; k++) { const c = { ...d, x: d.x + ox * k * 3, y: d.y + oy * k * 3 }; if (fits(c)) { out.push(c); return true; } } return false; };
+  const softFree = (x, y, r) => terrainFor(h, x, y) === 'rough' && !h.water.some(w => Math.hypot(w.x - x, w.y - y) < w.r + r) && Math.hypot(x - h.gx, y - h.gy) > h.gr + 4 + r && !h.bunkers.some(q => Math.hypot(q.x - x, q.y - y) < q.r + r) && !h.trees.some(t => Math.hypot(t.x - x, t.y - y) < trunkR(h, t) + r);
+  if (dc.crowd) for (let k = 0; k < 4; k++) { const s = k % 2 ? 1 : -1, d = h.gr + 9 + R() * 10, along = 4 + R() * 12 + (k > 1 ? 20 : 0), x = h.gx + px * s * d + dx * along, y = h.gy + py * s * d + dy * along; tryAdd({ k: 'crowd', x, y, w: 11 + R() * 5, h: 2.6, v: k & 1 }, px * s, py * s); }
+  if (dc.crowd) for (let k = 0; k < 2; k++) { const s = k ? 1 : -1, x = px * s * (h.fw / 2 + 9 + R() * 4) + R() * 4, y = 8 + R() * 14; const f = teeFrame(h); tryAdd({ k: 'crowd', x, y, w: 9 + R() * 4, h: 2.6, v: k }, f.rx * s, f.ry * s); }
+  if (dc.stand && (o.finale || R() < .22)) { const s = R() < .5 ? 1 : -1, d = h.gr + 17, x = h.gx + px * s * d + dx * 6, y = h.gy + py * s * d + dy * 6; tryAdd({ k: 'stand', x, y, w: 24, h: 8, v: 0 }, px * s, py * s); }
+  if (dc.tent && R() < .35) { const x = h.gx + dx * (h.gr + 22) + px * (R() - .5) * 14, y = h.gy + dy * (h.gr + 22) + py * (R() - .5) * 14; tryAdd({ k: 'tent', x, y, w: 14, h: 6, v: 0 }, dx, dy); }
+  if (dc.club && (o.finale || o.first)) { const x = h.gx + dx * (h.gr + 38) + px * 10, y = h.gy + dy * (h.gr + 38) + py * 10; tryAdd({ k: 'club', x, y, w: 46, h: 16, v: 0 }, dx, dy); }
+  if (dc.flowers) for (let k = 0; k < 26; k++) {
+    const t = k < 12 ? .82 + R() * .18 : R(), kk = Math.round(t * (n - 1)), q = path[kk], s = R() < .5 ? 1 : -1, off = h.fw / 2 + 2.5 + R() * 9;
+    const q0 = path[Math.max(0, kk - 1)], q1 = path[Math.min(n - 1, kk + 1)], ql = Math.max(1, Math.hypot(q1[0] - q0[0], q1[1] - q0[1])), x = q[0] + (q1[1] - q0[1]) / ql * s * off, y = q[1] - (q1[0] - q0[0]) / ql * s * off;
+    const w = 5 + R() * 4, hh = 3.2 + R() * 2, v = Math.floor(R() * 3);
+    if (softFree(x, y, w / 2) && !out.some(e => decorBox(e) && boxPush(decorBox(e), x, y, w / 2))) out.push({ k: 'azalea', x, y, w, h: hh, v });
+  }
+  h.obst = out.map(decorBox).filter(Boolean);
 }
 function courseHoles(course, n) {
   if (course.defs) return course.defs.slice(0, n).map((d, i) => makeHole(course, { seed: course.seed + i * 131, par: d.par, len: d.len, feat: d.feat, nm: d.nm, finale: i === course.defs.length - 1, first: i === 0 }));
@@ -1604,7 +1656,11 @@ function buildTerrain(h) {
     return n1(x / 150, y / 150) * 2.4 * H + n2(x / 55, y / 55) * .75 * H * B + trend * t;
   };
   const fwBlend = (x, y) => { const d = distPath(fwPath(h), x, y) - h.fw / 2; return { d, w: 1 - sstep(-2, 10, d) }; }; // 1 inside fairway
-  const natural = (x, y) => {
+  // by the sea the land never dips below the beach: inland ground is kept smoothly above sea level (otherwise a downhill
+  // hole would end in a pit below the beach, walled off from it)
+  const smax = (a, b) => (a + b + Math.sqrt((a - b) * (a - b) + .8)) / 2;
+  const natural = (x, y) => h.sea ? smax(natural0(x, y), .9) : natural0(x, y);
+  const natural0 = (x, y) => {
     const f = fwBlend(x, y), b0 = base(x, y);
     // fairways keep the long rolls but lose some of the medium humps (except on links), the rough gets mounds
     const hump = n2(x / 55, y / 55) * .75 * H * B;
@@ -1613,27 +1669,30 @@ function buildTerrain(h) {
   };
   // water: overlapping circles form lakes; each lake gets one level from its lowest centre
   const W = h.water.map(w => ({ ...w, lv: natural(w.x, w.y) }));
-  for (let pass = 0; pass < 3; pass++) for (const a of W) for (const b of W) if (a !== b && Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + 2) { const m = Math.min(a.lv, b.lv); a.lv = b.lv = m; }
+  // circles that overlap, or lakes so close that their banks would meet, share one level (no cliff between two ponds)
+  for (let pass = 0; pass < 4; pass++) for (const a of W) for (const b of W) if (a !== b && Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + 14) { const m = Math.min(a.lv, b.lv); a.lv = b.lv = m; }
   W.forEach((w, i) => { h.water[i].z = w.lv - .32; });                                   // water surface height for the renderer
-  const teeH = natural(0, 0) + teeLift, gH = natural(h.gx, h.gy) + gElev;
+  const teeH = natural(0, 0) + teeLift;
+  // raised greens (see the plateau below); on very short holes the green sits near the tee's level so the two platforms
+  // never meet in a cliff
+  let gH = natural(h.gx, h.gy) + gElev; { const dTee = Math.hypot(h.gx, h.gy) - h.gr; if (dTee < 120) gH = teeH + (gH - teeH) * sstep(25, 120, dTee); }
   h.teeZ = teeH; h.greenZ = gH;
   const tf = teeFrame(h), tee2H = natural(tf.fx * TEE2.at, tf.fy * TEE2.at) + teeLift * .7; // forward tee: its own level
+  const greenSurf = (x, y) => gH - k * (h.slx * (x - h.gx) + h.sly * (y - h.gy)) / PH.G + .06 * Math.sin((x - h.gx) * .21 + h.ph1) * Math.cos((y - h.gy) * .19 + h.ph2);
+  const GB0 = h.gr + 4.5, GB1 = h.gr + 10, GBR = h.gr + 22; // the plateau holds the green and its fringe; the bank runs out further on the approach
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const x = x0 + i * HF_STEP, y = y0 + j * HF_STEP;
     let z = natural(x, y);
-    // tee box: a flat, level platform the shape of the tee, with a short bank down to the surroundings
-    if (x * x + y * y < 900) {
-      const sd = teeBoxSD(h, x, y, false), s2 = teeBoxSD(h, x, y, true);
-      if (sd < 4.5) z += (teeH - z) * (1 - sstep(.2, 4.2, sd));
-      else if (s2 < 3.5) z += (tee2H - z) * (1 - sstep(.2, 3.2, s2));
-    }
-    // green: raised plateau tilted along the putting slope, with banks down to the surroundings
+    // green: raised plateau tilted along the putting slope (green + fringe sit on it), banks down to the surroundings.
+    // Where the fairway runs up to the green the bank is long and gentle so approaches can be run on.
     const dg = Math.hypot(x - h.gx, y - h.gy);
-    if (dg < h.gr + 9) {
-      const surf = gH - k * (h.slx * (x - h.gx) + h.sly * (y - h.gy)) / PH.G + .06 * Math.sin((x - h.gx) * .21 + h.ph1) * Math.cos((y - h.gy) * .19 + h.ph2);
-      z += (surf - z) * (1 - sstep(h.gr + .5, h.gr + 8, dg));
+    if (dg < GBR + 14) {
+      // the bank is at least wide enough to stay walkable (about 1 in 3) whatever height it has to make up
+      const gs = greenSurf(x, y), fw = dg < GB1 + 13 ? fwBlend(x, y).w : 0, room = Math.max(GB0 + 3, Math.hypot(h.gx, h.gy) - 9);
+      const out = Math.min(Math.max(GB1 + 13 * fw, GB0 + Math.min(18, Math.abs(gs - z) / .33)), Math.max(room, GB0 + 5.5));
+      if (dg < out) z += (gs - z) * (1 - sstep(GB0, out, dg));
     }
-    // bunkers: bowls with a raised lip
+    // bunkers: bowls with a raised lip (never on the putting surface itself)
     for (const b of h.bunkers) {
       const d = Math.hypot(x - b.x, y - b.y); if (d > b.r + 3) continue;
       z += -.55 * (1 - sstep(b.r * .25, b.r, d)) + .2 * Math.exp(-(((d - b.r - .4) / .9) ** 2));
@@ -1643,17 +1702,75 @@ function buildTerrain(h) {
     if (W.length) {
       let sd = 1e9, lw = null;
       for (const w of W) { const d = Math.hypot(x - w.x, y - w.y) - w.r; if (d < sd) { sd = d; lw = w; } }
-      if (sd < 10) {
+      if (sd < 24) {
         const lv = lw.lv;
         if (sd < 0) z = Math.min(z, lv - .36 - .8 * sstep(0, Math.min(8, lw.r * .6), -sd));
-        else { const bank = lv - .36 + .48 * sstep(0, 1.5, sd); z = bank + (z - bank) * sstep(1.5, 10, sd); }
+        else { const bank = lv - .36 + .48 * sstep(0, 1.5, sd), bw = Math.min(24, Math.max(10, 1.5 + Math.abs(z - bank) / .34)); z = bank + (z - bank) * sstep(1.5, bw, sd); }
       }
     }
     // sea: beach down to sea level
     if (h.sea) { const d = (x - h.sea.x) * h.sea.side; if (d > -45) z = z + (.35 - z) * sstep(-45, -8, d) - 1.6 * sstep(-2, 6, d); }
-    // fade to 0 at the edges so the course meets the surrounding scenery
-    const e = Math.min(i, j, nx - 1 - i, ny - 1 - j) * HF_STEP;
+    // the putting surface is protected from bunker lips and banks: what the player sees is exactly how putts break
+    // (the fringe too, except where a bunker cuts into it, so a ball on the collar never sits on a bank)
+    // past the collar the ground eases back to its own level over a bank wide enough for the height it makes up
+    if (dg < h.gr + 14) {
+      const gs = greenSurf(x, y), wb = Math.min(10, Math.max(1.3, Math.abs(gs - z) / .33));
+      let nb = 0; for (const b of h.bunkers) nb = Math.max(nb, 1 - sstep(b.r + .5, b.r + 3.5, Math.hypot(x - b.x, y - b.y))); // bunker faces keep their shape
+      const wide = 1 - sstep(h.gr + 3.7, h.gr + 3.7 + wb, dg), narrow = 1 - sstep(h.gr + .6, h.gr + 2, dg);
+      z += (gs - z) * (wide * (1 - nb) + narrow * nb);
+    }
+    // tee boxes last: flat, level platforms the shape of the tee, with a short bank down to the surroundings
+    if (x * x + y * y < 1600) {
+      const sd = teeBoxSD(h, x, y, false), s2 = teeBoxSD(h, x, y, true);
+      const w1 = Math.min(10, Math.max(4, Math.abs(teeH - z) / .33)), w2 = Math.min(8, Math.max(3, Math.abs(tee2H - z) / .33));
+      if (sd < w1 + .3) z += (teeH - z) * (1 - sstep(.2, w1 + .2, sd));
+      else if (s2 < w2 + .3) z += (tee2H - z) * (1 - sstep(.2, w2 + .2, s2));
+    }
+    // fade to 0 towards the edge of the course ground (the textured rectangle, path +-110 yd, the same one buildTexture
+    // uses), so the hole meets the surrounding scenery, which sits at 0 there, without a step or a gap
+    const e = Math.min(x - (minX - 110), (maxX + 110) - x, y - (-70), (h.len + 100) - y);
     data[j * nx + i] = z * sstep(0, HF_FADE, e);
+  }
+  // Fairways stay playable: where a fairway is steeper than a ball can stop on (outside hazard banks and green
+  // surrounds), the ground there is relaxed towards its neighbours a few times. Long rolls keep their shape.
+  for (let pass = 0; pass < 10; pass++) {
+    let changed = 0;
+    for (let j = 2; j < ny - 2; j++) for (let i = 2; i < nx - 2; i++) {
+      const c = j * nx + i, gx = (data[c + 1] - data[c - 1]) / 2, gy = (data[c + nx] - data[c - nx]) / 2; if (gx * gx + gy * gy < .1089) continue;
+      const x = x0 + i * HF_STEP, y = y0 + j * HF_STEP; if (terrainFor(h, x, y) !== 'fairway') continue;
+      if (Math.hypot(x - h.gx, y - h.gy) < h.gr + 5 || h.water.some(w => Math.hypot(x - w.x, y - w.y) < w.r + 3) || h.bunkers.some(b => Math.hypot(x - b.x, y - b.y) < b.r + 3)) continue;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const k = c + dj * nx + di; data[k] = data[k] * .5 + (data[k - 1] + data[k + 1] + data[k - nx] + data[k + nx]) * .125; }
+      changed++;
+    }
+    if (!changed) break;
+  }
+  // Water never stands above its own shore. After every feature has shaped the ground (a green or tee built next to a
+  // lake can sit lower than the lake's natural level), each lake's surface is lowered below the lowest point of the ground
+  // just past its edge, and its bed is re-carved under the new surface.
+  if (W.length) {
+    const cell = (x, y) => { const i = Math.round((x - x0) / HF_STEP), j = Math.round((y - y0) / HF_STEP); return i < 0 || j < 0 || i >= nx || j >= ny ? null : j * nx + i; };
+    const sdAt = (x, y) => { let sd = 1e9; for (const w of W) sd = Math.min(sd, Math.hypot(x - w.x, y - w.y) - w.r); return sd; };
+    const groups = []; const seen = new Set();
+    for (const w of W) { if (seen.has(w)) continue; const g = W.filter(q => q.lv === w.lv); g.forEach(q => seen.add(q)); groups.push(g); }
+    for (const g of groups) {
+      let zmin = 1e9;
+      for (const w of g) for (let a = 0; a < 6.283; a += .15) for (const dd of [1.3, 1.8, 2.4]) {
+        const x = w.x + Math.cos(a) * (w.r + dd), y = w.y + Math.sin(a) * (w.r + dd); if (sdAt(x, y) < 1.2) continue;
+        const c = cell(x, y); if (c !== null) zmin = Math.min(zmin, data[c]);
+      }
+      const z0 = g[0].lv - .32; if (zmin === 1e9 || zmin - .12 >= z0) continue;
+      const nz = zmin - .12, drop = z0 - nz, bw = Math.min(12, Math.max(4, 1.5 + (drop + .6) / .3));
+      for (const w of g) {
+        const ri = Math.ceil(w.r + bw + .5);
+        for (let y = Math.floor(w.y - ri); y <= w.y + ri; y++) for (let x = Math.floor(w.x - ri); x <= w.x + ri; x++) {
+          const c = cell(x, y); if (c === null) continue; const sd = sdAt(x, y), xx = x0 + Math.round((x - x0) / HF_STEP) * HF_STEP;
+          if (sd < 0) data[c] = Math.min(data[c], nz - .04 - .8 * sstep(0, Math.min(8, w.r * .6), -sd));
+          else if (sd < bw) data[c] = Math.min(data[c], nz - .04 + .5 * sstep(0, 1.5, sd) + (drop + .6) * sstep(1.5, bw, sd)); // a smooth bank down to the new waterline
+        }
+      }
+      g.forEach(q => { q.lv = nz + .32; });
+    }
+    W.forEach((w, i) => { h.water[i].z = w.lv - .32; });
   }
   return hf;
 }
@@ -1661,8 +1778,10 @@ function hfAt(h, x, y) {
   const f = h.hf || buildTerrain(h); if (f.flat) return 0;
   const gx = (x - f.x0) / HF_STEP, gy = (y - f.y0) / HF_STEP;
   if (gx < 0 || gy < 0 || gx >= f.nx - 1 || gy >= f.ny - 1) return 0;
-  const i = gx | 0, j = gy | 0, u = gx - i, v = gy - j, d = f.data, n = f.nx, o = j * n + i;
-  return d[o] * (1 - u) * (1 - v) + d[o + 1] * u * (1 - v) + d[o + n] * (1 - u) * v + d[o + n + 1] * u * v;
+  // two triangles per 1-yard cell, split along the (0,0)-(1,1) diagonal: exactly how the 3D ground mesh is built from the
+  // same nodes (engine core.js), so the ball always sits on the ground that is drawn
+  const i = gx | 0, j = gy | 0, u = gx - i, v = gy - j, d = f.data, n = f.nx, o = j * n + i, d00 = d[o], d11 = d[o + n + 1];
+  return v >= u ? d00 + (d11 - d[o + n]) * u + (d[o + n] - d00) * v : d00 + (d[o + 1] - d00) * u + (d11 - d[o + 1]) * v;
 }
 function hfGrad(h, x, y) { const e = .6; return { x: (hfAt(h, x + e, y) - hfAt(h, x - e, y)) / (2 * e), y: (hfAt(h, x, y + e) - hfAt(h, x, y - e)) / (2 * e) }; }
 // ground height for the current hole (used by drawing code)
@@ -1981,8 +2100,27 @@ const ambSnd = {
 // ---------------- sims (caddie / preview) ----------------
 function treeHit(b, h) {
   if (b.z > 20) return null;
-  for (const t of h.trees) { const d2 = (b.x - t.x) ** 2 + (b.y - t.y) ** 2; if (d2 < (t.r * .78) ** 2 && b.z < t.h && (b.z > t.h * h.th.tree.lo || d2 < .6)) return t; }
+  for (const t of h.trees) { const d2 = (b.x - t.x) ** 2 + (b.y - t.y) ** 2; if (d2 < (t.r * .78) ** 2 && b.z < t.h && b.z > t.h * h.th.tree.lo) return t; }
   return null;
+}
+// Solid things the ball can run into below head height: tree trunks, grandstands, crowds, tents and the clubhouse
+// (h.obst, from placeDecor) and the 3D course furniture (h.props: carts, benches, ball washers, signs, rocks; filled in by
+// the engine when it places them). A ball that touches one is pushed back out and bounces off it, so it can never fly,
+// roll or come to rest inside anything. Returns the obstacle hit (with the speed into it) or null.
+function obstHit(h, b) {
+  let hit = null; const bz = Math.max(0, b.z || 0);
+  for (const t of h.trees) {
+    const dx = b.x - t.x, dy = b.y - t.y; if (dx > 3 || dx < -3 || dy > 3 || dy < -3) continue;
+    const r = trunkR(h, t); if (!r) continue; const R = r + .05, d = Math.hypot(dx, dy);
+    if (d < R && bz < Math.max(1.5, t.h * h.th.tree.lo)) { hit = { nx: d ? dx / d : 1, ny: d ? dy / d : 0, d: R - d, k: 'tree' }; break; }
+  }
+  if (!hit && h.obst) for (const o of h.obst) { if (bz > o.h || Math.abs(b.x - o.x) > 30 || Math.abs(b.y - o.y) > 30) continue; const p = boxPush(o, b.x, b.y, .05); if (p) { hit = { nx: p.nx, ny: p.ny, d: p.d, k: o.k }; break; } }
+  if (!hit && h.props) for (const o of h.props) { const dx = b.x - o.x, dy = b.y - o.y; if (dx > 3 || dx < -3 || dy > 3 || dy < -3 || bz > o.h) continue; const d = Math.hypot(dx, dy); if (d < o.r + .05) { hit = { nx: d ? dx / d : 1, ny: d ? dy / d : 0, d: o.r + .05 - d, k: o.k }; break; } }
+  if (!hit) return null;
+  b.x += hit.nx * (hit.d + .02); b.y += hit.ny * (hit.d + .02);
+  const vn = (b.vx || 0) * hit.nx + (b.vy || 0) * hit.ny; hit.vn = -vn;
+  if (vn < 0) { const e = hit.k === 'crowd' ? .15 : .35; b.vx -= (1 + e) * vn * hit.nx; b.vy -= (1 + e) * vn * hit.ny; b.vx *= .8; b.vy *= .8; if (b.wx !== undefined) { b.wx *= .3; b.wy *= .3; b.wz *= .3; } }
+  return hit;
 }
 // Slope of the lie at pos for a shot aimed at aimDeg (degrees): along > 0 = uphill toward the target,
 // tilt > 0 = ball above a right-hander's feet (ground rising on the far side of the ball). null on flat ground or the tee.
@@ -2150,6 +2288,20 @@ function ring3(x, y, r, color, width, fill) {
 }
 // terrain height for camera placement (only the 3D engine draws terrain; the classic renderer stays flat)
 const camGZ = (x, y) => (window.__g3on ? groundZ(x, y) : 0);
+// Keep the ball in view. Trees between the camera and the ball dissolve in the 3D engine (a see-through tube along the
+// line of sight), so here only the ground matters: if a rise sits between the camera and what it looks at, the camera
+// lifts until it sees over it. c = {x, y, z} camera (absolute height), L = {x, y, z} look point.
+function camClear(c, L) {
+  const h = S.hole; if (!h || !window.__g3on) return c;
+  for (let it = 0; it < 4; it++) {
+    const vx = L.x - c.x, vy = L.y - c.y, vz = L.z - c.z, len = Math.hypot(vx, vy) || 1;
+    let rise = null;
+    for (let k = 1; k < 24; k++) { const f = k / 24; if (len * (1 - f) < 1.5) break; const x = c.x + vx * f, y = c.y + vy * f, g = groundZ(x, y) + .25; if (g > c.z + vz * f) { rise = { f, g }; break; } }
+    if (!rise) return c;
+    c = { ...c, z: Math.max(c.z + .3, (rise.g + .2 - L.z * rise.f) / (1 - rise.f)) };
+  }
+  return c;
+}
 function camTarget() {
   const b = S.flying, c = curClub(), h = S.hole;
   if (S.state === 'flight' && b) {
@@ -2169,6 +2321,7 @@ function camTarget() {
     if (!c.putter) for (const tr of h.trees) { if (Math.abs(tr.x - tx) > tr.r + 4 || Math.abs(tr.y - ty) > tr.r + 4) continue; if (Math.hypot(tr.x - tx, tr.y - ty) < tr.r + 3.5) tz = Math.max(tz, tr.h + 2.5); } // lift the camera over any tree it would fly through
     tz += Math.max(camGZ(tx, ty), camGZ(bp.x, bp.y) * .6 + camGZ(tx, ty) * .4);
     const lx = bp.x, ly = bp.y, lz = Math.max(.3, bp.z) + camGZ(bp.x, bp.y);
+    ({ x: tx, y: ty, z: tz } = camClear({ x: tx, y: ty, z: tz }, { x: lx, y: ly, z: lz }));
     const hd = Math.hypot(lx - tx, ly - ty) + .01;
     return { x: tx, y: ty, z: tz, yaw: Math.atan2(lx - tx, ly - ty), pitch: clamp(-Math.atan2(lz - tz, hd), -.75, .45), k: kk };
   }
@@ -2178,18 +2331,34 @@ function camTarget() {
   // stand at the ball's level (never inside a rise behind it) and tilt with the ground towards the target
   const gb = camGZ(S.ball.x, S.ball.y), look = putt ? Math.min(d, 12) : Math.min(d, 90), ga = camGZ(S.ball.x + Math.sin(yaw) * look, S.ball.y + Math.cos(yaw) * look);
   const tilt = look > 1 ? Math.atan2(ga - gb, look) * (putt ? .8 : .55) : 0;
-  return { x: cx, y: cy, z: Math.max(gb + hgt, camGZ(cx, cy) + .9), yaw, pitch: pitch - tilt, k: S.state === 'aim' ? 2.6 : 5 };
+  const c0 = { x: cx, y: cy, z: Math.max(gb + hgt, camGZ(cx, cy) + .9) }, cc = camClear(c0, { x: S.ball.x, y: S.ball.y, z: gb + .1 });
+  // when the camera had to move in or up to see the ball, aim it down at the ball rather than at the horizon
+  const extra = cc === c0 ? 0 : Math.atan2(cc.z - gb - .1, Math.hypot(S.ball.x - cc.x, S.ball.y - cc.y) + .01) - Math.atan2(c0.z - gb - .1, back);
+  return { x: cc.x, y: cc.y, z: cc.z, yaw, pitch: pitch - tilt + Math.max(0, extra), k: S.state === 'aim' ? 2.6 : 5 };
 }
 function updateCam3(dt) {
   const t = camModeTarget() || camTarget(), k = snapV ? 1 : 1 - Math.exp(-t.k * dt);
-  if (CAM.mode !== 'free' && S.hole) { // rise over any tree the camera would sit inside, and tilt down to keep the same target in view
-    let lift = 0; const gz = camGZ(t.x, t.y);
-    for (const tr of S.hole.trees) { if (Math.abs(tr.x - t.x) > tr.r + 3 || Math.abs(tr.y - t.y) > tr.r + 3) continue; if (Math.hypot(tr.x - t.x, tr.y - t.y) < tr.r + 2.2) lift = Math.max(lift, gz + tr.h + 2 - t.z); }
+  if (CAM.mode !== 'free' && S.hole) { // rise over any tree the camera would sit in or pass through on its way to the target, and tilt down to keep the same target in view
+    let lift = 0; const tk = S.hole.th.tree.lo;
+    for (let q = 0; q <= 4; q++) { // the target and points on the way there from where the camera is now
+      const f = q / 4, px = V.x + (t.x - V.x) * f, py = V.y + (t.y - V.y) * f, pz = V.z + (t.z - V.z) * f;
+      for (const tr of S.hole.trees) {
+        if (Math.abs(tr.x - px) > tr.r + 4 || Math.abs(tr.y - py) > tr.r + 4) continue;
+        const base = camGZ(tr.x, tr.y); if (Math.hypot(tr.x - px, tr.y - py) < tr.r + 3 && pz > base + tr.h * tk - 1) lift = Math.max(lift, base + tr.h + 2.2 - t.z);
+      }
+    }
     if (lift > 0) { t.z += lift; t.pitch = clamp(t.pitch + Math.atan2(lift, 9), -.75, 1.2); }
   }
   V.x = lerp(V.x, t.x, k); V.y = lerp(V.y, t.y, k); V.z = lerp(V.z, t.z, k);
   V.yaw += angWrap(t.yaw - V.yaw) * k; V.pitch = lerp(V.pitch, t.pitch, k); snapV = false;
   V.z = Math.max(V.z, camGZ(V.x, V.y) + .6); // never below the ground
+  // still inside a canopy (the target moved faster than the camera could rise): climb out quickly but smoothly.
+  // Foliage right at the lens also dissolves in the engine, so a camera brushing a canopy never shows a wall of leaves.
+  if (S.hole && window.__g3on && CAM.mode !== 'free') for (const tr of S.hole.trees) {
+    if (Math.abs(tr.x - V.x) > tr.r + 1 || Math.abs(tr.y - V.y) > tr.r + 1) continue;
+    const base = camGZ(tr.x, tr.y), top = base + tr.h + .6;
+    if (Math.hypot(tr.x - V.x, tr.y - V.y) < tr.r * .95 && V.z < top && V.z > base + tr.h * S.hole.th.tree.lo - .5) V.z = Math.min(top, V.z + Math.max(.2, (top - V.z) * Math.min(1, 9 * dt)));
+  }
 }
 
 // ---------------- camera modes ----------------
@@ -2588,7 +2757,7 @@ function glgTexture(T) {
   T.gl = tx; return tx;
 }
 function glgRender() {
-  if (GLG.ok === null) glgInit(); if (!GLG.ok) return false;
+  if (GLG.ok === null) glgInit(); if (!GLG.ok || !S.hole || !S.hole.tex) return false;
   const gl = GLG.gl, u = GLG.u, h = S.hole, T = h.tex, sc = S.quality === 2 ? .6 : 1, gw = Math.max(2, Math.round(W * sc)), gh = Math.max(2, Math.round(H * sc));
   if (GLG.cv.width !== gw || GLG.cv.height !== gh) { GLG.cv.width = gw; GLG.cv.height = gh; }
   gl.viewport(0, 0, gw, gh); gl.useProgram(GLG.prog); gl.bindVertexArray(GLG.vao);
@@ -2860,11 +3029,12 @@ function render3dG() {
   const st = S.state, b = S.flying, c = curClub(), bp = ballPos(), R = S.react && S.react.hole === S.hi ? S.react : null;
   G3D.frame({ W, H, DPR, F: Fx(), cy: CYv(), V, time: S.time, dt: Math.min(.05, S.dt3 || .016), wind: S.wind, ball: bp, focus: st === 'flight' ? bp : S.ball,
     pin: h.targets ? null : { x: h.px, y: h.py }, state: st, putter: !!c.putter, club: c.id, back: S.meter ? (st === 'acc' ? S.meter.pw : S.meter.v) : 0,
-    golfer: golfer3(st, c) });
+    golfer: golfer3(st, c), occ: !S.menu && CAM.mode !== 'fly' && CAM.mode !== 'free' });
   if (R && st === 'power') S.react = null;
 }
 let last3 = 0;
 function render3d(dt) {
+  if (S.hole && !S.hole.tex) buildTexture(S.hole); // (a hole whose texture was released is rebuilt rather than drawn half-made)
   const F = Fx(), cy = CYv(), yH = cy - F * Math.tan(V.pitch);
   if (use3D()) {
     S.dt3 = dt; render3dG();
@@ -3393,7 +3563,7 @@ function feKey(e) {
 // follow the game: leaving the menu hides the front end; coming back to the menu shows the hub
 function feTick(dt) {
   FE.t += dt;
-  if (!S.menu && FE.screen !== 'off' && FE.screen !== 'boot') feShow('off');
+  if (!S.menu && FE.screen !== 'off') feShow('off'); // a round that starts during the boot (deep link, co-op join) hides it too
   else if (S.menu && FE.screen === 'off') feShow('hub');
   if (FE.screen === 'boot' && FE.t > (FE.short ? 2.6 : 5.2)) feBootDone();
 }
@@ -3515,11 +3685,15 @@ function stepBall(b, dt) {
     if (b.z < .4 && b.vz < 0 && Math.hypot(b.x - h.px, b.y - h.py) < (hk('magnet') ? 1.7 : .45) && Math.hypot(b.vx, b.vy) < (hk('magnet') ? 60 : 14) && terrain(b.x, b.y) === 'green') { b.done = 'holed'; return; }
     const t = treeHit(b, h);
     if (t && !b.hit.has(t)) { b.hit.add(t); b.vx *= .2; b.vy *= .2; b.vz = -Math.abs(b.vz) * .1 - 1; b.wx = b.wy = b.wz = 0; b.vx += (Math.random() - .5) * 4; b.vy += (Math.random() - .5) * 4; sfx.tree(); puff(b.x, b.y, '#1e6b32', 10, b.z); toast('🌲 Hit a tree!', 1600); }
-    if (b.z <= 0 && b.vz < 0) {
+    const oh = obstHit(h, b); if (oh && oh.vn > 3) { if (oh.k === 'tree') { sfx.tree(); toast('🌲 Off the trunk!', 1400); } else sfx.land('rough', oh.vn); }
+    // contact with the ground: falling onto it, or a low ball running into ground that rises faster than it climbs
+    const gg = b.z <= 0 && !(h.hf && h.hf.flat) ? hfGrad(h, b.x, b.y) : null;
+    if (b.z <= 0 && !(b.vz < 0 || (gg && b.vz - gg.x * b.vx - gg.y * b.vy < 0))) b.z = 0;
+    if (b.z <= 0 && (b.vz < 0 || (gg && b.vz - gg.x * b.vx - gg.y * b.vy < 0))) {
       const sf = terrain(b.x, b.y);
       if (b.firstLand === undefined) { b.firstLand = true; b.carry = Math.hypot(sx, sy); b.landSf = sf; b.lx = b.x; b.ly = b.y; }
       if (sf === 'water') { b.done = 'water'; return; }
-      const vn = -b.vz; bounce(b, sf, h.hf && h.hf.flat ? null : hfGrad(h, b.x, b.y));
+      const vn = -b.vz; bounce(b, sf, gg);
       if (S.particles.length < 120) puff(b.x, b.y, sf === 'sand' ? '#e8d49a' : sf === 'green' ? '#bff0a0' : '#4a9b45', sf === 'sand' ? 12 : 5);
       sfx.land(sf, vn);
     }
@@ -3527,6 +3701,7 @@ function stepBall(b, dt) {
     const sf = terrain(b.x, b.y);
     if (b.firstLand === undefined) { b.firstLand = true; b.carry = 0; b.landSf = sf; }
     const st = rollStep(b, dt, sf, rollSlope(h, b.x, b.y, sf), { x: h.px, y: h.py });
+    { const oh = obstHit(h, b); if (oh && oh.vn > 2.5) sfx.land('rough', oh.vn * .5); }
     if (b.n % 4 === 0) { b.trail.push([b.x, b.y, 0]); b.side.push([sx * b.hx + sy * b.hy, 0]); }
     if (st === 'holed') b.done = 'holed'; else if (st === 'water') b.done = 'water'; else if (st === 'rest') b.done = 'rest';
     if (b.t > 40) b.done = 'rest';
@@ -5392,6 +5567,9 @@ if (HOLIDAY) {
   giftSync();
 }
 
+// test hooks for tests/map-audit.mjs (camera, ball and tree internals)
+window.__golfStartHole = i => { document.getElementById('overlay').classList.remove('show'); startHole(i); };
+window.__golfT = { trunkR, obstHit, boxPush, V, camTarget, updateCam3, camModeTarget, camFlyStart, makeBall, CLUBS, LIES, SURF, treeHit, ballPos, curClub, slopeAt, teeSD, distPath, fwPath, surfaceSD, setSnap: v => { snapV = v; }, PXY, recommendClub, lieMod, use3D: () => window.__g3on };
 window.__golf = { CAM, FE, feShow, terrainFor, buildTexture, courseHoles, lieSlope, camGreenToggle, camFreeToggle, camOrbitCup, terrain, newShot, stepBall, hfAt, hfGrad, buildTerrain, rollSlope, makeHole: (typeof makeHole !== 'undefined' ? makeHole : null), dailyStart, dailyOpen, DCUR, UN, unSave, dailyScore, S, applyLook, WX, TIMES, LIVE, liveLoad, COURSES, HK, ITEMS, APPAREL, APPAREL_BY, apparelAttr, SAVE, MOD, SHOTS, renderShots, applyShot, PH, finalCard, rtgNew, rtgSim, rtgFinish, rtgOpen, rtgRating, rtgOffers, rtgEndYear, rtgPro, rtgPlay, RTG_HS, RTG_COLLEGES, rtgRoster, rtgSeason, BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, profOpen, pfRender, get STATS() { return STATS; }, get LK() { return LK; } };
 })();
 

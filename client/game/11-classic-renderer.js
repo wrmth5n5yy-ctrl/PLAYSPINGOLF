@@ -105,7 +105,7 @@ function glgTexture(T) {
   T.gl = tx; return tx;
 }
 function glgRender() {
-  if (GLG.ok === null) glgInit(); if (!GLG.ok) return false;
+  if (GLG.ok === null) glgInit(); if (!GLG.ok || !S.hole || !S.hole.tex) return false;
   const gl = GLG.gl, u = GLG.u, h = S.hole, T = h.tex, sc = S.quality === 2 ? .6 : 1, gw = Math.max(2, Math.round(W * sc)), gh = Math.max(2, Math.round(H * sc));
   if (GLG.cv.width !== gw || GLG.cv.height !== gh) { GLG.cv.width = gw; GLG.cv.height = gh; }
   gl.viewport(0, 0, gw, gh); gl.useProgram(GLG.prog); gl.bindVertexArray(GLG.vao);
@@ -377,11 +377,12 @@ function render3dG() {
   const st = S.state, b = S.flying, c = curClub(), bp = ballPos(), R = S.react && S.react.hole === S.hi ? S.react : null;
   G3D.frame({ W, H, DPR, F: Fx(), cy: CYv(), V, time: S.time, dt: Math.min(.05, S.dt3 || .016), wind: S.wind, ball: bp, focus: st === 'flight' ? bp : S.ball,
     pin: h.targets ? null : { x: h.px, y: h.py }, state: st, putter: !!c.putter, club: c.id, back: S.meter ? (st === 'acc' ? S.meter.pw : S.meter.v) : 0,
-    golfer: golfer3(st, c) });
+    golfer: golfer3(st, c), occ: !S.menu && CAM.mode !== 'fly' && CAM.mode !== 'free' });
   if (R && st === 'power') S.react = null;
 }
 let last3 = 0;
 function render3d(dt) {
+  if (S.hole && !S.hole.tex) buildTexture(S.hole); // (a hole whose texture was released is rebuilt rather than drawn half-made)
   const F = Fx(), cy = CYv(), yH = cy - F * Math.tan(V.pitch);
   if (use3D()) {
     S.dt3 = dt; render3dG();

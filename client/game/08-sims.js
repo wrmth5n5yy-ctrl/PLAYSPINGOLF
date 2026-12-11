@@ -1,8 +1,27 @@
 // ---------------- sims (caddie / preview) ----------------
 function treeHit(b, h) {
   if (b.z > 20) return null;
-  for (const t of h.trees) { const d2 = (b.x - t.x) ** 2 + (b.y - t.y) ** 2; if (d2 < (t.r * .78) ** 2 && b.z < t.h && (b.z > t.h * h.th.tree.lo || d2 < .6)) return t; }
+  for (const t of h.trees) { const d2 = (b.x - t.x) ** 2 + (b.y - t.y) ** 2; if (d2 < (t.r * .78) ** 2 && b.z < t.h && b.z > t.h * h.th.tree.lo) return t; }
   return null;
+}
+// Solid things the ball can run into below head height: tree trunks, grandstands, crowds, tents and the clubhouse
+// (h.obst, from placeDecor) and the 3D course furniture (h.props: carts, benches, ball washers, signs, rocks; filled in by
+// the engine when it places them). A ball that touches one is pushed back out and bounces off it, so it can never fly,
+// roll or come to rest inside anything. Returns the obstacle hit (with the speed into it) or null.
+function obstHit(h, b) {
+  let hit = null; const bz = Math.max(0, b.z || 0);
+  for (const t of h.trees) {
+    const dx = b.x - t.x, dy = b.y - t.y; if (dx > 3 || dx < -3 || dy > 3 || dy < -3) continue;
+    const r = trunkR(h, t); if (!r) continue; const R = r + .05, d = Math.hypot(dx, dy);
+    if (d < R && bz < Math.max(1.5, t.h * h.th.tree.lo)) { hit = { nx: d ? dx / d : 1, ny: d ? dy / d : 0, d: R - d, k: 'tree' }; break; }
+  }
+  if (!hit && h.obst) for (const o of h.obst) { if (bz > o.h || Math.abs(b.x - o.x) > 30 || Math.abs(b.y - o.y) > 30) continue; const p = boxPush(o, b.x, b.y, .05); if (p) { hit = { nx: p.nx, ny: p.ny, d: p.d, k: o.k }; break; } }
+  if (!hit && h.props) for (const o of h.props) { const dx = b.x - o.x, dy = b.y - o.y; if (dx > 3 || dx < -3 || dy > 3 || dy < -3 || bz > o.h) continue; const d = Math.hypot(dx, dy); if (d < o.r + .05) { hit = { nx: d ? dx / d : 1, ny: d ? dy / d : 0, d: o.r + .05 - d, k: o.k }; break; } }
+  if (!hit) return null;
+  b.x += hit.nx * (hit.d + .02); b.y += hit.ny * (hit.d + .02);
+  const vn = (b.vx || 0) * hit.nx + (b.vy || 0) * hit.ny; hit.vn = -vn;
+  if (vn < 0) { const e = hit.k === 'crowd' ? .15 : .35; b.vx -= (1 + e) * vn * hit.nx; b.vy -= (1 + e) * vn * hit.ny; b.vx *= .8; b.vy *= .8; if (b.wx !== undefined) { b.wx *= .3; b.wy *= .3; b.wz *= .3; } }
+  return hit;
 }
 // Slope of the lie at pos for a shot aimed at aimDeg (degrees): along > 0 = uphill toward the target,
 // tilt > 0 = ball above a right-hander's feet (ground rising on the far side of the ball). null on flat ground or the tee.

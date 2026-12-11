@@ -115,6 +115,9 @@ if (HOLIDAY) {
   giftSync();
 }
 
+// test hooks for tests/map-audit.mjs (camera, ball and tree internals)
+window.__golfStartHole = i => { document.getElementById('overlay').classList.remove('show'); startHole(i); };
+window.__golfT = { trunkR, obstHit, boxPush, V, camTarget, updateCam3, camModeTarget, camFlyStart, makeBall, CLUBS, LIES, SURF, treeHit, ballPos, curClub, slopeAt, teeSD, distPath, fwPath, surfaceSD, setSnap: v => { snapV = v; }, PXY, recommendClub, lieMod, use3D: () => window.__g3on };
 window.__golf = { CAM, FE, feShow, terrainFor, buildTexture, courseHoles, lieSlope, camGreenToggle, camFreeToggle, camOrbitCup, terrain, newShot, stepBall, hfAt, hfGrad, buildTerrain, rollSlope, makeHole: (typeof makeHole !== 'undefined' ? makeHole : null), dailyStart, dailyOpen, DCUR, UN, unSave, dailyScore, S, applyLook, WX, TIMES, LIVE, liveLoad, COURSES, HK, ITEMS, APPAREL, APPAREL_BY, apparelAttr, SAVE, MOD, SHOTS, renderShots, applyShot, PH, finalCard, rtgNew, rtgSim, rtgFinish, rtgOpen, rtgRating, rtgOffers, rtgEndYear, rtgPro, rtgPlay, RTG_HS, RTG_COLLEGES, rtgRoster, rtgSeason, BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, profOpen, pfRender, get STATS() { return STATS; }, get LK() { return LK; } };
 })();
 

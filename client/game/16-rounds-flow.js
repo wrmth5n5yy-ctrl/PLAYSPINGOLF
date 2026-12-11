@@ -104,11 +104,15 @@ function stepBall(b, dt) {
     if (b.z < .4 && b.vz < 0 && Math.hypot(b.x - h.px, b.y - h.py) < (hk('magnet') ? 1.7 : .45) && Math.hypot(b.vx, b.vy) < (hk('magnet') ? 60 : 14) && terrain(b.x, b.y) === 'green') { b.done = 'holed'; return; }
     const t = treeHit(b, h);
     if (t && !b.hit.has(t)) { b.hit.add(t); b.vx *= .2; b.vy *= .2; b.vz = -Math.abs(b.vz) * .1 - 1; b.wx = b.wy = b.wz = 0; b.vx += (Math.random() - .5) * 4; b.vy += (Math.random() - .5) * 4; sfx.tree(); puff(b.x, b.y, '#1e6b32', 10, b.z); toast('🌲 Hit a tree!', 1600); }
-    if (b.z <= 0 && b.vz < 0) {
+    const oh = obstHit(h, b); if (oh && oh.vn > 3) { if (oh.k === 'tree') { sfx.tree(); toast('🌲 Off the trunk!', 1400); } else sfx.land('rough', oh.vn); }
+    // contact with the ground: falling onto it, or a low ball running into ground that rises faster than it climbs
+    const gg = b.z <= 0 && !(h.hf && h.hf.flat) ? hfGrad(h, b.x, b.y) : null;
+    if (b.z <= 0 && !(b.vz < 0 || (gg && b.vz - gg.x * b.vx - gg.y * b.vy < 0))) b.z = 0;
+    if (b.z <= 0 && (b.vz < 0 || (gg && b.vz - gg.x * b.vx - gg.y * b.vy < 0))) {
       const sf = terrain(b.x, b.y);
       if (b.firstLand === undefined) { b.firstLand = true; b.carry = Math.hypot(sx, sy); b.landSf = sf; b.lx = b.x; b.ly = b.y; }
       if (sf === 'water') { b.done = 'water'; return; }
-      const vn = -b.vz; bounce(b, sf, h.hf && h.hf.flat ? null : hfGrad(h, b.x, b.y));
+      const vn = -b.vz; bounce(b, sf, gg);
       if (S.particles.length < 120) puff(b.x, b.y, sf === 'sand' ? '#e8d49a' : sf === 'green' ? '#bff0a0' : '#4a9b45', sf === 'sand' ? 12 : 5);
       sfx.land(sf, vn);
     }
@@ -116,6 +120,7 @@ function stepBall(b, dt) {
     const sf = terrain(b.x, b.y);
     if (b.firstLand === undefined) { b.firstLand = true; b.carry = 0; b.landSf = sf; }
     const st = rollStep(b, dt, sf, rollSlope(h, b.x, b.y, sf), { x: h.px, y: h.py });
+    { const oh = obstHit(h, b); if (oh && oh.vn > 2.5) sfx.land('rough', oh.vn * .5); }
     if (b.n % 4 === 0) { b.trail.push([b.x, b.y, 0]); b.side.push([sx * b.hx + sy * b.hy, 0]); }
     if (st === 'holed') b.done = 'holed'; else if (st === 'water') b.done = 'water'; else if (st === 'rest') b.done = 'rest';
     if (b.t > 40) b.done = 'rest';

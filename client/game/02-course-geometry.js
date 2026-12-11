@@ -94,9 +94,15 @@ function lakeBlob(h, w, R, n, away) {
     h.water.push(c);
   }
 }
+// Downhill pull on a putt (yd/s^2). It comes straight from the green's surface in the height map (built from the same
+// designed tilt), so the break a player reads from the 3D green, the green grid and the caddie is the break the ball takes.
 function slopeAt(h, x, y) {
+  const f = h.path ? buildTerrain(h) : null; // cached; rebuilt only if the green speed setting changed
+  if (f && !f.flat) { const g = hfGrad(h, x, y); return { x: -PH.G * g.x, y: -PH.G * g.y }; }
   const k = DIFF.green; return { x: k * (h.slx + 0.17 * Math.sin((y - h.gy) * 0.23 + h.ph1)), y: k * (h.sly + 0.17 * Math.sin((x - h.gx) * 0.23 + h.ph2)) };
 }
+// trunk radius at the ground in yards, matching the 3D trees (engine core.js il(): trunk radius x canopy scale r*tw)
+function trunkR(h, t) { const tr = h.th.tree, k = tr.kind; return k === 'bush' ? 0 : t.r * (tr.tw || 2.7) * (k === 'pine' ? .045 : k === 'cactus' ? .088 : .06); }
 // o: { seed, par, len?, fw?, dog?, noHaz?, noTrees?, range? }
 function makeHole(course, o) {
   const g = course.gen, th = course.th, R = rng(o.seed), par = o.par;
@@ -118,7 +124,7 @@ function makeHole(course, o) {
   let minX = 1e9, maxX = -1e9; for (const p of path) { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); }
   if (g.sea && !o.noHaz) { const s = R() < .5 ? -1 : 1; h.sea = { side: s, x: s > 0 ? maxX + h.fw / 2 + 20 + R() * 26 : minX - h.fw / 2 - 20 - R() * 26 }; }
   if (!o.noHaz) {
-    if (par === 3) { if (R() < g.pond3) { const r = 11 + R() * 4, s = R() < .5 ? -1 : 1, d = h.gr + r + 2.5; const w = { x: h.gx + s * (h.gr * .55), y: h.gy - d + 1, r }; lakeBlob(h, w, R, 2, Math.atan2(w.y - h.gy, w.x - h.gx)); } }
+    if (par === 3) { if (R() < g.pond3) { const r = 11 + R() * 4, s = R() < .5 ? -1 : 1, d = h.gr + r + 5; const w = { x: h.gx + s * (h.gr * .55), y: h.gy - d + 1, r }; lakeBlob(h, w, R, 2, Math.atan2(w.y - h.gy, w.x - h.gx)); } }
     else if (R() < g.water) {
       const t = 0.55 + R() * 0.2, p = at(t), s = R() < .5 ? -1 : 1, r = 9 + R() * 6, off = h.fw / 2 + r * .55;
       const w = { x: p.x + p.nx * off * s, y: p.y + p.ny * off * s, r };
@@ -139,6 +145,8 @@ function makeHole(course, o) {
     }
   }
   if (o.feat && !o.noHaz) applyFeat(h, o.feat, R, at, minX, maxX);
+  // a bunker that ended up mostly under water or on the green is not a bunker any more: remove it
+  h.bunkers = h.bunkers.filter(b => { let n = 0; for (let k = 0; k < 24; k++) { const a = k * 2.39996, d = b.r * .9 * Math.sqrt((k + .5) / 24); if (terrainFor(h, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d) === 'sand') n++; } return n >= 12; });
   h.nm = o.nm || '';
   const tt = th.tree;
   if (!o.noTrees) for (let n = 0; n < 700 && h.trees.length < g.trees; n++) {
@@ -148,6 +156,8 @@ function makeHole(course, o) {
     if (Math.hypot(x - h.gx, y - h.gy) < h.gr + 10 || Math.hypot(x, y) < 32 || y < -10 || y > len + 40) continue;
     if (h.trees.some(q => Math.hypot(q.x - x, q.y - y) < (q.r + r) * .9)) continue;
     if (h.water.some(w => Math.hypot(w.x - x, w.y - y) < w.r + r)) continue;
+    const tr = trunkR(h, { r }); // keep trunks and their roots out of bunkers and bunker lips
+    if (h.bunkers.some(b => Math.hypot(b.x - x, b.y - y) < b.r + tr + 2.2)) continue;
     h.trees.push({ x, y, r, h: tt.h[0] + R() * (tt.h[1] - tt.h[0]), v: Math.floor(R() * 3) });
   }
   if (th.decor && !o.noTrees && !o.range) placeDecor(h, th, R, o);
@@ -164,19 +174,61 @@ function applyFeat(h, f, R, at, minX, maxX) {
   if (f.island) { const m = 16; for (let k = 0; k < m; k++) { const ang = k / m * Math.PI * 2, rr = h.gr + 7.5; h.water.push({ x: G.x + Math.cos(ang) * rr, y: G.y + Math.sin(ang) * rr, r: 6.5 }); } }
   if (f.lake) { const t = f.lake.t, k = Math.round(t * (n - 1)), q = p[k], q0 = p[Math.max(0, k - 1)], q1 = p[Math.min(n - 1, k + 1)]; let ex = q1[0] - q0[0], ey = q1[1] - q0[1]; const el = Math.hypot(ex, ey) || 1; ex /= el; ey /= el; const s = f.lake.s || 1, r = f.lake.r || 16, off = h.fw / 2 + r * .55 + (f.lake.d || 8); lakeBlob(h, { x: q[0] + ey * s * off, y: q[1] - ex * s * off, r }, R, 3); }
   if (f.sea) { const s = f.sea.s; h.sea = { side: s, x: s > 0 ? maxX + h.fw / 2 + (f.sea.d || 18) : minX - h.fw / 2 - (f.sea.d || 18) }; }
-  h.water = h.water.filter(w => Math.hypot(w.x - G.x, w.y - G.y) > h.gr + w.r * .35 + 1.5 || f.island === true && Math.hypot(w.x - G.x, w.y - G.y) > h.gr + 1);
+  // water hugs the green but never covers the putting surface or its fringe: circles that would are pushed out
+  for (const w of h.water) { const dx = w.x - G.x, dy = w.y - G.y, d = Math.hypot(dx, dy) || 1, need = h.gr + w.r + (f.island ? 1 : 4); if (d < need) { w.x = G.x + dx / d * need; w.y = G.y + dy / d * need; } }
 }
 // spectators, grandstands, azaleas...
+// Each structure faces the nearest point of the hole's centre line (the 3D engine turns it the same way) and has a
+// rectangular footprint: half width w2 across, z0..z1 along the facing direction, height hh. Footprints must sit on
+// clear rough (no fairway, green, sand, water, trees) and become solid obstacles for the ball (see obstHit).
+const DECOR_BOX = { stand: d => [-5.7, .9, 5.2], crowd: d => [-1.3, .5, 2.1], tent: d => [-.36 * d.w, .36 * d.w, d.h], club: d => [-.25 * d.w - .2, .25 * d.w + .2, d.h] };
+function decorFace(h, d) { let r = 1e9, ox = 0, oy = 0; for (const p of h.path) { const c = (p[0] - d.x) ** 2 + (p[1] - d.y) ** 2; if (c < r) { r = c; ox = p[0]; oy = p[1]; } } const a = Math.atan2(ox - d.x, oy - d.y); d.fx = Math.sin(a); d.fy = Math.cos(a); return d; }
+function decorBox(d) { const f = DECOR_BOX[d.k]; if (!f) return null; const [z0, z1, hh] = f(d); return { x: d.x, y: d.y, fx: d.fx, fy: d.fy, w2: d.w / 2 + .3, z0, z1, h: hh, k: d.k }; }
+// point inside a box footprint -> push-out vector, else null
+function boxPush(o, x, y, pad) {
+  const dx = x - o.x, dy = y - o.y, along = dx * o.fx + dy * o.fy, lat = dx * o.fy - dy * o.fx;
+  const p = pad || 0, gx = o.w2 + p - Math.abs(lat), gz0 = along - (o.z0 - p), gz1 = (o.z1 + p) - along;
+  if (gx <= 0 || gz0 <= 0 || gz1 <= 0) return null;
+  const m = Math.min(gx, gz0, gz1);
+  if (m === gx) { const s = lat >= 0 ? 1 : -1; return { nx: o.fy * s, ny: -o.fx * s, d: gx }; }
+  if (m === gz0) return { nx: -o.fx, ny: -o.fy, d: gz0 };
+  return { nx: o.fx, ny: o.fy, d: gz1 };
+}
 function placeDecor(h, th, R, o) {
   const dc = th.decor, path = h.path, n = path.length, out = h.decor = [];
   const a = path[n - 2], b = path[n - 1]; let dx = b[0] - a[0], dy = b[1] - a[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; const px = dy, py = -dx;
-  const free = (x, y, r) => terrainFor(h, x, y) !== 'water' && !h.water.some(w => Math.hypot(w.x - x, w.y - y) < w.r + r) && Math.hypot(x - h.gx, y - h.gy) > h.gr + 2;
-  if (dc.crowd) for (let k = 0; k < 4; k++) { const s = k % 2 ? 1 : -1, d = h.gr + 9 + R() * 10, along = 4 + R() * 12 + (k > 1 ? 20 : 0), x = h.gx + px * s * d + dx * along, y = h.gy + py * s * d + dy * along; if (free(x, y, 4) && terrainFor(h, x, y) !== 'sand') out.push({ k: 'crowd', x, y, w: 11 + R() * 5, h: 2.6, v: k & 1 }); }
-  if (dc.crowd) for (let k = 0; k < 2; k++) { const s = k ? 1 : -1, x = px * s * (h.fw / 2 + 9 + R() * 4) + R() * 4, y = 8 + R() * 14; if (terrainFor(h, x, y) !== 'water') out.push({ k: 'crowd', x, y, w: 9 + R() * 4, h: 2.6, v: k }); }
-  if (dc.stand && (o.finale || R() < .22)) { const s = R() < .5 ? 1 : -1, d = h.gr + 17, x = h.gx + px * s * d + dx * 6, y = h.gy + py * s * d + dy * 6; if (free(x, y, 9)) out.push({ k: 'stand', x, y, w: 24, h: 8, v: 0 }); }
-  if (dc.tent && R() < .35) { const x = h.gx + dx * (h.gr + 22) + px * (R() - .5) * 14, y = h.gy + dy * (h.gr + 22) + py * (R() - .5) * 14; if (free(x, y, 7)) out.push({ k: 'tent', x, y, w: 14, h: 6, v: 0 }); }
-  if (dc.club && (o.finale || o.first)) { const x = h.gx + dx * (h.gr + 38) + px * 10, y = h.gy + dy * (h.gr + 38) + py * 10; out.push({ k: 'club', x, y, w: 46, h: 16, v: 0 }); }
-  if (dc.flowers) for (let k = 0; k < 26; k++) { const t = k < 12 ? .82 + R() * .18 : R(), kk = Math.round(t * (n - 1)), q = path[kk], s = R() < .5 ? 1 : -1, off = h.fw / 2 + 2.5 + R() * 9, x = q[0] + py * -s * off * -1 * 0 + (path[Math.min(n - 1, kk + 1)][1] - path[Math.max(0, kk - 1)][1]) / Math.max(1, Math.hypot(path[Math.min(n - 1, kk + 1)][0] - path[Math.max(0, kk - 1)][0], path[Math.min(n - 1, kk + 1)][1] - path[Math.max(0, kk - 1)][1])) * s * off, y = q[1] - (path[Math.min(n - 1, kk + 1)][0] - path[Math.max(0, kk - 1)][0]) / Math.max(1, Math.hypot(path[Math.min(n - 1, kk + 1)][0] - path[Math.max(0, kk - 1)][0], path[Math.min(n - 1, kk + 1)][1] - path[Math.max(0, kk - 1)][1])) * s * off; if (free(x, y, 3) && terrainFor(h, x, y) === 'rough') out.push({ k: 'azalea', x, y, w: 5 + R() * 4, h: 3.2 + R() * 2, v: Math.floor(R() * 3) }); }
+  const FP = fwPath(h);
+  // a structure fits where every point of its footprint (sampled every ~1.5 yd) is clear rough away from trees and play
+  const fits = d => {
+    const box = decorBox(decorFace(h, d)); if (!box) return true;
+    const rx = box.fy, ry = -box.fx;
+    for (let u = -box.w2; u <= box.w2 + .01; u += Math.max(1, box.w2 / 6)) for (let v = box.z0; v <= box.z1 + .01; v += Math.max(1, (box.z1 - box.z0) / 3)) {
+      const x = d.x + rx * u + box.fx * v, y = d.y + ry * u + box.fy * v;
+      if (terrainFor(h, x, y) !== 'rough') return false;
+      if (Math.hypot(x - h.gx, y - h.gy) < h.gr + 5 || x * x + y * y < 15 * 15) return false;
+      if (distPath(FP, x, y) < h.fw / 2 + 2) return false;
+      if (h.water.some(w => Math.hypot(w.x - x, w.y - y) < w.r + 2)) return false;
+      if (h.bunkers.some(q => Math.hypot(q.x - x, q.y - y) < q.r + 1.5)) return false;
+      if (h.trees.some(t => Math.hypot(t.x - x, t.y - y) < Math.max(trunkR(h, t) + 1, t.r * .55))) return false;
+      if (h.decor.some(e => e !== d && decorBox(e) && boxPush(decorBox(e), x, y, 1))) return false;
+    }
+    return true;
+  };
+  // try the spot, then a few spots further from the hole (structures back away from play rather than vanish)
+  const tryAdd = (d, ox, oy) => { for (let k = 0; k < 7; k++) { const c = { ...d, x: d.x + ox * k * 3, y: d.y + oy * k * 3 }; if (fits(c)) { out.push(c); return true; } } return false; };
+  const softFree = (x, y, r) => terrainFor(h, x, y) === 'rough' && !h.water.some(w => Math.hypot(w.x - x, w.y - y) < w.r + r) && Math.hypot(x - h.gx, y - h.gy) > h.gr + 4 + r && !h.bunkers.some(q => Math.hypot(q.x - x, q.y - y) < q.r + r) && !h.trees.some(t => Math.hypot(t.x - x, t.y - y) < trunkR(h, t) + r);
+  if (dc.crowd) for (let k = 0; k < 4; k++) { const s = k % 2 ? 1 : -1, d = h.gr + 9 + R() * 10, along = 4 + R() * 12 + (k > 1 ? 20 : 0), x = h.gx + px * s * d + dx * along, y = h.gy + py * s * d + dy * along; tryAdd({ k: 'crowd', x, y, w: 11 + R() * 5, h: 2.6, v: k & 1 }, px * s, py * s); }
+  if (dc.crowd) for (let k = 0; k < 2; k++) { const s = k ? 1 : -1, x = px * s * (h.fw / 2 + 9 + R() * 4) + R() * 4, y = 8 + R() * 14; const f = teeFrame(h); tryAdd({ k: 'crowd', x, y, w: 9 + R() * 4, h: 2.6, v: k }, f.rx * s, f.ry * s); }
+  if (dc.stand && (o.finale || R() < .22)) { const s = R() < .5 ? 1 : -1, d = h.gr + 17, x = h.gx + px * s * d + dx * 6, y = h.gy + py * s * d + dy * 6; tryAdd({ k: 'stand', x, y, w: 24, h: 8, v: 0 }, px * s, py * s); }
+  if (dc.tent && R() < .35) { const x = h.gx + dx * (h.gr + 22) + px * (R() - .5) * 14, y = h.gy + dy * (h.gr + 22) + py * (R() - .5) * 14; tryAdd({ k: 'tent', x, y, w: 14, h: 6, v: 0 }, dx, dy); }
+  if (dc.club && (o.finale || o.first)) { const x = h.gx + dx * (h.gr + 38) + px * 10, y = h.gy + dy * (h.gr + 38) + py * 10; tryAdd({ k: 'club', x, y, w: 46, h: 16, v: 0 }, dx, dy); }
+  if (dc.flowers) for (let k = 0; k < 26; k++) {
+    const t = k < 12 ? .82 + R() * .18 : R(), kk = Math.round(t * (n - 1)), q = path[kk], s = R() < .5 ? 1 : -1, off = h.fw / 2 + 2.5 + R() * 9;
+    const q0 = path[Math.max(0, kk - 1)], q1 = path[Math.min(n - 1, kk + 1)], ql = Math.max(1, Math.hypot(q1[0] - q0[0], q1[1] - q0[1])), x = q[0] + (q1[1] - q0[1]) / ql * s * off, y = q[1] - (q1[0] - q0[0]) / ql * s * off;
+    const w = 5 + R() * 4, hh = 3.2 + R() * 2, v = Math.floor(R() * 3);
+    if (softFree(x, y, w / 2) && !out.some(e => decorBox(e) && boxPush(decorBox(e), x, y, w / 2))) out.push({ k: 'azalea', x, y, w, h: hh, v });
+  }
+  h.obst = out.map(decorBox).filter(Boolean);
 }
 function courseHoles(course, n) {
   if (course.defs) return course.defs.slice(0, n).map((d, i) => makeHole(course, { seed: course.seed + i * 131, par: d.par, len: d.len, feat: d.feat, nm: d.nm, finale: i === course.defs.length - 1, first: i === 0 }));

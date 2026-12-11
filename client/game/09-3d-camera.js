@@ -41,6 +41,20 @@ function ring3(x, y, r, color, width, fill) {
 }
 // terrain height for camera placement (only the 3D engine draws terrain; the classic renderer stays flat)
 const camGZ = (x, y) => (window.__g3on ? groundZ(x, y) : 0);
+// Keep the ball in view. Trees between the camera and the ball dissolve in the 3D engine (a see-through tube along the
+// line of sight), so here only the ground matters: if a rise sits between the camera and what it looks at, the camera
+// lifts until it sees over it. c = {x, y, z} camera (absolute height), L = {x, y, z} look point.
+function camClear(c, L) {
+  const h = S.hole; if (!h || !window.__g3on) return c;
+  for (let it = 0; it < 4; it++) {
+    const vx = L.x - c.x, vy = L.y - c.y, vz = L.z - c.z, len = Math.hypot(vx, vy) || 1;
+    let rise = null;
+    for (let k = 1; k < 24; k++) { const f = k / 24; if (len * (1 - f) < 1.5) break; const x = c.x + vx * f, y = c.y + vy * f, g = groundZ(x, y) + .25; if (g > c.z + vz * f) { rise = { f, g }; break; } }
+    if (!rise) return c;
+    c = { ...c, z: Math.max(c.z + .3, (rise.g + .2 - L.z * rise.f) / (1 - rise.f)) };
+  }
+  return c;
+}
 function camTarget() {
   const b = S.flying, c = curClub(), h = S.hole;
   if (S.state === 'flight' && b) {
@@ -60,6 +74,7 @@ function camTarget() {
     if (!c.putter) for (const tr of h.trees) { if (Math.abs(tr.x - tx) > tr.r + 4 || Math.abs(tr.y - ty) > tr.r + 4) continue; if (Math.hypot(tr.x - tx, tr.y - ty) < tr.r + 3.5) tz = Math.max(tz, tr.h + 2.5); } // lift the camera over any tree it would fly through
     tz += Math.max(camGZ(tx, ty), camGZ(bp.x, bp.y) * .6 + camGZ(tx, ty) * .4);
     const lx = bp.x, ly = bp.y, lz = Math.max(.3, bp.z) + camGZ(bp.x, bp.y);
+    ({ x: tx, y: ty, z: tz } = camClear({ x: tx, y: ty, z: tz }, { x: lx, y: ly, z: lz }));
     const hd = Math.hypot(lx - tx, ly - ty) + .01;
     return { x: tx, y: ty, z: tz, yaw: Math.atan2(lx - tx, ly - ty), pitch: clamp(-Math.atan2(lz - tz, hd), -.75, .45), k: kk };
   }
@@ -69,17 +84,33 @@ function camTarget() {
   // stand at the ball's level (never inside a rise behind it) and tilt with the ground towards the target
   const gb = camGZ(S.ball.x, S.ball.y), look = putt ? Math.min(d, 12) : Math.min(d, 90), ga = camGZ(S.ball.x + Math.sin(yaw) * look, S.ball.y + Math.cos(yaw) * look);
   const tilt = look > 1 ? Math.atan2(ga - gb, look) * (putt ? .8 : .55) : 0;
-  return { x: cx, y: cy, z: Math.max(gb + hgt, camGZ(cx, cy) + .9), yaw, pitch: pitch - tilt, k: S.state === 'aim' ? 2.6 : 5 };
+  const c0 = { x: cx, y: cy, z: Math.max(gb + hgt, camGZ(cx, cy) + .9) }, cc = camClear(c0, { x: S.ball.x, y: S.ball.y, z: gb + .1 });
+  // when the camera had to move in or up to see the ball, aim it down at the ball rather than at the horizon
+  const extra = cc === c0 ? 0 : Math.atan2(cc.z - gb - .1, Math.hypot(S.ball.x - cc.x, S.ball.y - cc.y) + .01) - Math.atan2(c0.z - gb - .1, back);
+  return { x: cc.x, y: cc.y, z: cc.z, yaw, pitch: pitch - tilt + Math.max(0, extra), k: S.state === 'aim' ? 2.6 : 5 };
 }
 function updateCam3(dt) {
   const t = camModeTarget() || camTarget(), k = snapV ? 1 : 1 - Math.exp(-t.k * dt);
-  if (CAM.mode !== 'free' && S.hole) { // rise over any tree the camera would sit inside, and tilt down to keep the same target in view
-    let lift = 0; const gz = camGZ(t.x, t.y);
-    for (const tr of S.hole.trees) { if (Math.abs(tr.x - t.x) > tr.r + 3 || Math.abs(tr.y - t.y) > tr.r + 3) continue; if (Math.hypot(tr.x - t.x, tr.y - t.y) < tr.r + 2.2) lift = Math.max(lift, gz + tr.h + 2 - t.z); }
+  if (CAM.mode !== 'free' && S.hole) { // rise over any tree the camera would sit in or pass through on its way to the target, and tilt down to keep the same target in view
+    let lift = 0; const tk = S.hole.th.tree.lo;
+    for (let q = 0; q <= 4; q++) { // the target and points on the way there from where the camera is now
+      const f = q / 4, px = V.x + (t.x - V.x) * f, py = V.y + (t.y - V.y) * f, pz = V.z + (t.z - V.z) * f;
+      for (const tr of S.hole.trees) {
+        if (Math.abs(tr.x - px) > tr.r + 4 || Math.abs(tr.y - py) > tr.r + 4) continue;
+        const base = camGZ(tr.x, tr.y); if (Math.hypot(tr.x - px, tr.y - py) < tr.r + 3 && pz > base + tr.h * tk - 1) lift = Math.max(lift, base + tr.h + 2.2 - t.z);
+      }
+    }
     if (lift > 0) { t.z += lift; t.pitch = clamp(t.pitch + Math.atan2(lift, 9), -.75, 1.2); }
   }
   V.x = lerp(V.x, t.x, k); V.y = lerp(V.y, t.y, k); V.z = lerp(V.z, t.z, k);
   V.yaw += angWrap(t.yaw - V.yaw) * k; V.pitch = lerp(V.pitch, t.pitch, k); snapV = false;
   V.z = Math.max(V.z, camGZ(V.x, V.y) + .6); // never below the ground
+  // still inside a canopy (the target moved faster than the camera could rise): climb out quickly but smoothly.
+  // Foliage right at the lens also dissolves in the engine, so a camera brushing a canopy never shows a wall of leaves.
+  if (S.hole && window.__g3on && CAM.mode !== 'free') for (const tr of S.hole.trees) {
+    if (Math.abs(tr.x - V.x) > tr.r + 1 || Math.abs(tr.y - V.y) > tr.r + 1) continue;
+    const base = camGZ(tr.x, tr.y), top = base + tr.h + .6;
+    if (Math.hypot(tr.x - V.x, tr.y - V.y) < tr.r * .95 && V.z < top && V.z > base + tr.h * S.hole.th.tree.lo - .5) V.z = Math.min(top, V.z + Math.max(.2, (top - V.z) * Math.min(1, 9 * dt)));
+  }
 }
 

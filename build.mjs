@@ -15,6 +15,8 @@ async function engine() {
 function page() {
   const css = list('client/css', '.css').map(rd).join('\n');
   const game = list('client/game', '.js').map(rd).join('');
+  // refuse to write a page whose game script does not parse (one stray comment can take the whole game down)
+  try { new Function(game); } catch (e) { console.error('client/game does not parse: ' + e.message); process.exit(1); }
   // version stamp on the engine link so browsers never pair a new page with an old cached engine
   const ev = createHash('sha1').update(fs.readFileSync(path.join(root, 'public/engine.js'))).digest('hex').slice(0, 10);
   const out = rd('client/index.html').replace('/*@@CSS@@*/', () => css).replace('/*@@GAME@@*/', () => game).replace('<script src="/engine.js"></script>', `<script src="/engine.js?v=${ev}"></script>`);

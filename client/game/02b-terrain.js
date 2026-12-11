@@ -42,7 +42,11 @@ function buildTerrain(h) {
     return n1(x / 150, y / 150) * 2.4 * H + n2(x / 55, y / 55) * .75 * H * B + trend * t;
   };
   const fwBlend = (x, y) => { const d = distPath(fwPath(h), x, y) - h.fw / 2; return { d, w: 1 - sstep(-2, 10, d) }; }; // 1 inside fairway
-  const natural = (x, y) => {
+  // by the sea the land never dips below the beach: inland ground is kept smoothly above sea level (otherwise a downhill
+  // hole would end in a pit below the beach, walled off from it)
+  const smax = (a, b) => (a + b + Math.sqrt((a - b) * (a - b) + .8)) / 2;
+  const natural = (x, y) => h.sea ? smax(natural0(x, y), .9) : natural0(x, y);
+  const natural0 = (x, y) => {
     const f = fwBlend(x, y), b0 = base(x, y);
     // fairways keep the long rolls but lose some of the medium humps (except on links), the rough gets mounds
     const hump = n2(x / 55, y / 55) * .75 * H * B;
@@ -51,27 +55,30 @@ function buildTerrain(h) {
   };
   // water: overlapping circles form lakes; each lake gets one level from its lowest centre
   const W = h.water.map(w => ({ ...w, lv: natural(w.x, w.y) }));
-  for (let pass = 0; pass < 3; pass++) for (const a of W) for (const b of W) if (a !== b && Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + 2) { const m = Math.min(a.lv, b.lv); a.lv = b.lv = m; }
+  // circles that overlap, or lakes so close that their banks would meet, share one level (no cliff between two ponds)
+  for (let pass = 0; pass < 4; pass++) for (const a of W) for (const b of W) if (a !== b && Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + 14) { const m = Math.min(a.lv, b.lv); a.lv = b.lv = m; }
   W.forEach((w, i) => { h.water[i].z = w.lv - .32; });                                   // water surface height for the renderer
-  const teeH = natural(0, 0) + teeLift, gH = natural(h.gx, h.gy) + gElev;
+  const teeH = natural(0, 0) + teeLift;
+  // raised greens (see the plateau below); on very short holes the green sits near the tee's level so the two platforms
+  // never meet in a cliff
+  let gH = natural(h.gx, h.gy) + gElev; { const dTee = Math.hypot(h.gx, h.gy) - h.gr; if (dTee < 120) gH = teeH + (gH - teeH) * sstep(25, 120, dTee); }
   h.teeZ = teeH; h.greenZ = gH;
   const tf = teeFrame(h), tee2H = natural(tf.fx * TEE2.at, tf.fy * TEE2.at) + teeLift * .7; // forward tee: its own level
+  const greenSurf = (x, y) => gH - k * (h.slx * (x - h.gx) + h.sly * (y - h.gy)) / PH.G + .06 * Math.sin((x - h.gx) * .21 + h.ph1) * Math.cos((y - h.gy) * .19 + h.ph2);
+  const GB0 = h.gr + 4.5, GB1 = h.gr + 10, GBR = h.gr + 22; // the plateau holds the green and its fringe; the bank runs out further on the approach
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const x = x0 + i * HF_STEP, y = y0 + j * HF_STEP;
     let z = natural(x, y);
-    // tee box: a flat, level platform the shape of the tee, with a short bank down to the surroundings
-    if (x * x + y * y < 900) {
-      const sd = teeBoxSD(h, x, y, false), s2 = teeBoxSD(h, x, y, true);
-      if (sd < 4.5) z += (teeH - z) * (1 - sstep(.2, 4.2, sd));
-      else if (s2 < 3.5) z += (tee2H - z) * (1 - sstep(.2, 3.2, s2));
-    }
-    // green: raised plateau tilted along the putting slope, with banks down to the surroundings
+    // green: raised plateau tilted along the putting slope (green + fringe sit on it), banks down to the surroundings.
+    // Where the fairway runs up to the green the bank is long and gentle so approaches can be run on.
     const dg = Math.hypot(x - h.gx, y - h.gy);
-    if (dg < h.gr + 9) {
-      const surf = gH - k * (h.slx * (x - h.gx) + h.sly * (y - h.gy)) / PH.G + .06 * Math.sin((x - h.gx) * .21 + h.ph1) * Math.cos((y - h.gy) * .19 + h.ph2);
-      z += (surf - z) * (1 - sstep(h.gr + .5, h.gr + 8, dg));
+    if (dg < GBR + 14) {
+      // the bank is at least wide enough to stay walkable (about 1 in 3) whatever height it has to make up
+      const gs = greenSurf(x, y), fw = dg < GB1 + 13 ? fwBlend(x, y).w : 0, room = Math.max(GB0 + 3, Math.hypot(h.gx, h.gy) - 9);
+      const out = Math.min(Math.max(GB1 + 13 * fw, GB0 + Math.min(18, Math.abs(gs - z) / .33)), Math.max(room, GB0 + 5.5));
+      if (dg < out) z += (gs - z) * (1 - sstep(GB0, out, dg));
     }
-    // bunkers: bowls with a raised lip
+    // bunkers: bowls with a raised lip (never on the putting surface itself)
     for (const b of h.bunkers) {
       const d = Math.hypot(x - b.x, y - b.y); if (d > b.r + 3) continue;
       z += -.55 * (1 - sstep(b.r * .25, b.r, d)) + .2 * Math.exp(-(((d - b.r - .4) / .9) ** 2));
@@ -81,17 +88,75 @@ function buildTerrain(h) {
     if (W.length) {
       let sd = 1e9, lw = null;
       for (const w of W) { const d = Math.hypot(x - w.x, y - w.y) - w.r; if (d < sd) { sd = d; lw = w; } }
-      if (sd < 10) {
+      if (sd < 24) {
         const lv = lw.lv;
         if (sd < 0) z = Math.min(z, lv - .36 - .8 * sstep(0, Math.min(8, lw.r * .6), -sd));
-        else { const bank = lv - .36 + .48 * sstep(0, 1.5, sd); z = bank + (z - bank) * sstep(1.5, 10, sd); }
+        else { const bank = lv - .36 + .48 * sstep(0, 1.5, sd), bw = Math.min(24, Math.max(10, 1.5 + Math.abs(z - bank) / .34)); z = bank + (z - bank) * sstep(1.5, bw, sd); }
       }
     }
     // sea: beach down to sea level
     if (h.sea) { const d = (x - h.sea.x) * h.sea.side; if (d > -45) z = z + (.35 - z) * sstep(-45, -8, d) - 1.6 * sstep(-2, 6, d); }
-    // fade to 0 at the edges so the course meets the surrounding scenery
-    const e = Math.min(i, j, nx - 1 - i, ny - 1 - j) * HF_STEP;
+    // the putting surface is protected from bunker lips and banks: what the player sees is exactly how putts break
+    // (the fringe too, except where a bunker cuts into it, so a ball on the collar never sits on a bank)
+    // past the collar the ground eases back to its own level over a bank wide enough for the height it makes up
+    if (dg < h.gr + 14) {
+      const gs = greenSurf(x, y), wb = Math.min(10, Math.max(1.3, Math.abs(gs - z) / .33));
+      let nb = 0; for (const b of h.bunkers) nb = Math.max(nb, 1 - sstep(b.r + .5, b.r + 3.5, Math.hypot(x - b.x, y - b.y))); // bunker faces keep their shape
+      const wide = 1 - sstep(h.gr + 3.7, h.gr + 3.7 + wb, dg), narrow = 1 - sstep(h.gr + .6, h.gr + 2, dg);
+      z += (gs - z) * (wide * (1 - nb) + narrow * nb);
+    }
+    // tee boxes last: flat, level platforms the shape of the tee, with a short bank down to the surroundings
+    if (x * x + y * y < 1600) {
+      const sd = teeBoxSD(h, x, y, false), s2 = teeBoxSD(h, x, y, true);
+      const w1 = Math.min(10, Math.max(4, Math.abs(teeH - z) / .33)), w2 = Math.min(8, Math.max(3, Math.abs(tee2H - z) / .33));
+      if (sd < w1 + .3) z += (teeH - z) * (1 - sstep(.2, w1 + .2, sd));
+      else if (s2 < w2 + .3) z += (tee2H - z) * (1 - sstep(.2, w2 + .2, s2));
+    }
+    // fade to 0 towards the edge of the course ground (the textured rectangle, path +-110 yd, the same one buildTexture
+    // uses), so the hole meets the surrounding scenery, which sits at 0 there, without a step or a gap
+    const e = Math.min(x - (minX - 110), (maxX + 110) - x, y - (-70), (h.len + 100) - y);
     data[j * nx + i] = z * sstep(0, HF_FADE, e);
+  }
+  // Fairways stay playable: where a fairway is steeper than a ball can stop on (outside hazard banks and green
+  // surrounds), the ground there is relaxed towards its neighbours a few times. Long rolls keep their shape.
+  for (let pass = 0; pass < 10; pass++) {
+    let changed = 0;
+    for (let j = 2; j < ny - 2; j++) for (let i = 2; i < nx - 2; i++) {
+      const c = j * nx + i, gx = (data[c + 1] - data[c - 1]) / 2, gy = (data[c + nx] - data[c - nx]) / 2; if (gx * gx + gy * gy < .1089) continue;
+      const x = x0 + i * HF_STEP, y = y0 + j * HF_STEP; if (terrainFor(h, x, y) !== 'fairway') continue;
+      if (Math.hypot(x - h.gx, y - h.gy) < h.gr + 5 || h.water.some(w => Math.hypot(x - w.x, y - w.y) < w.r + 3) || h.bunkers.some(b => Math.hypot(x - b.x, y - b.y) < b.r + 3)) continue;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const k = c + dj * nx + di; data[k] = data[k] * .5 + (data[k - 1] + data[k + 1] + data[k - nx] + data[k + nx]) * .125; }
+      changed++;
+    }
+    if (!changed) break;
+  }
+  // Water never stands above its own shore. After every feature has shaped the ground (a green or tee built next to a
+  // lake can sit lower than the lake's natural level), each lake's surface is lowered below the lowest point of the ground
+  // just past its edge, and its bed is re-carved under the new surface.
+  if (W.length) {
+    const cell = (x, y) => { const i = Math.round((x - x0) / HF_STEP), j = Math.round((y - y0) / HF_STEP); return i < 0 || j < 0 || i >= nx || j >= ny ? null : j * nx + i; };
+    const sdAt = (x, y) => { let sd = 1e9; for (const w of W) sd = Math.min(sd, Math.hypot(x - w.x, y - w.y) - w.r); return sd; };
+    const groups = []; const seen = new Set();
+    for (const w of W) { if (seen.has(w)) continue; const g = W.filter(q => q.lv === w.lv); g.forEach(q => seen.add(q)); groups.push(g); }
+    for (const g of groups) {
+      let zmin = 1e9;
+      for (const w of g) for (let a = 0; a < 6.283; a += .15) for (const dd of [1.3, 1.8, 2.4]) {
+        const x = w.x + Math.cos(a) * (w.r + dd), y = w.y + Math.sin(a) * (w.r + dd); if (sdAt(x, y) < 1.2) continue;
+        const c = cell(x, y); if (c !== null) zmin = Math.min(zmin, data[c]);
+      }
+      const z0 = g[0].lv - .32; if (zmin === 1e9 || zmin - .12 >= z0) continue;
+      const nz = zmin - .12, drop = z0 - nz, bw = Math.min(12, Math.max(4, 1.5 + (drop + .6) / .3));
+      for (const w of g) {
+        const ri = Math.ceil(w.r + bw + .5);
+        for (let y = Math.floor(w.y - ri); y <= w.y + ri; y++) for (let x = Math.floor(w.x - ri); x <= w.x + ri; x++) {
+          const c = cell(x, y); if (c === null) continue; const sd = sdAt(x, y), xx = x0 + Math.round((x - x0) / HF_STEP) * HF_STEP;
+          if (sd < 0) data[c] = Math.min(data[c], nz - .04 - .8 * sstep(0, Math.min(8, w.r * .6), -sd));
+          else if (sd < bw) data[c] = Math.min(data[c], nz - .04 + .5 * sstep(0, 1.5, sd) + (drop + .6) * sstep(1.5, bw, sd)); // a smooth bank down to the new waterline
+        }
+      }
+      g.forEach(q => { q.lv = nz + .32; });
+    }
+    W.forEach((w, i) => { h.water[i].z = w.lv - .32; });
   }
   return hf;
 }
@@ -99,8 +164,10 @@ function hfAt(h, x, y) {
   const f = h.hf || buildTerrain(h); if (f.flat) return 0;
   const gx = (x - f.x0) / HF_STEP, gy = (y - f.y0) / HF_STEP;
   if (gx < 0 || gy < 0 || gx >= f.nx - 1 || gy >= f.ny - 1) return 0;
-  const i = gx | 0, j = gy | 0, u = gx - i, v = gy - j, d = f.data, n = f.nx, o = j * n + i;
-  return d[o] * (1 - u) * (1 - v) + d[o + 1] * u * (1 - v) + d[o + n] * (1 - u) * v + d[o + n + 1] * u * v;
+  // two triangles per 1-yard cell, split along the (0,0)-(1,1) diagonal: exactly how the 3D ground mesh is built from the
+  // same nodes (engine core.js), so the ball always sits on the ground that is drawn
+  const i = gx | 0, j = gy | 0, u = gx - i, v = gy - j, d = f.data, n = f.nx, o = j * n + i, d00 = d[o], d11 = d[o + n + 1];
+  return v >= u ? d00 + (d11 - d[o + n]) * u + (d[o + n] - d00) * v : d00 + (d[o + 1] - d00) * u + (d11 - d[o + 1]) * v;
 }
 function hfGrad(h, x, y) { const e = .6; return { x: (hfAt(h, x + e, y) - hfAt(h, x - e, y)) / (2 * e), y: (hfAt(h, x, y + e) - hfAt(h, x, y - e)) / (2 * e) }; }
 // ground height for the current hole (used by drawing code)

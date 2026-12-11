@@ -46,14 +46,21 @@ function place(ctx) {
   const rnd = R(Math.round(h.len * 31 + h.gx * 7));
   const items = {}; // name -> list of matrices
   const Q = new THREE.Quaternion(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  // solid furniture becomes an obstacle for the ball (the game's obstHit): footprint radius and height in yards at scale 1
+  const SOLID = { golf_cart: [1.1, 2.0], bench: [0.75, 0.95], ball_washer: [0.16, 1.2], tee_sign: [0.62, 1.4], rock_1: [0.58, 0.33], rock_2: [0.54, 0.48], rock_3: [0.8, 0.28] };
+  h.props = [];
   const put = (name, x, y, yaw, s = 1, sy = s, dz = 0) => {
     if (!lib[name]) return;
+    if (SOLID[name]) h.props.push({ x, y, r: SOLID[name][0] * s, h: SOLID[name][1] * sy, k: name });
     Q.setFromAxisAngle(up, yaw); S.set(s, sy, s);
     (items[name] = items[name] || []).push(new THREE.Matrix4().compose(toWorld(x, y, heightAt(x, y) + dz), Q, S));
   };
   const free = (x, y, r) => {
     const k = terrainFor(h, x, y); if (k !== 'rough') return false;
     for (const t of h.trees) if (Math.hypot(t.x - x, t.y - y) < t.r + r) return false;
+    for (const p of h.props) if (Math.hypot(p.x - x, p.y - y) < p.r + r + 0.5) return false;
+    for (const d of h.decor || []) if (Math.hypot(d.x - x, d.y - y) < d.w / 2 + r + 2) return false;
+    for (const b of h.bunkers) if (Math.hypot(b.x - x, b.y - y) < b.r + r + 0.8) return false;
     return true;
   };
   // hole direction off the tee; yaw for an object facing down the hole
@@ -72,7 +79,7 @@ function place(ctx) {
   const side = (h.water.length && h.water[0].x * rx + h.water[0].y * ry > 0) ? -1 : 1;
   cartPath(group, h, side, heightAt, toWorld, terrainFor);
   { const p = h.path[Math.min(3, h.path.length - 1)], q = h.path[Math.min(4, h.path.length - 1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = (q[1] - p[1]) / l, ny = -(q[0] - p[0]) / l;
-    const off = (h.fw / 2 + 4.2) * side, cx = p[0] + nx * off, cy = p[1] + ny * off; if (terrainFor(h, cx, cy) === 'rough') put('golf_cart', cx, cy, Math.atan2(q[0] - p[0], q[1] - p[1]), 1, 1, 0.04); }
+    const off = (h.fw / 2 + 4.2) * side, cx = p[0] + nx * off, cy = p[1] + ny * off; if (terrainFor(h, cx, cy) === 'rough' && !h.trees.some(t => Math.hypot(t.x - cx, t.y - cy) < 1.6 + t.r * 0.3)) put('golf_cart', cx, cy, Math.atan2(q[0] - p[0], q[1] - p[1]), 1, 1, 0.04); }
   // scattered shrubs and rocks in the rough, plus rocks along pond banks
   const nShrub = level < 0 ? 46 : level === 0 ? 34 : level === 1 ? 18 : 6, nRock = level < 0 ? 30 : level === 0 ? 22 : level === 1 ? 12 : 4;
   const dist = (x, y) => { let d = 1e9; for (let i = 1; i < h.path.length; i++) { const a = h.path[i - 1], b = h.path[i], vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / (vx * vx + vy * vy || 1))); d = Math.min(d, Math.hypot(x - a[0] - vx * t, y - a[1] - vy * t)); } return d; };
@@ -109,13 +116,18 @@ function signAt(group, h, x, y, yaw, heightAt, toWorld) {
 }
 
 function cartPath(group, h, side, heightAt, toWorld, terrainFor) {
-  // offset the hole's centre line to one side of the fairway, resample every 2 yards, drape it on the ground
+  // offset the hole's centre line to one side of the fairway, resample every yard (the ground mesh's own spacing, so the
+  // strip follows every bump instead of cutting into it), drape it on the ground
   const pts = [], P = h.path, off = (h.fw / 2 + 4.2) * side;
   for (let i = 0; i < P.length - 1; i++) {
     const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l;
-    for (let s = 0; s < l; s += 2) pts.push([a[0] + (b[0] - a[0]) * s / l + nx * off, a[1] + (b[1] - a[1]) * s / l + ny * off]);
+    for (let s = 0; s < l; s += 1) pts.push([a[0] + (b[0] - a[0]) * s / l + nx * off, a[1] + (b[1] - a[1]) * s / l + ny * off]);
   }
-  const ok = (x, y) => { const k = terrainFor(h, x, y); return (k === 'rough') && Math.hypot(x - h.gx, y - h.gy) > h.gr + 6; };
+  // the path stays on rough, off the green surrounds, and goes round tree trunks and bunker lips (it is cut there instead)
+  const ok = (x, y) => { const k = terrainFor(h, x, y); if (k !== 'rough' || Math.hypot(x - h.gx, y - h.gy) <= h.gr + 6) return false;
+    for (const t of h.trees) if (Math.abs(t.x - x) < 8 && Math.abs(t.y - y) < 8 && Math.hypot(t.x - x, t.y - y) < 1.6 + t.r * 0.25) return false;
+    for (const b of h.bunkers) if (Math.hypot(b.x - x, b.y - y) < b.r + 2) return false;
+    return true; };
   const pos = [], idx = [], W = 1.2;
   let run = 0;
   for (let i = 1; i < pts.length; i++) {
@@ -123,7 +135,7 @@ function cartPath(group, h, side, heightAt, toWorld, terrainFor) {
     if (!ok(x1, y1) || !ok(x0, y0)) { run = 0; continue; }
     const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (y1 - y0) / l * W, ny = -(x1 - x0) / l * W;
     const v = pos.length / 3;
-    for (const [x, y] of [[x0 + nx, y0 + ny], [x0 - nx, y0 - ny], [x1 + nx, y1 + ny], [x1 - nx, y1 - ny]]) { const p = toWorld(x, y, heightAt(x, y) + 0.05); pos.push(p.x, p.y, p.z); }
+    for (const [x, y] of [[x0 + nx, y0 + ny], [x0 - nx, y0 - ny], [x1 + nx, y1 + ny], [x1 - nx, y1 - ny]]) { const p = toWorld(x, y, heightAt(x, y) + 0.06); pos.push(p.x, p.y, p.z); }
     idx.push(v, v + 2, v + 1, v + 1, v + 2, v + 3); run++;
   }
   if (!pos.length) return;

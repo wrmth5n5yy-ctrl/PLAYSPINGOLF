@@ -1239,7 +1239,9 @@ vec3 roughColor(vec3 base, vec2 q, float dc, float far, sampler2D tNz, sampler2D
   return mix(c, c * (g1 / max(.001, dot(g1, vec3(.333)))), .12 * st / .85);
 }
 `,
-  Gs = { uTime: { value: 0 }, uWind: { value: new Ye(0, 0) }, uWet: { value: 0 }, uSnow: { value: 0 } };
+  Gs = { uTime: { value: 0 }, uWind: { value: new Ye(0, 0) }, uWet: { value: 0 }, uSnow: { value: 0 },
+    // see-through cut-out for trees between the camera (uOccA) and the ball (uOccB), radius uOccR; uOccR = 0 turns it off
+    uOccA: { value: new V() }, uOccB: { value: new V() }, uOccR: { value: 0 } };
 function Rp(i, e, t, n = !0, s = !1) {
   let r = document.createElement("canvas");
   ((r.width = i), (r.height = e), t(r.getContext("2d"), i, e));
@@ -1669,7 +1671,8 @@ function xv(i, e, t) {
     };
   function x(v, b) {
     let k = d(v, b);
-    if (k <= 0) return m && (v - m.x) * m.side > -2 ? -2.5 : -2.5 * Tn(0, 7, -k) - 0.06;
+    // under the hole's own ground the scenery drops well out of the way (a hole can run several yards below 0)
+    if (k <= 0) return m && (v - m.x) * m.side > -2 ? -2.5 : -40 * Tn(0, 7, -k) - 0.06;
     let g = sn((k - 25) / 420, 0, 1),
       q = g * g,
       Z = Math.hypot(v - r, b - o),
@@ -2070,7 +2073,25 @@ function nl(i, e) {
       float ws = .25 + min(length(uWind), 25.)*.05; float hh = max(position.y,0.);
       transformed.x += sin(uTime*(1.1+ws*.5)+ph)*hh*hh*${e}*ws + uWind.x*.004*hh*hh;
       transformed.z += cos(uTime*(.9+ws*.4)+ph*1.3)*hh*hh*${e}*.7*ws - uWind.y*.004*hh*hh;`,
-        )),
+        ).replace("#include <project_vertex>", `#include <project_vertex>
+      { vec4 ow = vec4(transformed, 1.);
+      #ifdef USE_INSTANCING
+      ow = instanceMatrix * ow;
+      #endif
+      vOccW = (modelMatrix * ow).xyz; }`)),
+      (t.vertexShader = "varying vec3 vOccW;\n" + t.vertexShader),
+      // trees between the camera and the ball dissolve (ordered dither) inside a soft tube along the line of sight,
+      // so the ball is never hidden behind foliage; shadows are unaffected
+      (t.fragmentShader = "varying vec3 vOccW; uniform vec3 uOccA, uOccB; uniform float uOccR;\n" + t.fragmentShader.replace(
+        "void main() {",
+        `void main() {
+      { float k = 1. - smoothstep(1.4, 3.2, length(vOccW - uOccA)); // leaves and bark right at the lens fade out too
+        if (uOccR > 0.) { vec3 ab = uOccB - uOccA; float L2 = max(dot(ab, ab), 1e-3), tt = dot(vOccW - uOccA, ab) / L2;
+          if (tt > 0. && tt < 1.) { float L = sqrt(L2), d = length(vOccW - uOccA - ab * tt), end = (1. - tt) * L;
+            float r = uOccR * smoothstep(.35, 2.2, end) * smoothstep(0., 1.5, tt * L);
+            k = max(k, 1. - smoothstep(r * .55, r, d)); } }
+        if (k > 0.) { vec2 q = mod(floor(gl_FragCoord.xy), 4.); float b = mod(q.x * 2. + q.y * 7. + floor(q.y * .5) * 3. + floor(q.x * .5) * 5., 16.) / 16.;
+          if (b < k * .94) discard; } }`)),
       // keep cut-out foliage solid at a distance: smaller mip levels average leaf edges into transparency,
       // so canopies would vanish below the alpha cut-off (the "bare stick" trees). Boost alpha by mip level.
       (t.fragmentShader = t.fragmentShader.replace(
@@ -2277,8 +2298,11 @@ function Vv(i, e, t) {
     ((u.mats = o.map((p) => {
       let h = p.r * t.tree.tw * (n === "cactus" ? 0.8 : 1) * ((sp && sp.slim) || 1),
         f = p.h * (n === "cactus" ? 0.9 : 1.05) * ((sp && sp.tall) || 1);
+      // the trunk stands on the lowest ground under its base, so on a slope no root hangs in the air
+      let gz = Re.heightAt(p.x, p.y);
+      for (let a = 0; a < 6.28; a += 1.05) gz = Math.min(gz, Re.heightAt(p.x + Math.cos(a) * 0.6, p.y + Math.sin(a) * 0.6));
       return new Le().compose(
-        nn(p.x, p.y, Re.heightAt(p.x, p.y) - 0.05),
+        nn(p.x, p.y, gz - 0.05),
         new Be().setFromAxisAngle(new V(0, 1, 0), (p.x * 13.7 + p.y * 7.1) % 6.28),
         new V(h, f, h),
       );
@@ -2591,16 +2615,20 @@ function Nv(i, e, t) {
   let h = lt(t.rough),
     f = Iv(e, { x0: a, x1: u, y0: c, y1: l }, Re.terrainFor);
   ((f.sandCol = lt(t.sand[1]).lerp(lt(t.sand[0]), 0.35)), (Re.heightAt = e.heightAt || f.heightAt));
-  let z = Wv(p, h, f),
-    y = new Dn(r, o, Math.ceil(r / 1.2), Math.ceil(o / 1.2));
+  // The ground mesh has a vertex on every node of the hole's 1-yard height map and the same triangle split that the game's
+  // hfAt() uses, so the ground you see is exactly the ground the ball rolls on (no floating or sunken ball, no grass or
+  // props hovering over a bunker lip). The texture is mapped from its own rectangle (a..u, c..l).
+  let z = Wv(p, h, f), X0 = Math.ceil(a), X1 = Math.floor(u), Y0 = Math.ceil(c), Y1 = Math.floor(l),
+    y = new Dn(X1 - X0, Y1 - Y0, X1 - X0, Y1 - Y0);
   y.rotateX(-Math.PI / 2);
-  { // shape the ground from the shared height map (game coords: x = cx + px, y = cy - pz)
-    const cx = (a + u) / 2, cy = (c + l) / 2, P = y.attributes.position;
-    for (let k = 0; k < P.count; k++) P.setY(k, Re.heightAt(cx + P.getX(k), cy - P.getZ(k)));
-    P.needsUpdate = !0; y.computeVertexNormals();
+  const gcx = (X0 + X1) / 2, gcy = (Y0 + Y1) / 2;
+  { // shape the ground from the shared height map (game coords: x = cx + px, y = cy - pz) and map the texture by position
+    const P = y.attributes.position, U = y.attributes.uv;
+    for (let k = 0; k < P.count; k++) { const gx = gcx + P.getX(k), gy = gcy - P.getZ(k); P.setY(k, Re.heightAt(gx, gy)); U.setXY(k, (gx - a) / r, (gy - c) / o); }
+    P.needsUpdate = !0; U.needsUpdate = !0; y.computeVertexNormals();
   }
   let m = new Pe(y, z);
-  (m.position.copy(nn((a + u) / 2, (c + l) / 2, 0)), (m.receiveShadow = !0), (m.userData.disp = [z, p, f.mask, f.edge].filter(Boolean)), i.add(m));
+  (m.position.copy(nn(gcx, gcy, 0)), (m.receiveShadow = !0), (m.userData.disp = [z, p, f.mask, f.edge].filter(Boolean)), i.add(m));
   let d = (c + l) / 2;
   if (e.sea) {
     let x = new Pe(new Dn(2e4, 24e3), Zp(t, !0));
@@ -2950,6 +2978,7 @@ function Kv(i) {
     (gt.castShadow = y.y > 0.02 && a < 2));
   let x = i.ball;
   (Kr.position.copy(nn(x.x, x.y, x.z + 0.05 + Re.heightAt(x.x, x.y))),
+    Gs.uOccA.value.copy(Ft.position), Gs.uOccB.value.copy(Kr.position), (Gs.uOccR.value = i.hideBall || i.occ === !1 ? 0 : 2.4),
     (Kr.visible = !i.hideBall),
     i.pin
       ? ((ni.visible = !0),

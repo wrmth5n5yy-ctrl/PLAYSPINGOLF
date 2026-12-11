@@ -182,7 +182,7 @@ function feKey(e) {
 // follow the game: leaving the menu hides the front end; coming back to the menu shows the hub
 function feTick(dt) {
   FE.t += dt;
-  if (!S.menu && FE.screen !== 'off' && FE.screen !== 'boot') feShow('off');
+  if (!S.menu && FE.screen !== 'off') feShow('off'); // a round that starts during the boot (deep link, co-op join) hides it too
   else if (S.menu && FE.screen === 'off') feShow('hub');
   if (FE.screen === 'boot' && FE.t > (FE.short ? 2.6 : 5.2)) feBootDone();
 }
