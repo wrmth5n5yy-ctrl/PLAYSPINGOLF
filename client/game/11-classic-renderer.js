@@ -238,10 +238,12 @@ function buildPineSprite(cols, v) {
   });
 }
 function buildSprites(tt) {
-  if (tt.kind === 'broad') return [0, 1, 2].map(v => dressSprite(buildBroadSprite(tt.cols[v], v)));
-  if (tt.kind === 'pine') return [0, 1, 2].map(v => dressSprite(buildPineSprite(tt.cols[v], v)));
+  // three looks per course; a theme with fewer colour pairs (Obsidian Isle has two) reuses them instead of crashing
+  const C = v => tt.cols[v % tt.cols.length];
+  if (tt.kind === 'broad') return [0, 1, 2].map(v => dressSprite(buildBroadSprite(C(v), v)));
+  if (tt.kind === 'pine') return [0, 1, 2].map(v => dressSprite(buildPineSprite(C(v), v)));
   return [0, 1, 2].map(v => dressSprite(mkSprite(g => {
-    const R = rng(50 + v), cols = tt.cols[v];
+    const R = rng(50 + v), cols = C(v);
     if (tt.kind === 'broad') {
       g.fillStyle = '#4b3523'; g.fillRect(74, 120, 12, 80);
       for (const [x, y, r] of [[80, 70, 56], [52, 92, 40], [108, 92, 40], [80, 108, 38], [60, 56, 34], [102, 56, 34]]) blob(g, x, y, r, cols[0], cols[1]);

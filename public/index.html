@@ -910,7 +910,7 @@ body.fe-setup #menu .fe-hide{display:none!important}
   <div id="rtgBody"></div></div></div>
 <div id="dev"><div class="lcard"><button id="devClose" class="x">✕</button><h2>🛠 Owner tools</h2><div id="devBody"></div><div id="devMsg" class="sm"></div></div></div>
 <div id="overlay"><div id="ocard"></div></div>
-<script src="/engine.js?v=dc27f38b5a"></script>
+<script src="/engine.js?v=e327201d6f"></script>
 <script>
 // ---------- Physics (units: yards, seconds) ----------
 const PH = { G: 10.72, KD: 0.00437, CD: 0.25, CLK: 1.6, CLMAX: 0.27, RB: 0.0233, K: 0.10472 };
@@ -1754,10 +1754,10 @@ function buildTerrain(h) {
     for (const w of W) { if (seen.has(w)) continue; const g = W.filter(q => q.lv === w.lv); g.forEach(q => seen.add(q)); groups.push(g); }
     for (const g of groups) {
       let zmin = 1e9;
-      for (const w of g) for (let a = 0; a < 6.283; a += .15) for (const dd of [1.3, 1.8, 2.4]) {
-        const x = w.x + Math.cos(a) * (w.r + dd), y = w.y + Math.sin(a) * (w.r + dd); if (sdAt(x, y) < 1.2) continue;
-        const c = cell(x, y); if (c !== null) zmin = Math.min(zmin, data[c]);
-      }
+      // the whole band the water mesh covers past the circles (up to ~2.4 yd) must be dry ground: lowest grid node in it
+      for (const w of g) { const ri = Math.ceil(w.r + 2.5);
+        for (let y = Math.floor(w.y - ri); y <= w.y + ri; y++) for (let x = Math.floor(w.x - ri); x <= w.x + ri; x++) {
+          const sd = sdAt(x, y); if (sd < .35 || sd > 2.4) continue; const c = cell(x, y); if (c !== null) zmin = Math.min(zmin, data[c]); } }
       const z0 = g[0].lv - .32; if (zmin === 1e9 || zmin - .12 >= z0) continue;
       const nz = zmin - .12, drop = z0 - nz, bw = Math.min(12, Math.max(4, 1.5 + (drop + .6) / .3));
       for (const w of g) {
@@ -2890,10 +2890,12 @@ function buildPineSprite(cols, v) {
   });
 }
 function buildSprites(tt) {
-  if (tt.kind === 'broad') return [0, 1, 2].map(v => dressSprite(buildBroadSprite(tt.cols[v], v)));
-  if (tt.kind === 'pine') return [0, 1, 2].map(v => dressSprite(buildPineSprite(tt.cols[v], v)));
+  // three looks per course; a theme with fewer colour pairs (Obsidian Isle has two) reuses them instead of crashing
+  const C = v => tt.cols[v % tt.cols.length];
+  if (tt.kind === 'broad') return [0, 1, 2].map(v => dressSprite(buildBroadSprite(C(v), v)));
+  if (tt.kind === 'pine') return [0, 1, 2].map(v => dressSprite(buildPineSprite(C(v), v)));
   return [0, 1, 2].map(v => dressSprite(mkSprite(g => {
-    const R = rng(50 + v), cols = tt.cols[v];
+    const R = rng(50 + v), cols = C(v);
     if (tt.kind === 'broad') {
       g.fillStyle = '#4b3523'; g.fillRect(74, 120, 12, 80);
       for (const [x, y, r] of [[80, 70, 56], [52, 92, 40], [108, 92, 40], [80, 108, 38], [60, 56, 34], [102, 56, 34]]) blob(g, x, y, r, cols[0], cols[1]);
@@ -5569,7 +5571,7 @@ if (HOLIDAY) {
 
 // test hooks for tests/map-audit.mjs (camera, ball and tree internals)
 window.__golfStartHole = i => { document.getElementById('overlay').classList.remove('show'); startHole(i); };
-window.__golfT = { trunkR, obstHit, boxPush, V, camTarget, updateCam3, camModeTarget, camFlyStart, makeBall, CLUBS, LIES, SURF, treeHit, ballPos, curClub, slopeAt, teeSD, distPath, fwPath, surfaceSD, setSnap: v => { snapV = v; }, PXY, recommendClub, lieMod, use3D: () => window.__g3on };
+window.__golfT = { doSwing, finishShot, nextHole, caddieAim, computeCaddie, trunkR, obstHit, boxPush, V, camTarget, updateCam3, camModeTarget, camFlyStart, makeBall, CLUBS, LIES, SURF, treeHit, ballPos, curClub, slopeAt, teeSD, distPath, fwPath, surfaceSD, setSnap: v => { snapV = v; }, PXY, recommendClub, lieMod, use3D: () => window.__g3on };
 window.__golf = { CAM, FE, feShow, terrainFor, buildTexture, courseHoles, lieSlope, camGreenToggle, camFreeToggle, camOrbitCup, terrain, newShot, stepBall, hfAt, hfGrad, buildTerrain, rollSlope, makeHole: (typeof makeHole !== 'undefined' ? makeHole : null), dailyStart, dailyOpen, DCUR, UN, unSave, dailyScore, S, applyLook, WX, TIMES, LIVE, liveLoad, COURSES, HK, ITEMS, APPAREL, APPAREL_BY, apparelAttr, SAVE, MOD, SHOTS, renderShots, applyShot, PH, finalCard, rtgNew, rtgSim, rtgFinish, rtgOpen, rtgRating, rtgOffers, rtgEndYear, rtgPro, rtgPlay, RTG_HS, RTG_COLLEGES, rtgRoster, rtgSeason, BPP, ATTRS, carNew, carFinish, carSim, carPlay, carOpen, carRender, carRating, carEndSeason, carEvent, TOURS, PROS, BRANDS, HK, Dev, Pay, SAVE, Net, CO, coBoard, coGo, coHost, coJoin, gainXP, BP, courseLocked, DIFF, takeAdvice, buildAdvice, tourBoard, makeField, S, COURSES, MODES, startRound, openMenu, advance, doSwing, setClub, setSpin, V, startHole, finishShot, SAVE, WX, TIMES, applyLook, award, openShop, closeShop, renderShop, ITEMS, refreshBuild, ATTRS, FX, profOpen, pfRender, get STATS() { return STATS; }, get LK() { return LK; } };
 })();
 

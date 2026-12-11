@@ -24,7 +24,7 @@ const report = {};
 for (const cid of courses) {
   if (only && !only.includes(cid)) continue;
   report[cid] = [];
-  await page.evaluate((cid) => { const G = window.__golf, S = G.S; S.course = G.COURSES.findIndex(c => c.id === cid); S.mode = G.COURSES[S.course].tour ? 'tour' : 'stroke'; S.nHoles = 18; S.flyOn = false; S.wxSel = 1; S.tmSel = 2; G.startRound(); }, cid);
+  await page.evaluate((cid) => { const G = window.__golf, S = G.S; S.course = G.COURSES.findIndex(c => c.id === cid); S.mode = G.COURSES[S.course].tour ? 'tour' : 'stroke'; S.nHoles = 18; S.flyOn = false; S.wxSel = 1; S.tmSel = 2; { const c = G.COURSES[S.course], SV = G.SAVE; if (SV.bp && SV.bp.maps) SV.bp.maps[c.id] = true; if (SV.courses) SV.courses[c.id] = true; } G.startRound(); }, cid);
   for (const hn of HS) { const i = hn - 1;
     const has = await page.evaluate((i) => i < window.__golf.S.round.holes.length, i); if (!has) break;
     await page.evaluate((i) => { if (window.__golf.S.hi !== i) window.__golfStartHole(i); }, i);

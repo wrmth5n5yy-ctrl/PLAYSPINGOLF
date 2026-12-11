@@ -99,10 +99,10 @@ await page.evaluate(() => {
     for (const w of h.water) {
       if (w.z === undefined) continue;
       // the water mesh reaches ~2 yd past the circles; where it stops the ground must already be above the water
-      for (let a = 0; a < 6.28; a += .2) for (const dd of [1.3, 1.7, 2.2]) {
+      for (let a = 0; a < 6.28; a += .2) for (const dd of [1.0, 1.4, 1.8, 2.2]) {
         const x = w.x + Math.cos(a) * (w.r + dd), y = w.y + Math.sin(a) * (w.r + dd);
-        const du = Math.min(...h.water.map(q => Math.hypot(x - q.x, y - q.y) - q.r)); if (du < 1.25) continue; // distance to the whole lake
-        const g = hz(x, y); if (g < w.z - .01) { add('water', 'water surface above the ground where the water mesh ends (hard edge)', x, y, w.z - g); a = 9; break; }
+        const du = Math.min(...h.water.map(q => Math.hypot(x - q.x, y - q.y) - q.r)); if (du < dd - .05) continue; // (inside another circle of the lake)
+        const g = hz(x, y); if (g < w.z - .01) { add('water', 'water surface above the dry ground around the lake', x, y, w.z - g); a = 9; break; }
       }
     }
     { const s = tf(0, 20); if (s === 'water' && !h.targets) add('water', 'water directly in front of the tee', 0, 20); }

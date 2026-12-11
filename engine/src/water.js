@@ -9,7 +9,8 @@ export function buildWater(ctx) {
   const W = hole.water; if (!W.length) return null;
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (const w of W) { x0 = Math.min(x0, w.x - w.r - 2); x1 = Math.max(x1, w.x + w.r + 2); y0 = Math.min(y0, w.y - w.r - 2); y1 = Math.max(y1, w.y + w.r + 2); }
-  const step = 0.8, nx = Math.ceil((x1 - x0) / step) + 1, ny = Math.ceil((y1 - y0) / step) + 1;
+  // fine grid: the shoreline is where the interpolated depth crosses 0, so a coarse grid draws it as a sawtooth
+  const step = 0.45, nx = Math.ceil((x1 - x0) / step) + 1, ny = Math.ceil((y1 - y0) / step) + 1;
   // lake level at a point: the level of the circle it is in, else of the nearest circle edge
   const levelAt = (x, y) => { let best = null, bd = 1e9; for (const w of W) { const d = Math.hypot(x - w.x, y - w.y) - w.r; if (d < bd) { bd = d; best = w; } } return { z: best.z !== undefined ? best.z : 0.025, d: bd }; };
   const pos = [], dep = [], idx = [], vid = new Int32Array(nx * ny).fill(-1);

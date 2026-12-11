@@ -140,10 +140,10 @@ function buildTerrain(h) {
     for (const w of W) { if (seen.has(w)) continue; const g = W.filter(q => q.lv === w.lv); g.forEach(q => seen.add(q)); groups.push(g); }
     for (const g of groups) {
       let zmin = 1e9;
-      for (const w of g) for (let a = 0; a < 6.283; a += .15) for (const dd of [1.3, 1.8, 2.4]) {
-        const x = w.x + Math.cos(a) * (w.r + dd), y = w.y + Math.sin(a) * (w.r + dd); if (sdAt(x, y) < 1.2) continue;
-        const c = cell(x, y); if (c !== null) zmin = Math.min(zmin, data[c]);
-      }
+      // the whole band the water mesh covers past the circles (up to ~2.4 yd) must be dry ground: lowest grid node in it
+      for (const w of g) { const ri = Math.ceil(w.r + 2.5);
+        for (let y = Math.floor(w.y - ri); y <= w.y + ri; y++) for (let x = Math.floor(w.x - ri); x <= w.x + ri; x++) {
+          const sd = sdAt(x, y); if (sd < .35 || sd > 2.4) continue; const c = cell(x, y); if (c !== null) zmin = Math.min(zmin, data[c]); } }
       const z0 = g[0].lv - .32; if (zmin === 1e9 || zmin - .12 >= z0) continue;
       const nz = zmin - .12, drop = z0 - nz, bw = Math.min(12, Math.max(4, 1.5 + (drop + .6) / .3));
       for (const w of g) {

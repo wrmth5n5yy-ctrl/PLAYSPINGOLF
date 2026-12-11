@@ -281,3 +281,9 @@ clubhouse at dusk. Plan, in order:
 - **Tests (run in the cloud, software renderer):** tests/frontend.mjs (58 checks, all pass, screenshots at 6 sizes), tests/menu-layout.mjs pass, tests/browser-modes.mjs pass, tests/swing-physics.mjs pass.
 - tests/ui-audit.mjs ran over hub, title, settings, challenges, setup, shop, pass, profile, daily, career, Road to Glory, co-op, in-round and pause. Remaining "DEAD" lines are already-selected options (clicking the current choice), caption labels, or false negatives checked by hand (career/RtG playing-style buttons and co-op Join with no code both work). Disabled "Pass Lv N" shop buttons are status labels.
 - Not deployed; branch `overhaul`.
+
+### 2026-12-11: every course map audited and fixed (web)
+- See docs/MAP-AUDIT.md for the per-course results, every fix and what remains. New tests: tests/map-audit.mjs,
+  play-rounds.mjs, props-collision.mjs, map-render.mjs, memory.mjs.
+- Biggest finds: the far scenery covered any hole lying below -2.5 yd (tees/greens/lakes hidden, furniture looked sunk);
+  the drawn ground and the ball's ground differed by up to 0.5 yd; Obsidian Isle crashed on load.
