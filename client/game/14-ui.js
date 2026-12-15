@@ -87,6 +87,7 @@ const SEGS = [
   { cls: 'seg-assist', opts: ASSIST, get: () => S.assist, set: v => { S.assist = v; } },
   { cls: 'seg-gfx', opts: ['Auto', 'Low', 'Medium', 'High', 'Ultra', 'Classic'], get: () => GFX_OPTS.indexOf(S.quality), set: v => { S.quality = GFX_OPTS[v]; gsAuto = 1.5; resize(); gfxLabel(); } },
   { cls: 'seg-vol', opts: ['25%', '50%', '75%', '100%'], get: () => [.25, .5, .75, 1].indexOf(S.vol), set: v => { S.vol = [.25, .5, .75, 1][v]; out(); } },
+  { cls: 'seg-music', opts: ['Off', 'Low', 'Medium', 'High'], get: () => S.music == null ? 1 : S.music, set: v => { S.music = v; } },
   { cls: 'seg-sens', opts: ['Low', 'Normal', 'High'], get: () => [.6, 1, 1.6].indexOf(S.sens), set: v => { S.sens = [.6, 1, 1.6][v]; } },
   { cls: 'seg-grass', opts: ['Off', 'Less', 'Normal', 'More'], get: () => [0, .5, 1, 1.4].indexOf(S.grassMul), set: v => { S.grassMul = [0, .5, 1, 1.4][v]; gfxOpts(); } },
   { cls: 'seg-res', opts: ['Sharp', 'Balanced', 'Fast'], get: () => [1, .85, .7].indexOf(S.resMul), set: v => { S.resMul = [1, .85, .7][v]; gfxOpts(); } },

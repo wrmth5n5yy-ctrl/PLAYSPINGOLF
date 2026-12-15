@@ -12,7 +12,7 @@ function frame(now) {
 }
 let wxT = 0;
 function update(dt) {
-  ambSnd.update(dt); { const fb = S.state === 'flight' && S.flying; rollSnd.set(fb && fb.roll && !fb.done ? Math.hypot(fb.vx, fb.vy) : 0, fb ? terrain(fb.x, fb.y) : 'fairway'); }
+  ambSnd.update(dt); MUS.update(dt); { const fb = S.state === 'flight' && S.flying; rollSnd.set(fb && fb.roll && !fb.done ? Math.hypot(fb.vx, fb.vy) : 0, fb ? terrain(fb.x, fb.y) : 'fairway'); }
   wxT -= dt; if (wxT <= 0) { wxT = .5; if (LK && (AC || LK.wx.rain)) rainSnd.set(LK.wx.rain); }
   if (S.menu) { menuCam(); S.trailA = 0; return; }
   if (S.state === 'loading') return;

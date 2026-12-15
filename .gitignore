@@ -1,3 +1,9 @@
 node_modules/
 .wrangler/
 .dev.vars
+# Unreal build output
+unreal/**/Binaries/
+unreal/**/Intermediate/
+unreal/**/Saved/
+unreal/**/DerivedDataCache/
+unreal/**/Plugins/*/Resources/mcp-bridge/node_modules/
