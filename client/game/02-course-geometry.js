@@ -72,15 +72,16 @@ function terrainFor(h, x, y) {
 // (water > green > sand > fringe > tee > fairway). out = [short grass, green, fairway, sand]. The 3D ground uses them
 // for crisp, stair-free edges (engine/src/edges.js); the engine finds this as terrainFor.sd.
 function surfaceSD(h, x, y, out) {
-  let wat = -1e9, bun = -1e9;
-  if (h.sea) { const d = (x - h.sea.x) * h.sea.side; wat = d; bun = Math.min(-d, d + 7); }
+  // The shoreline takes priority over inland ponds, greens and bunkers.
+  let wat = -1e9, bun = -1e9, beach = -1e9;
+  if (h.sea) { const d = (x - h.sea.x) * h.sea.side; wat = d + 7; beach = Math.min(-d, d + 7); }
   for (const w of h.water) { const dx = x - w.x, dy = y - w.y; if (Math.abs(dx) < w.r + 8 && Math.abs(dy) < w.r + 8) wat = Math.max(wat, w.r - Math.hypot(dx, dy)); }
   for (const b of h.bunkers) { const dx = x - b.x, dy = y - b.y; if (Math.abs(dx) < b.r + 8 && Math.abs(dy) < b.r + 8) bun = Math.max(bun, b.r - Math.hypot(dx, dy)); }
   const dg = Math.hypot(x - h.gx, y - h.gy), g = h.gr - dg, fr = g + 3.5, te = x * x + y * y < 800 ? -teeSD(h, x, y) : -8, fa = h.fw / 2 - distPath(fwPath(h), x, y);
   out[0] = Math.min(-wat, Math.max(g, Math.min(-bun, Math.max(fr, te, fa))));
   out[1] = Math.min(-wat, g);
   out[2] = Math.min(-wat, -g, -bun, -fr, -te, fa);
-  out[3] = Math.min(-wat, -g, bun);
+  out[3] = Math.max(beach, Math.min(-wat, -g, bun));
   return out;
 }
 terrainFor.sd = surfaceSD;
@@ -151,6 +152,8 @@ function makeHole(course, o) {
     h.trees.push({ x, y, r, h: tt.h[0] + R() * (tt.h[1] - tt.h[0]), v: Math.floor(R() * 3) });
   }
   if (th.decor && !o.noTrees && !o.range) placeDecor(h, th, R, o);
+  const xs=h.path.map(p=>p[0]);
+  h.bounds={left:Math.min(...xs)-110,right:Math.max(...xs)+110,back:-70,front:h.len+100};
   return h;
 }
 // signature hazards for tournament holes
@@ -178,7 +181,23 @@ function placeDecor(h, th, R, o) {
   if (dc.club && (o.finale || o.first)) { const x = h.gx + dx * (h.gr + 38) + px * 10, y = h.gy + dy * (h.gr + 38) + py * 10; out.push({ k: 'club', x, y, w: 46, h: 16, v: 0 }); }
   if (dc.flowers) for (let k = 0; k < 26; k++) { const t = k < 12 ? .82 + R() * .18 : R(), kk = Math.round(t * (n - 1)), q = path[kk], s = R() < .5 ? 1 : -1, off = h.fw / 2 + 2.5 + R() * 9, x = q[0] + py * -s * off * -1 * 0 + (path[Math.min(n - 1, kk + 1)][1] - path[Math.max(0, kk - 1)][1]) / Math.max(1, Math.hypot(path[Math.min(n - 1, kk + 1)][0] - path[Math.max(0, kk - 1)][0], path[Math.min(n - 1, kk + 1)][1] - path[Math.max(0, kk - 1)][1])) * s * off, y = q[1] - (path[Math.min(n - 1, kk + 1)][0] - path[Math.max(0, kk - 1)][0]) / Math.max(1, Math.hypot(path[Math.min(n - 1, kk + 1)][0] - path[Math.max(0, kk - 1)][0], path[Math.min(n - 1, kk + 1)][1] - path[Math.max(0, kk - 1)][1])) * s * off; if (free(x, y, 3) && terrainFor(h, x, y) === 'rough') out.push({ k: 'azalea', x, y, w: 5 + R() * 4, h: 3.2 + R() * 2, v: Math.floor(R() * 3) }); }
 }
+function ballOutside(h,b) {
+  const r=h.bounds;
+  return !Number.isFinite(b.x+b.y+b.z) || (r && (b.x<r.left||b.x>r.right||b.y<r.back||b.y>r.front));
+}
 function courseHoles(course, n) {
+  const holes = scheduledHoles(course,n);
+  if (!course.liveHoles) return holes;
+  holes.forEach((h,i)=>{
+    const o=course.liveHoles[i+1];
+    if (!o) return;
+    if (o.par) h.par=o.par;
+    const x=h.gx+o.x, y=h.gy+o.y;
+    if (terrainFor(h,x,y)==='green') { h.px=x; h.py=y; }
+  });
+  return holes;
+}
+function scheduledHoles(course, n) {
   if (course.defs) return course.defs.slice(0, n).map((d, i) => makeHole(course, { seed: course.seed + i * 131, par: d.par, len: d.len, feat: d.feat, nm: d.nm, finale: i === course.defs.length - 1, first: i === 0 }));
   return Array.from({ length: n }, (_, i) => makeHole(course, { seed: course.seed + i * 131, par: course.pars[i % course.pars.length] }));
 }

@@ -40,37 +40,40 @@ function coBroadcast() { Net.toAll({ t: 'state', players: CO.players.map(p => ({
 Net.onJoin = () => { };
 Net.onLeave = id => {
   if (!CO.on) return;
-  if (CO.host) { const p = CO.players.find(q => q.id === id); if (p) { if (CO.started) p.off = true; else CO.players = CO.players.filter(q => q !== p); coBroadcast(); toast(`👋 ${escH(p.name)} left`); } }
-  else if (id === 'host') { toast('The host left the game'); coLeave(); }
+  if (CO.host) { const p = CO.players.find(q => q.id === id); if (p) { if (CO.started) p.off = true; else CO.players = CO.players.filter(q => q !== p); teamPlayerOff(id); coBroadcast(); toast(`👋 ${escH(p.name)} left`); } }
+  else if (id === 'host') { if (teamTryResume()) return; toast('The host left the game'); coLeave(); }
 };
 Net.onMsg = (from, m) => {
+  if (!m || typeof m.t!=='string' || (!CO.host && from!=='host')) return;
   if (!CO.on) return;
   if (CO.host) {
     if (CO.blocked.has(from)) return;
     if (m.t === 'hello' || m.t === 'adm' || m.t === 'live') { modNet(from, m); return; }
-    if (m.t === 'score') { const p = CO.players.find(q => q.id === from); if (p) { p.sc[m.i] = m.s; coBroadcast(); } }
+    if (teamHostMsg(from, m)) return;
+    if (m.t === 'score' && CO.started && Number.isInteger(m.i) && m.i >= 0 && m.i < CO.cfg.n && Number.isInteger(m.s) && m.s > 0 && m.s <= 20) { const p = CO.players.find(q => q.id === from); if (p) { p.sc[m.i] = m.s; coBroadcast(); } }
   } else {
     if (modGuest(m)) return;
+    if (teamGuestMsg(m)) return;
     if (m.t === 'welcome') CO.me = m.id;
     else if (m.t === 'state') { CO.players = m.players; CO.cfg = m.cfg; CO.started = m.started; renderLobby(); renderCoop(); renderMod(); }
     else if (m.t === 'start') beginCoop(m.cfg, m.plan);
   }
 };
-function coCfgFromUI() { const c = COURSES.find(x => x.id === $('coCourse').value) || COURSES[0]; return { course: c.id, n: +$('coHoles').value, diff: { ...DIFF } }; }
+function coCfgFromUI() { const c = COURSES.find(x => x.id === $('coCourse').value) || COURSES[0]; return { course: c.id, n: +$('coHoles').value, diff: { ...DIFF }, ...teamCfgExtra() }; }
 async function coHost() {
   $('coMsg').textContent = 'Creating room…';
   try { const code = await Net.hostGame(); CO.on = true; CO.host = true; CO.me = Net.bcMode ? 'host' : 'me'; CO.started = false; CO.players = [{ id: CO.me, name: myName(), sc: [], off: false }]; CO.cfg = coCfgFromUI(); $('coMsg').textContent = ''; coBroadcast(); showCoView(); }
   catch (e) { $('coMsg').textContent = e.message || 'Could not start a room.'; coLeave(true); }
 }
 async function coJoin() {
-  const code = $('coCode').value.trim().toUpperCase(); if (code.length < 4) { $('coMsg').textContent = 'Enter the 5-letter code.'; return; }
+  const code = $('coCode').value.trim().toUpperCase(); if (!/^[A-Z2-9]{5}$/.test(code)) { $('coMsg').textContent = 'Enter the five-character room code.'; return; }
   $('coMsg').textContent = 'Connecting…';
   try { await Net.joinGame(code); CO.on = true; CO.host = false; CO.started = false; CO.players = []; (async () => { const adm = isOwnerDev() ? await admToken() : ''; Net.toHost({ t: 'hello', name: myName(), did: myDid(), uid: SAVE.uid, adm }); })(); $('coMsg').textContent = ''; showCoView(); }
   catch (e) { $('coMsg').textContent = e.message || 'Could not join.'; coLeave(true); }
 }
 function coLeave(quiet) {
   CO.watched = false; try { watchChip(false); } catch (e) { } MOD.sel = null; MOD.live = {}; MOD.img = {}; MOD.route = {}; MOD.screens = false; CO.locked = false; S.pm = { dist: 1, wind: 1, prec: 1 }; S.frozenUntil = 0; CO.blocked = new Set(); CO.mods = { wind: 1, dist: 1 }; try { closeMod(); } catch (e) { }
-  Net.close(); CO.on = false; CO.host = false; CO.players = []; CO.started = false; CO.plan = null; modButtons();
+  teamEnd(); Net.close(); CO.on = false; CO.host = false; CO.players = []; CO.started = false; CO.plan = null; modButtons();
   if (DIFFBK) { Object.assign(DIFF, DIFFBK); DIFFBK = null; syncDiff(); }
   S.coop = false; $('coop').classList.remove('show'); if (!quiet) { $('lobby').classList.remove('show'); } showCoView();
 }
@@ -80,15 +83,22 @@ function renderLobby() {
   $('coPlayers').innerHTML = CO.players.map((p, i) => `<div class="cop${p.off ? ' off' : ''}"><i style="background:hsl(${(i * 67) % 360} 70% 60%)"></i><b>${escH(p.name)}</b>${i === 0 ? '<em>host</em>' : ''}${p.id === CO.me ? '<em class="me">you</em>' : ''}</div>`).join('');
   const cfg = CO.cfg; if (cfg) { const c = COURSES.find(x => x.id === cfg.course); $('coInfo').textContent = `${c ? c.name : ''} · ${cfg.n} holes`; }
   $('coCfg').style.display = CO.host && !CO.started ? '' : 'none'; $('coGo').style.display = CO.host ? '' : 'none'; modButtons(); $('coGo').textContent = CO.started ? '▶ Start new round' : '▶ Start round'; $('coWait').style.display = CO.host ? 'none' : '';
+  teamLobby();
 }
 function coGo() {
-  if (!CO.host) return; const cfg = coCfgFromUI(); CO.cfg = cfg; const c = COURSES.find(x => x.id === cfg.course); S.course = COURSES.indexOf(c); S.nHoles = cfg.n; S.mode = 'stroke';
-  const plan = planWeather(cfg.n); CO.players.forEach(p => { p.sc = []; }); CO.started = true; Net.toAll({ t: 'start', cfg, plan }); beginCoop(cfg, plan);
+  if (!CO.host) return; const cfg = coCfgFromUI();
+  if (COURSES.find(c=>c.id===cfg.course)?.unavailable) return toast('Course temporarily unavailable');
+  if (cfg.fmt && ['A','B'].some(t=>CO.players.filter(p=>!p.off && cfg.teams[p.id]===t).length!==2)) {
+    $('coInfo').textContent='Team modes need two players on each side. Select a player to switch sides.';
+    return;
+  }
+  CO.cfg = cfg; const c = COURSES.find(x => x.id === cfg.course); S.course = COURSES.indexOf(c); S.nHoles = cfg.n; S.mode = 'stroke';
+  const plan = planWeather(cfg.n); teamPlan(cfg, plan); CO.players.forEach(p => { p.sc = []; }); CO.started = true; Net.toAll({ t: 'start', cfg, plan }); beginCoop(cfg, plan);
 }
 function beginCoop(cfg, plan) {
   CO.cfg = cfg; CO.plan = plan; CO.started = true; const ci = COURSES.findIndex(x => x.id === cfg.course); S.course = ci < 0 ? 0 : ci; S.nHoles = cfg.n; S.mode = 'stroke'; S.coop = true;
   if (!DIFFBK) DIFFBK = { ...DIFF }; Object.assign(DIFF, cfg.diff); syncDiff();
-  CO.players.forEach(p => { p.sc = []; }); $('lobby').classList.remove('show'); $('coop').classList.add('show');
+  CO.players.forEach(p => { p.sc = []; }); teamBegin(cfg); $('lobby').classList.remove('show'); $('coop').classList.add('show');
   if (S.menu === false || S.menu === true) { $('overlay').classList.remove('show'); } startRound(); renderCoop();
 }
 function coReport(i, strokes) { if (!S.coop || !CO.on) return; if (CO.host) { const p = CO.players.find(q => q.id === CO.me); if (p) { p.sc[i] = strokes; coBroadcast(); } } else Net.toHost({ t: 'score', i, s: strokes }); }

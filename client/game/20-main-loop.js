@@ -43,7 +43,7 @@ function render(dt) {
   if (S.menu) { render3d(dt); return; }
   if (S.state === 'loading') return;
   if (S.view === '3d') render3d(dt); else renderMap(dt);
-  updateHUD(); renderCaddie(); drawPad();
+  updateHUD(); renderCaddie(); drawPad(); shotStudio.frame();
 }
 
 // ---------------- input ----------------

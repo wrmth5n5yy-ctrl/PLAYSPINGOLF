@@ -8,13 +8,13 @@ const rd = p => fs.readFileSync(path.join(root, p), 'utf8');
 const list = (d, ext) => fs.readdirSync(path.join(root, d)).filter(f => f.endsWith(ext)).sort().map(f => path.join(d, f));
 
 async function engine() {
-  const { build } = await import(path.join(root, 'engine/node_modules/esbuild/lib/main.js'));
+  const { build } = await import(new URL('./engine/node_modules/esbuild/lib/main.js', import.meta.url));
   await build({ entryPoints: [path.join(root, 'engine/src/index.js')], bundle: true, format: 'iife', minify: true, target: 'es2020',
     outfile: path.join(root, 'public/engine.js'), legalComments: 'eof', logLevel: 'warning' });
 }
 function page() {
   const css = list('client/css', '.css').map(rd).join('\n');
-  const game = list('client/game', '.js').map(rd).join('');
+  const game = list('client/game', '.js').map(rd).join('\n').replace('/*@@PIN_FLIGHT@@*/', () => rd('src/pin.mjs').replace('export function', 'function'));
   // version stamp on the engine link so browsers never pair a new page with an old cached engine
   const ev = createHash('sha1').update(fs.readFileSync(path.join(root, 'public/engine.js'))).digest('hex').slice(0, 10);
   const out = rd('client/index.html').replace('/*@@CSS@@*/', () => css).replace('/*@@GAME@@*/', () => game).replace('<script src="/engine.js"></script>', `<script src="/engine.js?v=${ev}"></script>`);

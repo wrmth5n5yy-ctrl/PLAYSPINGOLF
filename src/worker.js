@@ -1,3 +1,4 @@
+import { ultra, ultraAdmin } from './ultra.mjs';
 // PLAYSPINGOLF store server (Cloudflare Worker).
 // Serves the game from ./public and handles real-money checkout through Stripe.
 // Secret needed: STRIPE_KEY (a Stripe secret or restricted key). Set it in the Cloudflare dashboard.
@@ -62,6 +63,7 @@ export default {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     try {
+      if (url.pathname.startsWith('/api/ultra/')) return await ultra(req, env, UID_RE, isBanned);
       if (url.pathname === '/api/live') { // what every game reads on start: announcement, events, sale, maintenance, gift for everyone
         const c = await getCfg(env), now = Date.now(), live = (x) => x && x.text && (!x.until || x.until > now);
         return json({ ok: true, ann: live(c.ann) ? c.ann : null, tokMult: c.tokMult, sale: c.sale, maint: c.maint && c.maint.on ? c.maint : null, motd: c.motd || '', gift: c.gift && (!c.gift.until || c.gift.until > now) ? c.gift : null, verT: c.verT || 0, ver: c.ver || 0, t: now });
@@ -87,6 +89,7 @@ export default {
         // Optional extra lock: set OWNER_UID to your Player ID and only that Player ID can use the owner tools.
         const ownerId = String(b.owner != null ? b.owner : (b.act === 'gift' ? '' : (b.uid || '')));
         if (env.OWNER_UID && ownerId !== String(env.OWNER_UID)) return json({ error: 'this Player ID is not the owner' }, 403);
+        if (typeof b.act === 'string' && b.act.startsWith('ultra')) return await ultraAdmin(b, env, audit);
         if (b.act === 'verify') return json({ ok: true, uidLock: !!env.OWNER_UID, kv: !!env.BANS });
         if (b.act === 'overview') {
           const cfg = await getCfg(env); let bans = 0, pending = 0, log = [];

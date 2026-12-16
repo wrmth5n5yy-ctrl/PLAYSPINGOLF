@@ -1,0 +1,23 @@
+/* team co-op formats (client/game/24b-teams.js) */
+#coCfg .tmFmt select { max-width: 190px; }
+.cop .tmBadge { margin-left: auto; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 9px; color: #fff; background: #667; }
+.cop .tmBadge.tmA { background: #2f7fd8; }
+.cop .tmBadge.tmB { background: #e07a1f; }
+.cop.tmSwap { cursor: pointer; }
+.cop.tmSwap:hover { filter: brightness(1.12); }
+.tmBoard { margin-top: 6px; font-size: 13px; line-height: 1.5; }
+.tmBoard .tmA { color: #6db4ff; }
+.tmBoard .tmB { color: #ffae5c; }
+#tmBar, #tmMap { display: none; }
+body.tmOn:not(.menu) #tmBar { display: flex; position: fixed; top: calc(env(safe-area-inset-top, 0px) + 54px); left: 50%; transform: translateX(-50%); z-index: 30; gap: 4px; padding: 4px 6px; border-radius: 14px; background: rgba(10, 24, 30, .55); max-width: 92vw; overflow-x: auto; scrollbar-width: none; }
+#tmBar button { border: 0; border-radius: 10px; background: rgba(255, 255, 255, .14); color: #fff; font: 600 15px Fredoka, sans-serif; padding: 3px 7px; cursor: pointer; white-space: nowrap; }
+#tmBar button.txt { font-size: 12px; }
+#tmBar button:active { transform: scale(.94); }
+body.tmOn:not(.menu) #tmMap { display: block; position: fixed; left: calc(env(safe-area-inset-left, 0px) + 8px); top: 38%; z-index: 25; width: 112px; height: 150px; border-radius: 12px; pointer-events: none; box-shadow: 0 2px 10px rgba(0, 0, 0, .3); }
+#tmPanel { display: none; position: fixed; top: calc(env(safe-area-inset-top, 0px) + 96px); left: 50%; transform: translateX(-50%); z-index: 40; min-width: 220px; max-width: min(420px, 90vw); padding: 10px 14px; border-radius: 16px; background: rgba(12, 28, 36, .86); color: #fff; font: 500 14px Fredoka, sans-serif; text-align: center; box-shadow: 0 4px 18px rgba(0, 0, 0, .35); }
+#tmPanel.show { display: block; }
+#tmPanel small { display: block; opacity: .75; margin-top: 6px; }
+#tmPanel .tmOpts { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+#tmPanel .tmOpts button { border: 0; border-radius: 10px; padding: 7px 10px; background: #3f9a5a; color: #fff; font: 600 14px Fredoka, sans-serif; cursor: pointer; }
+#tmPanel .tmOpts button.bad { background: #5a6a78; }
+@media (max-width: 560px) { body.tmOn:not(.menu) #tmMap { width: 84px; height: 112px; } #tmBar button { font-size: 13px; padding: 2px 6px; } }

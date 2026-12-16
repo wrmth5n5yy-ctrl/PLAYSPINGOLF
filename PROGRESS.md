@@ -1,0 +1,63 @@
+# PLAY SPIN GOLF Ultra
+
+2026-12-15 | Phase 1 baseline | ultra-local based on main 1588183
+
+Codex owns specs, integration and QA. Claude owns scoped implementation batches. Read AGENTS.md first. Preserve pre-existing local physics, rendering, rounds, Studio UI, page and SEO work. Leave overhaul alone. No push or deployment.
+
+## System map
+
+- Node build.mjs joins client/css and client/game in filename order into client/index.html placeholders. All scripts share scope. Output is public/index.html with a hashed engine URL.
+- engine/src/index.js bundles via esbuild into public/engine.js. Three.js 0.187.0 WebGL uses core, quality, post, grass, water, edges, props and golfer modules. Auto, Ultra, High, Medium, Low and emergency fallback already exist. Classic uses client/game/11-classic-renderer.js.
+- assets-src contains Python generators for golfer and props. public/assets holds GLBs, day/sunset/night HDRs and texture maps. unreal is separate.
+- client/game modules 01, 02 and 02b define courses, geometry and terrain. 00 handles custom swing physics, 18 captures input, 16 handles rounds and 20 drives frame updates. 03 owns save and shop data. Preserve storage keys, Fredoka and right swing pad.
+- 24-co-op uses PeerJS 1.5.4 WebRTC with a player host and BroadcastChannel fallback. No authoritative room service identified in src/worker.js.
+- wrangler.jsonc routes /api/* to the Cloudflare Worker with BANS KV. public/admin.html uses POST /api/admin. Keep /api/live, /api/inbox, /api/config, /api/modcheck, /api/daily, /api/name, /api/lb, /api/isbanned, /api/redeem, /api/checkout and /api/claim compatible. Preserve ADMIN_KEY, OWNER_UID, STRIPE_KEY and owner tools 23/25/27. Never log secrets.
+
+## Baseline evidence
+
+- Passed node build.mjs --page-only --check and node tests/swing-physics.mjs. engine/node_modules absent. Install engine dependencies before full build verification.
+- tests/surface-edges.mjs initially could not resolve Playwright. Used NODE_PATH pointing to ../checks/node_modules and an in-memory Chrome channel override with ../preview.mjs on loopback port 4197. No test file edits.
+- 51 generated holes (par 3/4/5 per course), 51 valid tees, 203898 samples, zero mismatches, nonfinite heights or page exceptions. This does not cover all scheduled holes or ball trajectories.
+- Static preview showed HTTP 404s, repeated AudioContext gesture warnings and SwiftShader GPU stalls. Capture failed URLs and compare with Worker-backed preview before assigning causes. Hardware FPS and backend logs remain unverified.
+
+## Roadmap
+
+1. Establish repeatable course, console and frame-time baselines. Separate static-host failures from game errors.
+2. Profile existing HDR, materials, shadows, water and foliage. Implement lighting, fog, wind, terrain transitions, instancing, LOD, culling and compression by preset. Build Yosemite, Zion, Scottish links and Fuji courses. Target 16.67 ms/frame on measured hardware.
+3. Add authoritative round validation, synchronized shots, reconnect and avatars. Build scramble, alternate shot, team skins and quick chat. Add scheduled brackets, weather, ghosts, standings and in-game rewards. Exclude modified owner rounds.
+4. Build authenticated course and event editors, moderation, roles, reports and health views. Test persistence and denial paths on isolated data.
+5. Audit every control and route across menu, HUD, lobby, tournaments and admin. Run all 18 holes per course with collision, cup, stuck-ball and boundary tests. Verify browser and Worker logs, phone and laptop layouts, performance and save compatibility before release.
+
+## Claude batch 01 — implemented and integrated
+
+Claude Desktop wrote tests/course-baseline.mjs. Codex added an empty-list guard and browser event yields. Run from the repository with Playwright on NODE_PATH and a local preview, e.g. node tests/course-baseline.mjs http://127.0.0.1:4175/ chrome. Local comparison helper ../compare-courses.mjs runs the static preview and a Node adapter for the Worker with empty read-only KV, no credentials. It is outside the repo.
+
+Both initial runs found 4 mismatches on Pebble 7 (seed 2705, first at -21.26, 127.32). Changed client/game/02-course-geometry.js surfaceSD to respect the ocean and beach before inland surfaces, preserving existing physics. Rebuilt the page. Swing checks, page consistency and 1200 synthetic shoreline probes passed. Static rerun passed 306/306 scheduled holes across 17 courses, 156592 comparisons and 80 near-edge exclusions. No page exceptions.
+
+Static hosting lacks seven API paths. Local Worker adapter returned 503 for claim because Stripe is intentionally unconfigured. Chrome SwiftShader logged context loss, ReadPixels stalls and blocked autoplay. Geometry success does not certify GPU stability, performance or ball motion.
+
+Next graphics batch should diagnose context loss and measure frame timing before adding rendering effects. Keep dynamic collision and recovery checks on the release checklist.
+
+### Original scope
+
+Read tests/surface-edges.mjs and the window.__golf exports first. Consult only courseHoles and makeHole definitions as needed. Create only tests/course-baseline.mjs. No production edits, network writes, commits or deploys.
+
+- Accept a local base URL and optional browser channel. Use Playwright and the existing game API. Enumerate the actual scheduled 18 holes per course, report missing holes explicitly and retain reproducible course IDs, hole numbers and seeds.
+- Check finite tee and cup heights, valid tee and green locations and agreement between signed distances and physics surfaces using deterministic sampling. Report missing hooks as coverage gaps. Do not simulate success with replacement physics.
+- Capture failed request URLs without query strings, HTTP errors, console warnings and page errors separately. Emit compact JSON totals and first failing coordinates. Exit nonzero on incomplete coverage, geometry failures or page exceptions. Close browser in finally.
+- Return changed path, invocation and measured results to Codex. Codex will rerun twice, compare geometry results and update this log. Dynamic shot tests follow separately.
+
+Final local Worker rerun matched the static geometry totals exactly with zero mismatches and zero page exceptions. The claim 503 and graphics/audio warnings persisted.
+
+## Ultra release candidate | 2026-12-16
+
+- Installed the existing engine versions locally with pnpm. Fixed the Windows ESM path in build.mjs. Run node build.mjs and node build.mjs --check, then check git diff for both generated assets. No changes to Worker bindings, secret names, payment handlers or save keys.
+- Claude produced four courses and engine/src/vistas.js. Integrated per-hole disposal, fixed negative color indexing on Zion, added terrain tuning, low-tier environment fallback, context recovery and Ultra screen-space light shafts. No claim of volumetric rendering or guaranteed frame rate.
+- tests/course-baseline.mjs passed 21 courses, 378 scheduled holes, 193432 comparisons, 104 edge exclusions. tests/ball-stress.mjs passed 1890 motion, cup and boundary cases. tests/vistas.mjs rendered all four opening holes on Low. An extra Ultra run rendered Zion. tests/context-recovery.mjs verified a forced loss and restoration with Chrome ANGLE SwiftShader. Static-only hosting returns API 404s.
+- Claude provided team modules. Integrated turn guards, host response ordering, moderation checks, team size checks, bounds and resume handling. tests/teams.mjs passed four clients on a local BroadcastChannel including lie selection, alternate turns, skins initialization and classic co-op. Remote PeerJS transport and disconnect recovery still need field verification. Casual rooms are host-managed and unranked.
+- Pin Cup is a separate four-shot target event accessed from Challenges. Browser and Worker share src/pin.mjs. Worker recomputes landing distances, ranks best cards and seeds an eight-player knockout with cosmetic medals. Existing Player IDs are browser identifiers, not authenticated identities. Input verification cannot rule out scripts. Scores and admin data use the existing KV binding with ul: prefixes. Writes can take time to propagate. No cash prizes or paid entries.
+- Owner HQ adds course wind, closure and per-hole par/pin controls, one-hole JSON import, a single scheduled Cup override, practice restrictions, leaderboard moderation, recent multiplayer presence and report resolution. Existing owner authentication remains in place. Room counts use recent client heartbeats. Reports are client observations, not a provider log stream.
+- tests/ultra.mjs exercises a local Worker with an in-memory KV and random disposable admin key. Tests passed for owner access, admin pin edits, tournament restrictions, score recomputation, bracket, replay and swing controls on five viewport sizes. Interactive front-end checks passed on ten desktop and mobile sizes. No production mutations by tests.
+- Browser tests require Playwright. For the new tests, pass the base URL and optional Chrome channel after the test path. Use a separate local preview. For the UI audit use PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH if necessary. DOM_AUDIT=1 skips the continuous render loop and stubs API calls for menu interaction checks.
+- Release via fast-forward push to main as authorized. Verify the new /api/ultra/cup, home page engine hash and admin bundle once Cloudflare Builds finishes. Rollback should revert the release commit and rebuild without deleting KV data.
+Final local UI audit covered 338 controls and reported no page exceptions. All 25 flagged controls passed a targeted recheck after handling selected controls, restoring shop state, tracking choice identity and validating room codes. This is not exhaustive testing of every conditional owner control.

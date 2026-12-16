@@ -80,9 +80,9 @@ function feBuild() {
   });
   document.querySelectorAll('#feChal [data-ch]').forEach(b => b.onclick = () => {
     $('feChal').classList.remove('show'); feSfx('go');
-    if (b.dataset.ch === 'daily') $('mDaily').click(); else { fePickMode(b.dataset.ch); feStart(); }
+    if (b.dataset.ch === 'cup') $('pinOpen').click(); else if (b.dataset.ch === 'daily') $('mDaily').click(); else { fePickMode(b.dataset.ch); feStart(); }
   });
-  const step = d => { const n = COURSES.length; let c = S.course; for (let k = 0; k < n; k++) { c = (c + d + n) % n; if (!courseLocked(COURSES[c]) && (FE.items[FE.focus].it.id !== 'tour' || COURSES[c].tour)) break; }
+  const step = d => { const n = COURSES.length; let c = S.course; for (let k = 0; k < n; k++) { c = (c + d + n) % n; if (!COURSES[c].unavailable && !courseLocked(COURSES[c]) && (FE.items[FE.focus].it.id !== 'tour' || COURSES[c].tour)) break; }
     const card = document.querySelector(`.ccard[data-i="${c}"]`); if (card) card.click(); feSfx('hover'); feBg(c); feFocus(FE.focus); };
   document.querySelector('#feCourse .fe-cprev').onclick = () => step(-1);
   document.querySelector('#feCourse .fe-cnext').onclick = () => step(1);
@@ -162,6 +162,7 @@ function feCam() {
 
 // keyboard: any key on the title, arrows + Enter in the hub, Esc backs out of modals and screens
 function feKey(e) {
+  if ($('pinCup')?.open) return false;
   const k = e.key;
   if (FE.screen === 'boot') { feBootDone(); e.preventDefault(); return true; }
   const modal = document.querySelector('#fe .fe-modal.show');

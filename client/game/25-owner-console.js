@@ -21,7 +21,7 @@ function modKick(id, ban, by) {
   const p = CO.players.find(q => q.id === id); if (!p || id === CO.me || p.admin) return;
   if (ban && p.did && !BANS.some(b => b.did === p.did)) { BANS.push({ did: p.did, name: p.name, t: Date.now() }); banSave(); }
   if (ban && p.did) { const o = by === CO.me ? null : by; const rec = { t: 'admr', ban: { did: p.did, name: p.name } }; if (o) Net.to(o, rec); else admStoreBan(rec.ban); }
-  CO.blocked.add(id); Net.to(id, { t: 'kicked', banned: !!ban });
+  CO.blocked.add(id); teamRevoke(id); Net.to(id, { t: 'kicked', banned: !!ban });
   setTimeout(() => { try { Net.conns[id] && Net.conns[id].close(); } catch (e) { } delete Net.conns[id]; }, 500);
   CO.players = CO.players.filter(q => q !== p); if (MOD.route[id]) delete MOD.route[id];
   coBroadcast(); toast(`🛡 ${escH(p.name)} was ${ban ? 'banned' : 'kicked'}`); renderMod();
@@ -82,14 +82,22 @@ function watchChip(on) { let e = $('watchChip'); if (!e) { e = document.createEl
 async function hostHello(from, m) {
   if (CO.players.find(p => p.id === from)) return;
   let admin = false; if (m.adm) admin = await admVerify(m.adm);
-  if (CO.locked && !admin) { Net.to(from, { t: 'kicked', locked: true }); CO.blocked.add(from); setTimeout(() => { try { Net.conns[from] && Net.conns[from].close(); } catch (e) { } }, 500); return; }
+  const rp = teamResumeFind(m); // valid single-use resume token for a team player who dropped (bans are still checked below)
+  if (CO.locked && !admin && !rp) { Net.to(from, { t: 'kicked', locked: true }); CO.blocked.add(from); setTimeout(() => { try { Net.conns[from] && Net.conns[from].close(); } catch (e) { } }, 500); return; }
   if (!admin) {
     let banned = BANS.some(b => b.did && b.did === m.did);
     if (!banned && m.did) { try { const r = await fetch('/api/isbanned?did=' + encodeURIComponent(m.did) + (m.uid ? '&uid=' + encodeURIComponent(String(m.uid)) : ''), { cache: 'no-store' }); banned = !!(await r.json()).banned; } catch (e) { } }
     if (banned) { Net.to(from, { t: 'kicked', banned: true }); CO.blocked.add(from); setTimeout(() => { try { Net.conns[from] && Net.conns[from].close(); } catch (e) { } }, 500); return; }
   }
+  if (!CO.host || !CO.on || CO.blocked.has(from) || CO.players.some(p=>p.id===from)) return;
+  if (rp) {
+    // Ban/owner checks above are asynchronous. Consume the token only once.
+    if (!teamResumeFind(m)) return;
+    rp.p.admin = admin;
+    teamResumeBind(rp, from); Net.to(from, { t: 'welcome', id: from, resumed: 1 }); if (CO.mods.wind !== 1 || CO.mods.dist !== 1) Net.to(from, { t: 'admx', tok: CO.modTok || '', cmd: 'mods', wind: CO.mods.wind, dist: CO.mods.dist, trusted: 1 }); coBroadcast(); renderMod(); return; }
   CO.players.push({ id: from, name: cleanName(m.name), did: typeof m.did === 'string' ? m.did.slice(0, 24) : '', admin, sc: [], off: false });
   Net.to(from, { t: 'welcome', id: from }); if (CO.mods.wind !== 1 || CO.mods.dist !== 1) Net.to(from, { t: 'admx', tok: CO.modTok || '', cmd: 'mods', wind: CO.mods.wind, dist: CO.mods.dist, trusted: 1 });
+  teamIssueToken(from);
   coBroadcast(); renderMod();
 }
 async function modNet(from, m) { // host receives; returns true if handled
@@ -223,10 +231,10 @@ function modButtons() { const on = isOwnerDev() && CO.on; $('coModBtn').style.di
 
 function coopHTML(big) {
   const b = coBoard();
-  return `<table class="lb"><tr><th>Pos</th><th>Player</th><th>Thru</th><th>Score</th></tr>${b.rows.map(r => `<tr class="${r.you ? 'you' : ''}${r.off ? ' off' : ''}"><td>${r.pos}</td><td>${escH(r.n)}</td><td>${r.done ? 'F' : r.thru}</td><td>${relTxt(r.r)}</td></tr>`).join('')}</table><div class="team">🤝 Team best-ball <b>${relTxt(b.team)}</b> <small>(${b.tn} holes)</small></div>`;
+  return `<table class="lb"><tr><th>Pos</th><th>Player</th><th>Thru</th><th>Score</th></tr>${b.rows.map(r => `<tr class="${r.you ? 'you' : ''}${r.off ? ' off' : ''}"><td>${r.pos}</td><td>${escH(r.n)}</td><td>${r.done ? 'F' : r.thru}</td><td>${relTxt(r.r)}</td></tr>`).join('')}</table><div class="team">🤝 Team best-ball <b>${relTxt(b.team)}</b> <small>(${b.tn} holes)</small></div>${teamBoardHTML()}`;
 }
 function renderCoop() { if (!CO.on || !S.coop) return; $('coopBody').innerHTML = coopHTML(); const l = $('coopLb'); if (l) l.innerHTML = coopHTML(); }
-$('mCoop').onclick = () => { ac(); $('lobby').classList.add('show'); const sel = $('coCourse'); sel.innerHTML = COURSES.filter(c => !courseLocked(c)).map(c => `<option value="${c.id}">${c.name}</option>`).join(''); sel.value = COURSES[S.course].id; $('coHoles').value = String([3, 6, 9, 18].includes(S.nHoles) ? S.nHoles : 9); $('coName').value = SET.name || ''; showCoView(); };
+$('mCoop').onclick = () => { ac(); $('lobby').classList.add('show'); const sel = $('coCourse'); sel.innerHTML = COURSES.filter(c => !c.unavailable && !courseLocked(c)).map(c => `<option value="${c.id}">${c.name}</option>`).join(''); sel.value = COURSES[S.course].id; $('coHoles').value = String([3, 6, 9, 18].includes(S.nHoles) ? S.nHoles : 9); $('coName').value = SET.name || ''; showCoView(); };
 $('coClose').onclick = () => { if (CO.on && !S.coop) coLeave(); $('lobby').classList.remove('show'); };
 $('btnMod').onclick = openMod; $('coOwn').onclick = () => Dev.open(); $('coModBtn').onclick = openMod; $('modClose').onclick = closeMod; $('coopMod').onclick = openMod;
 $('coHostBtn').onclick = coHost; $('coJoinBtn').onclick = coJoin; $('coGo').onclick = coGo; $('coLeave').onclick = () => coLeave();

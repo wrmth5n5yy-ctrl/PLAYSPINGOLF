@@ -4,9 +4,9 @@
 // Ingredients: rolling base hills scaled per course, an uphill/downhill trend from tee to green, mounds in the rough,
 // a flat raised tee, a raised and tilted green (the tilt is exactly the slope the putting physics uses), bunker bowls
 // with lips, ponds sunk below their banks, a beach down to the sea. It fades to 0 at the edges to meet the scenery.
-const HILL = { meadow: 1, mesa: 1.3, cliffs: 1.2, alpine: 2, autumn: 1.5, augusta: 1.9, eastlake: 1, pebble: 1.25, sawgrass: .55, standrews: .75,
+const HILL = { yosemite:1.65, zion:1.25, scotlinks:1.12, fuji:1.4, meadow: 1, mesa: 1.3, cliffs: 1.2, alpine: 2, autumn: 1.5, augusta: 1.9, eastlake: 1, pebble: 1.25, sawgrass: .55, standrews: .75,
   sakura: 1.15, obsidian: 1.4, palm: .7, moor: 1.15, redwood: 1.7, fjord: 1.7, northpole: 1.35 };
-const BUMPY = { standrews: 1.8, moor: 1.5, cliffs: 1.2, pebble: 1.1 }; // links: humps and hollows even in the fairway
+const BUMPY = { scotlinks:1.55, standrews: 1.8, moor: 1.5, cliffs: 1.2, pebble: 1.1 }; // links: humps and hollows even in the fairway
 const HF_STEP = 1, HF_FADE = 22;
 
 function vnoise(seed) { // smooth 2D value noise, roughly -1..1

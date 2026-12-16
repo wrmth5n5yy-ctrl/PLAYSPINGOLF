@@ -71,7 +71,13 @@ main{margin-left:236px;padding:26px 30px 60px;max-width:1240px}
   main{margin:0;padding:18px 14px 50px}.g2,.g3{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}
 }
 </style>
-</head>
+<style>
+#v-ultra .uGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:18px}
+.uGrid form,#v-ultra .uRow{border:1px solid #78989055;border-radius:16px;padding:16px;background:#83b8aa0a}
+.uGrid label,#v-ultra .uRow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.uGrid :is(input,select){max-width:100%;width:auto;padding:8px;border-radius:9px;border:1px solid #82a59f;background:#14342e;color:white}
+#v-ultra .uRow{overflow-wrap:anywhere}
+</style></head>
 <body>
 <div id="login"><form class="lbox" id="lform" autocomplete="off">
   <div class="brand">PLAYSPIN<span>GOLF</span></div><p>Owner HQ. Only the owner key opens this page.</p>
@@ -90,6 +96,7 @@ main{margin-left:236px;padding:26px 30px 60px;max-width:1240px}
     <button class="nav" data-v="players"><i>🎁</i><span>Players &amp; gifts</span></button>
     <button class="nav" data-v="bans"><i>⛔</i><span>Bans</span></button>
     <button class="nav" data-v="rooms"><i>🛡</i><span>Party controls</span></button>
+    <button class="nav" data-v="ultra"><i>⛳</i><span>Courses &amp; events</span></button>
     <button class="nav" data-v="log"><i>🧾</i><span>Activity log</span></button>
     <div class="grow"></div>
     <div class="who" id="who"></div>
@@ -190,6 +197,38 @@ main{margin-left:236px;padding:26px 30px 60px;max-width:1240px}
     <section class="view" id="v-log">
       <div class="top"><h1>Activity log</h1><button class="btn sm" data-refresh>↻ Refresh</button></div>
       <div class="card log"><div class="list" id="logFull"></div></div>
+    </section>
+    <section class="view" id="v-ultra">
+      <h2>Courses &amp; events</h2>
+      <p id="uHealth" role="status">Connect to load live settings.</p><button class="btn" id="uRefresh">Reload settings</button>
+      <div class="uGrid">
+        <form id="uCourse"><h3>Course manager</h3>
+          <label>Course<select name="id"></select></label><label>Hole<input name="hole" type="number" min="1" max="18" value="1" required></label>
+          <label>Par<select name="par"><option value="0">Original</option><option>3</option><option>4</option><option>5</option></select></label>
+          <label>Course wind multiplier<input name="wind" type="number" min="0" max="3" step=".1" required></label>
+          <label>Pin east of center (yd)<input name="x" type="number" min="-8" max="8" step=".1" required></label>
+          <label>Pin north of center (yd)<input name="y" type="number" min="-8" max="8" step=".1" required></label>
+          <label><input name="disabled" type="checkbox"> Close to new rounds</label>
+          <label>Import one hole (JSON)<input type="file" id="uImport" accept=".json"></label>
+          <button class="btn pri">Publish course settings</button>
+        </form>
+        <form id="uEvent"><h3>Pin Cup scheduler</h3>
+          <label>Event name<input name="title" maxlength="50" required></label>
+          <label>Starts locally<input name="start" type="datetime-local" required></label>
+          <label>Ends locally<input name="end" type="datetime-local" required></label>
+          <label>Max crosswind (yd/s)<input name="wind" type="number" min="0" max="15" step=".1" required></label>
+          <label><input name="paused" type="checkbox"> Pause entries</label>
+          <label><input name="reset" type="checkbox"> Start a fresh leaderboard</label>
+          <p>Changing start time or wind starts a fresh board. Maximum duration is 28 days.</p>
+          <button class="btn" id="uNow" type="button">Set start to now</button> <button class="btn pri">Save event</button>
+        </form>
+      </div>
+      <h3>Standings</h3><div id="uScores"></div>
+      <h3>Recent players</h3><div id="uPlayers"></div>
+      <h3>Tournament permissions</h3>
+      <form id="uAccess"><input required name="player" aria-label="Player ID" placeholder="Player ID" pattern="p[a-z0-9]{12,30}"><select name="access" aria-label="Tournament access"><option value="practice">Practice only</option><option value="ranked">Eligible to rank</option></select> <button class="btn">Update entry access</button></form>
+      <div id="uPractice"></div>
+      <h3>Reports &amp; client errors</h3><div id="uReports"></div>
     </section>
   </main>
 </div>
@@ -318,5 +357,6 @@ setInterval(() => { const v = $('v-bans'); if (v && v.offsetParent !== null && !
 $('bGo').onclick = () => { const did = $('bd').value.trim().toLowerCase(); if (!/^[a-z0-9]{6,24}$/.test(did)) return toast('IDs are 6 to 24 letters/numbers', true);
   busy($('bGo'), async () => { await api('ban', { did, name: $('bn').value.trim(), why: $('bw').value.trim() }); ['bd', 'bn', 'bw'].forEach(i => $(i).value = ''); toast('⛔ Banned'); loadBans(); load(); }); };
 </script>
+<script src="/admin-ultra.js"></script>
 </body>
 </html>

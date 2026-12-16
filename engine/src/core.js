@@ -13,6 +13,7 @@ import { buildGrass, grassInfo } from "./grass.js";
 import { buildWater } from "./water.js";
 import { buildProps } from "./props.js";
 import { golferFrame, golferOutfit, golferInfo } from "./golfer.js";
+import { addVista } from "./vistas.js";
 import { setupPost, applyLevel, usePost } from "./post.js";
 import { detectTier, QUALITY_LEVEL, LEVEL_NAME } from "./quality.js";
 
@@ -1861,6 +1862,33 @@ function qv(i, e = {}) {
       !xt.capabilities.isWebGL2)
     )
       throw new Error("webgl2");
+    // Keep CPU-side geometry. Three uploads it again after restoration.
+    i.addEventListener("webglcontextlost", event => {
+      event.preventDefault();
+      Re.ok = false;
+      // Remove old-context disposal listeners before Three replaces its caches.
+      const resources = new Set();
+      ot.traverse(node => {
+        if (node.geometry) resources.add(node.geometry);
+        if (node.isInstancedMesh) resources.add(node);
+        for (const material of [node.material].flat()) {
+          if (!material) continue;
+          resources.add(material);
+          for (const value of Object.values(material)) if (value?.isTexture) resources.add(value);
+        }
+      });
+      resources.forEach(resource => resource.dispose());
+      bi?.dispose();
+      Re.lookToken++;
+    });
+    i.addEventListener("webglcontextrestored", () => {
+      _p = null;
+      bi = null;
+      ot.environment = null;
+      Et.ema = 16;
+      Et.cool = 4;
+      Re.ok = true;
+    });
     ((xt.outputColorSpace = zt),
       (xt.toneMapping = Oi),
       (xt.toneMappingExposure = 0.9),
@@ -2823,6 +2851,14 @@ function Gv(i, e) {
     Yp(y, m, a, i);
   }
   ((Gs.uWet.value = i.wet || 0), (Gs.uSnow.value = i.wx.snow ? 0.9 : 0));
+  if (Ar() >= 2) {
+    // Avoid the six sky passes and HDR conversion on low-memory devices.
+    if (bi) bi.dispose();
+    bi = ot.environment = ot.background = null;
+    Re.hdr = null;
+    ii.visible = Rn.visible = true;
+    return;
+  }
   let u = new gs(),
     p = new Ms();
   (p.scale.setScalar(1e3), Object.assign(p.material.uniforms.sunPosition.value, a));
@@ -2879,7 +2915,7 @@ function Gv(i, e) {
 function Jv(i, e, t, n) {
   if (!Re.ok || !i || !i.tex) return;
   let s = (i.__g3 = i.__g3 || Math.random().toString(36).slice(2)),
-    r = e.id + "|" + t.wx.id + "|" + t.tm.id;
+    r = e.id + "|" + t.wx.id + "|" + t.tm.id + "|" + Ar();
   if ((r !== _p && (Gv(t, e), (_p = r)), s + r === bp)) return;
   ((bp = s + r),
     Sn &&
@@ -2894,6 +2930,8 @@ function Jv(i, e, t, n) {
     (Re.heightAt = () => 0));
   let o = performance.now(),
     a = Nv(Sn, i, e);
+  const vista = addVista(Sn, i, Ar());
+  if (vista) vista.userData.disp = [vista.material];
   (yv(Sn, i, e, a),
     Vv(Sn, i, e),
     Uv(Sn, i, e, a),
@@ -2926,9 +2964,12 @@ function Kv(i) {
   Qv(i.dt || 0.016);
   let a = Ar(),
     l = Math.min(n, a < 0 ? 2 : a >= 2 ? 0.85 : a === 1 ? 1 : Re.mobile ? 1.25 : 1.5) * Re.opt.res;
-  xt.getPixelRatio() !== l && xt.setPixelRatio(l);
+  if (xt.getPixelRatio() !== l) {
+    xt.setPixelRatio(l);
+    Es.setPixelRatio(l);
+  }
   let c = xt.getSize(Lr);
-  ((c.x !== e || c.y !== t) && (xt.setSize(e, t, !1), Es.setSize(e, t), Es.setPixelRatio(l)),
+  ((c.x !== e || c.y !== t) && (xt.setSize(e, t, !1), Es.setSize(e, t)),
     (Gs.uTime.value = i.time),
     Gs.uWind.value.set(i.wind.x, i.wind.y));
   let u = Ft.near,
@@ -2962,7 +3003,7 @@ function Kv(i) {
     Rn.position.copy(Ft.position),
     ii.position.copy(Ft.position),
     Ps.position.set(Ft.position.x, Ft.position.y - 1500, Ft.position.z),
-    applyLevel(a),
+    applyLevel(a, Ft, gt),
     usePost(a) ? Es.render() : xt.render(ot, Ft));
 }
 function Lv() {

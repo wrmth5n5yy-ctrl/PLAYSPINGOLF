@@ -3,7 +3,16 @@ let AC = null;
 // master volume: every sound goes through one gain node (Settings > Volume)
 let MASTER = null;
 function out() { const a = ac(); if (!a) return null; if (!MASTER) { MASTER = a.createGain(); MASTER.connect(a.destination); } MASTER.gain.value = S.vol == null ? 1 : S.vol; return MASTER; }
-function ac() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { } return AC; }
+function ac() {
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended' && !ac.pending) {
+      ac.pending = AC.resume().catch(() => {}).finally(() => { ac.pending = null; });
+    }
+  } catch { return null; }
+  return AC;
+}
 function tone(f, d, type = 'sine', vol = .15, f2 = null, delay = 0) {
   if (!S.sound) return; const a = ac(); if (!a) return;
   try { const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(out()); o.start(t); o.stop(t + d + .02); } catch (e) { }

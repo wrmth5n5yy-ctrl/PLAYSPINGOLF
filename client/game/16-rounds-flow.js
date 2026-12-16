@@ -10,6 +10,11 @@ function planWeather(n) {
   return out;
 }
 function startRound() {
+  if (COURSES[S.course]?.unavailable) {
+    const next=COURSES.findIndex(c=>!c.unavailable&&!courseLocked(c));
+    if (next<0||S.coop||S.daily||S.career||S.rtg) { toast('Course temporarily unavailable'); return; }
+    S.course=next; toast('Course closed · switched to '+COURSES[next].name);
+  }
   if (!S.career && !S.rtg && !S.daily && courseLocked(COURSES[S.course])) S.course = 0;
   const c = COURSES[S.course], seed = c.seed + Math.floor(Math.random() * 9000); let holes;
   if (isRnd(S.mode)) holes = courseHoles(c, S.mode === 'tour' ? (S.rtg ? S.rtg.len : S.career && SAVE.car ? SAVE.car.len : 18) : S.nHoles);
@@ -26,9 +31,9 @@ function startRound() {
 function startHole(i) { S.lastImp = null;
   const h = S.round.holes[i]; h.num = i + 1; S.state = 'loading';
   const go = () => {
-    applyLook(h.th, h.wx || 'clear', h.tm || 'day'); applyWeatherPhys(); S.hi = i; S.hole = h; S.strokes = 0; S.ball = { x: 0, y: 0 }; S.last = { x: 0, y: 0 }; S.particles = []; S.flying = null; S.lastTrail = null; S.girDone = false;
+    applyLook(h.th, h.wx || 'clear', h.tm || 'day'); S.hi = i; applyWeatherPhys(); S.hole = h; S.strokes = 0; S.ball = { x: 0, y: 0 }; S.last = { x: 0, y: 0 }; S.particles = []; S.flying = null; S.lastTrail = null; S.girDone = false;
     const old = S.round.holes[i - 2]; if (old) old.tex = null;
-    newWind(true); newShot(); snapV = true; snapCam = true; resize(); camEnd(); if (S.view === '3d') camFlyStart(h);
+    newWind(true); newShot(); if (S.coop) teamHoleStart(i); snapV = true; snapCam = true; resize(); camEnd(); if (S.view === '3d') camFlyStart(h);
     const wxn = WX[S.wx], tmn = TIMES[S.tm], m = S.mode; if (wxn.id !== 'clear' || tmn.id !== 'day') setTimeout(() => $('wxTxt').classList.add('flash'), 50);
     toast(m === 'range' ? '<b>Driving Range</b> · pick a club and hit' : m === 'ctp' ? `<b>Shot ${i + 1}/5</b> · ${Math.round(h.len)} yd to the pin` : m === 'drive' ? `<b>Drive ${i + 1}/5</b> · stay on the fairway` : `<b>Hole ${i + 1}</b> · Par ${h.par} · ${Math.round(h.len)} yd`, 3200);
     if (wxn.id !== 'clear' || tmn.id !== 'day') setTimeout(() => S.hole === h && toast(`${wxn.ic} <b>${wxn.n}</b> · ${tmn.ic} ${tmn.n}${wxn.bonus > 1 ? ' · <b>+' + Math.round((wxn.bonus - 1) * 100) + '% tokens</b>' : ''}`, 3000), 3300);
@@ -38,6 +43,7 @@ function startHole(i) { S.lastImp = null;
 }
 function newWind(first) {
   const wm = COURSES[S.course].gen.wind * (1 + ((WX[S.wx] || WX.clear).wind - 1) * DIFF.sev) * DIFF.wind;
+  if (S.coop && teamWind(first, wm)) return; // team formats: shared wind for everyone on this hole and stroke
   if (first) { const rr = S.daily ? mulb(S.daily.n * 131 + S.hi * 17 + 7) : Math.random, calm = rr() < .2; S.windBase = { spd: (calm ? 1 + rr() * 3 : 3 + rr() * 13) * wm, ang: rr() * 360 }; }
   let spd = Math.max(0, S.windBase.spd * (0.85 + Math.random() * .3) + (Math.random() - .5) * 2); const ang = (S.windBase.ang + (Math.random() - .5) * 30) * RAD;
   S.mph = spd; if (S.coop && CO.mods) S.mph = spd *= CO.mods.wind * S.pm.wind; S.wind = { x: Math.sin(ang) * spd * MPH * 1.2, y: Math.cos(ang) * spd * MPH * 1.2 }; if (hk('nowind')) { S.mph = 0; S.wind = { x: 0, y: 0 }; }
@@ -58,6 +64,7 @@ function advance() {
 function cancelSwing() { if (S.state === 'power' || S.state === 'acc') { S.state = 'aim'; S.meter = { v: 0, pw: 0 }; padActive = false; padPts = []; } }
 
 function doSwing(pw, e, tq, tempo = null, timingMiss = 0, imp = null) {
+  if (teamShared() && (S.state==='teamwait'||!TEAM.cur||TEAM.cur.done||TEAM.cur.opts||(TEAM.fmt==='alt'?TEAM.cur.turnId!==CO.me:TEAM.cur.sub?.includes(CO.me)))) return;
   if (Date.now() < S.frozenUntil) { toast('🧊 You are frozen!', 1200); S.state = 'aim'; return; }
   if (CAM.mode === 'green') camEnd();
   if (hk('perfect')) { e = 0; tq = 1; timingMiss = 0; imp = null; } if (hk('power')) { computeCaddie(true); if (S.sug && S.sug.pw) pw = S.sug.pw; }
@@ -78,7 +85,7 @@ function doSwing(pw, e, tq, tempo = null, timingMiss = 0, imp = null) {
   if (lk === 'rough' && !c.putter) b.strike += ' (rough)';
   S.swingFx = { id: (S.swingFx ? S.swingFx.id : 0) + 1, pw, face: b.imp ? b.imp.face : 0, path: b.imp ? b.imp.path : 0, qual: { Pure: 1, Solid: .75, Okay: .45 }[String(b.strike).split(' ')[0]] ?? .15, tempo: tempo === 'Quick' ? 1.25 : tempo === 'Slow' ? .8 : 1 };
   if (b.imp) { S.lastImp = Object.assign({ putt: !!c.putter }, b.imp); if (S.mode === 'range') { (S.impHist = S.impHist || []).push(S.lastImp); if (S.impHist.length > 12) S.impHist.shift(); } }
-  S.strokes++; S.shots++; S.last = { x: S.ball.x, y: S.ball.y }; S.flying = b; S.state = 'flight'; S.acc = 0; S.lastTrail = null; padActive = false;
+  S.strokes++; S.shots++; S.last = { x: S.ball.x, y: S.ball.y }; S.flying = b; S.state = 'flight'; shotStudio.start(); S.acc = 0; S.lastTrail = null; padActive = false;
   S.flash = { text: [b.strike.split(' ')[0].toUpperCase(), tempo ? tempo.toUpperCase() : null].filter(Boolean).join(' · '), t: 1.6, col: clean ? '#7ee081' : b.strike.startsWith('Mishit') ? '#ff8a6a' : '#ffd54a' };
   if (c.putter && lk === 'green') S.stats.putts++;
   if (usedShot) { S.flash.text = usedShot.n.toUpperCase(); S.flash.col = '#9fd0ff'; S.shot = 'std'; renderShots(); }
@@ -95,6 +102,7 @@ function rollSlope(h, x, y, sf) {
 function stepBall(b, dt) {
   const h = S.hole; b.ox = b.x; b.oy = b.y; b.oz = b.z;
   b.t += dt; b.n++;
+  if (ballOutside(h,b)) { b.done='out'; return; }
   const sx = b.x - b.start.x, sy = b.y - b.start.y;
   if (!b.roll) {
     hkSteer(b, dt); airStep(b, dt, S.wind);
@@ -131,23 +139,24 @@ function showResult(title, sub, btn, color) {
 }
 const lastHole = () => S.hi >= S.round.holes.length - 1;
 function finishShot() {
+  shotStudio.stop();
   const b = S.flying, h = S.hole, total = Math.hypot(b.x - b.start.x, b.y - b.start.y);
   S.lastTrail = b.trail.concat([[b.x, b.y, 0]]); S.trailA = 1;
-  const holed = b.done === 'holed', water = b.done === 'water';
+  const holed = b.done === 'holed', outside = b.done === 'out', water = b.done === 'water' || outside;
   statShot(b, total, water);
   S.react = holed && b.club.putter ? { k: 'victory', t: 0, hole: S.hi, pos: { x: b.start.x, y: b.start.y }, aim: S.aim } : water ? { k: 'bad', t: 0, hole: S.hi, pos: { x: b.start.x, y: b.start.y }, aim: S.aim } : null;
-  if (holed) sfx.cup(); if (water) { sfx.splash(); splash(b.x, b.y); }
+  if (holed) sfx.cup(); if (water && !outside) { sfx.splash(); splash(b.x, b.y); }
   if (!b.club.putter && !water) showShotData(b, total);
   const btn = lastHole() ? 'See results ▸' : 'Next ▸';
   if (S.mode === 'ctp') {
     const d = holed ? 0 : Math.hypot(b.x - h.px, b.y - h.py), ft = d * 3, pts = water ? 0 : holed ? 125 : Math.round(100 * Math.exp(-ft / 35));
     S.points[S.hi] = pts; award(Math.round(pts * .18), 'Proximity'); if (holed) { sfx.cheer(); big('HOLED!', '#ffd54a'); }
-    return setTimeout(() => showResult(water ? 'Splash! 💦' : holed ? 'Holed out!' : `${Math.floor(ft)} ft ${Math.round((ft % 1) * 12)} in`, `${pts} points`, btn, pts >= 60 ? '#7ee081' : null), holed ? 1200 : 500);
+    return setTimeout(() => showResult(outside ? 'Out of bounds' : water ? 'Splash! 💦' : holed ? 'Holed out!' : `${Math.floor(ft)} ft ${Math.round((ft % 1) * 12)} in`, `${pts} points`, btn, pts >= 60 ? '#7ee081' : null), holed ? 1200 : 500);
   }
   if (S.mode === 'drive') {
     const lk = terrain(b.x, b.y), ok = !water && (lk === 'fairway' || lk === 'fringe' || lk === 'tee' || lk === 'green'), dist = Math.round(total);
     S.points[S.hi] = ok ? dist : 0; if (ok) { award(Math.round(dist / 12), 'Fairway drive'); if (dist >= 300) award(10, 'Monster drive'); } if (ok && dist >= 270) { sfx.cheer(); }
-    return setTimeout(() => showResult(water ? 'Splash! 💦' : ok ? `${dist} yd` : 'Missed the fairway', ok ? `Fairway found · ${dist} yards` : `${dist} yd but it doesn't count`, btn, ok ? '#7ee081' : '#ff9d8a'), 500);
+    return setTimeout(() => showResult(outside ? 'Out of bounds' : water ? 'Splash! 💦' : ok ? `${dist} yd` : 'Missed the fairway', ok ? `Fairway found · ${dist} yards` : `${dist} yd but it doesn't count`, btn, ok ? '#7ee081' : '#ff9d8a'), 500);
   }
   if (S.mode === 'range') {
     S.state = 'wait'; S.waitT = 2.4; S.ball = { x: b.x, y: b.y };
@@ -156,8 +165,9 @@ function finishShot() {
   }
   // stroke / match
   if (holed && b.club.putter && Math.hypot(b.start.x - h.px, b.start.y - h.py) >= 10) award(8, 'Long putt');
+  if (S.coop && teamShot(b, holed, water)) return; // scramble / alternate shot: the host decides the team lie
   if (holed) { return holeOut(); }
-  if (water) { S.strokes++; S.ball = { ...S.last }; big('Splash! 💦', '#8fd8ff'); toast('Into the water. +1 stroke, replay from the previous spot.'); }
+  if (water) { S.strokes++; S.ball = { ...S.last }; big(outside?'Out of bounds':'Splash! 💦', '#8fd8ff'); toast((outside?'Out of bounds.':'Into the water.')+' +1 stroke, replay from the previous spot.'); }
   else {
     S.ball = { x: b.x, y: b.y }; const lk = terrain(b.x, b.y);
     if (S.strokes === 1 && h.par > 3) { S.stats.fwN++; if (lk === 'fairway' || lk === 'fringe') { S.stats.fw++; award(3, 'Fairway'); } if (b.club.id === 'DR') { S.stats.drive = Math.max(S.stats.drive, Math.round(total)); if (total >= 280) award(10, 'Big drive'); } }
@@ -217,11 +227,14 @@ function finalCard() {
 }
 
 // ---------------- tokens & weather physics ----------------
-function applyWeatherPhys() { const w = WX[S.wx] || WX.clear, k = DIFF.sev; setWeatherPhys(w.wet * k, w.rain * k, w.snow * k); S.cKey = ''; S.pvKey = ''; }
+function applyWeatherPhys() { const w = WX[S.wx] || WX.clear, k = DIFF.sev; setWeatherPhys(w.wet * k, w.rain * k, w.snow * k);
+  const speed = [9, 10, 11, 10.5][(S.hi || 0) % 4] || 10;
+  SURF.green.roll *= 10 / speed; S.cKey = ''; S.pvKey = ''; }
 function refreshBuild() { setWeatherPhys(0, 0, 0); applyBuild(); applyWeatherPhys(); updateClubButtons(); updateTok(); outfit3(); }
 function updateTok() { $('tokN').textContent = SAVE.tokens; $('mTok').textContent = SAVE.tokens; $('shTok').textContent = SAVE.tokens; }
 let popT = 0;
 function award(base, label, flat) {
+  if (S.coop && teamNoAward()) return 0; // team formats are casual: no token or XP awards
   const c = COURSES[S.course], n = Math.round(base * hkMult() * LIVE.tokMult * (flat ? 1 : (1 + (c.diff - 1) * .15) * ((WX[S.wx] || WX.clear).bonus) * diffMult()));
   if (n <= 0) return 0; SAVE.tokens += n; SAVE.earned += n; S.earn.total += n; S.earn.items.push([label, n]); gainXP(Math.max(1, Math.round(n * .8))); saveGame(); updateTok();
   const p = $('tokpop'); p.innerHTML = `+${n} ⛁ <span>${label}</span>`; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); sfx.tick();

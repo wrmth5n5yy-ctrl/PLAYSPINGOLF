@@ -1,0 +1,6 @@
+#ultraPanel{background:#0c291f;color:#fff;border:1px solid #779682;border-radius:18px;width:min(480px,88vw);padding:20px;font-family:Fredoka,sans-serif}
+#ultraPanel::backdrop{background:#02180bc4}
+#ultraPanel video{width:100%;max-height:42vh;background:#000}
+#ultraPanel .ib{margin:4px}
+#ultraPanel h2{color:#f6d486;margin:6px 0}
+#ultraShare[hidden]{display:none}

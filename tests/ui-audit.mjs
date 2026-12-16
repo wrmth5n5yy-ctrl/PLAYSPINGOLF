@@ -22,7 +22,11 @@ const CONTEXTS = {
   settings: async (p) => dom(p, '[data-fe="set"]'),
   challenges: async (p) => dom(p, '[data-fe="chal"]'),
   setup: async (p) => dom(p, '[data-fe="play"]'),
-  shop: async (p) => dom(p, '#mShop'),
+  shop: async (p) => {
+    await dom(p, '#mShop'); await dom(p, '#tabClubs');
+    await dom(p, '#shBody [data-act=slot][data-id=DR]');
+    await dom(p, '#shBody [data-act=brand][data-id=all]');
+  },
   pass: async (p) => dom(p, '#mPass'),
   profile: async (p) => dom(p, '#mProf'),
   daily: async (p) => dom(p, '#mDaily'),
@@ -35,7 +39,9 @@ const CONTEXTS = {
 
 async function toMenu(p) {
   await p.evaluate((panels) => {
+    document.querySelectorAll("dialog[open]").forEach(d=>d.close());
     const g = window.__golf;
+    if (document.body.classList.contains('shopon')) g.closeShop();
     for (const id of panels) { const e = document.getElementById(id); if (e) e.classList.remove('show'); }
     document.querySelectorAll('.show').forEach(e => { if (e.id !== 'menu' && !e.closest('#menu')) e.classList.remove('show'); });
     // reopening the menu rebuilds the 3D hole (slow); only do it when a round or another screen replaced the menu
@@ -43,7 +49,7 @@ async function toMenu(p) {
     g.feShow('hub');
     const m = document.getElementById('menu'); if (m) m.scrollTop = 0;
   }, PANELS);
-  await p.waitForTimeout(250);
+  await p.waitForTimeout(process.env.DOM_AUDIT?25:250);
 }
 
 // visible, top-most clickable elements with a stable selector and a label
@@ -93,10 +99,10 @@ const SNAP = () => {
     if (el.tagName === 'CANVAS' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
     if (!vis(el)) continue;
     const own = el.childElementCount ? '' : (el.textContent || '').trim().slice(0, 40);
-    parts.push(`${el.tagName}#${el.id}.${typeof el.className === 'string' ? el.className : ''}:${own}${el.value !== undefined ? '=' + el.value : ''}${el.checked ? '*' : ''}${el.open ? '^' : ''}`);
+    parts.push(`${el.tagName}#${el.id}[${el.dataset.arch||el.dataset.hs||el.dataset.id||el.dataset.nat||''}].${typeof el.className === 'string' ? el.className : ''}:${own}${el.value !== undefined ? '=' + el.value : ''}${el.checked ? '*' : ''}${el.open ? '^' : ''}`);
   }
   const S = window.__golf && window.__golf.S;
-  const st = S ? JSON.stringify({ menu: S.menu, state: S.state, mode: S.mode, course: S.course, club: S.club, view: S.view, paused: S.paused, sound: S.sound, assist: S.assist, quality: S.quality, shot: S.shot, spinB: S.spinB, spinS: S.spinS, cam: window.__golf.CAM && window.__golf.CAM.mode }) : '';
+  const st = S ? JSON.stringify({ screen: window.__golf.FE.screen, menu: S.menu, state: S.state, mode: S.mode, course: S.course, club: S.club, view: S.view, paused: S.paused, sound: S.sound, assist: S.assist, quality: S.quality, shot: S.shot, spinB: S.spinB, spinS: S.spinS, cam: window.__golf.CAM && window.__golf.CAM.mode }) : '';
   let ls = ''; try { ls = JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])); } catch (e) { }
   return { dom: parts, st, ls };
 };
@@ -105,10 +111,19 @@ let browser = null, page = null, errs = [];
 // a fresh browser and page; the software renderer used in CI can crash the whole browser, so this also recovers
 async function fresh() {
   try { if (browser) await browser.close(); } catch (e) { }
-  browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] });
+  browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] });
   page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   // lowest graphics so the software renderer keeps up (the audit is about buttons, not pixels)
-  await page.addInitScript(() => { try { if (!localStorage.getItem('sg2:set')) localStorage.setItem('sg2:set', JSON.stringify({ quality: 2, resMul: .7, grassMul: 0, sound: false })); localStorage.setItem('sg2:fe:seen', '1'); } catch (e) { } });
+  await page.addInitScript(() => { window.__noGL=true; try { if (!localStorage.getItem('sg2:set')) localStorage.setItem('sg2:set', JSON.stringify({ quality: 2, resMul: .7, grassMul: 0, sound: false })); localStorage.setItem('sg2:fe:seen', '1'); } catch (e) { } });
+  if(process.env.DOM_AUDIT==='1'){
+    // Exercise UI handlers independently of GPU frame pacing.
+    await page.addInitScript(()=>{
+      const raf=requestAnimationFrame.bind(window);
+      window.requestAnimationFrame=fn=>fn.name==='frame'?0:raf(fn);
+    });
+    await page.route('**/api/**', route=>route.fulfill({json:{ok:false,banned:false,rows:[],gifts:[]}}));
+    await page.route('**/peerjs*', route=>route.abort());
+  }
   page.on('pageerror', e => errs.push(e.message));
   page.on('dialog', d => d.dismiss().catch(() => {}));
   page.on('crash', () => console.log('   (page crashed)'));
@@ -119,22 +134,29 @@ async function fresh() {
 await fresh();
 
 const results = [];
+const retry = process.env.RECHECK_UI ? JSON.parse(fs.readFileSync(process.env.RECHECK_UI,'utf8')).filter(r=>!['OK','INPUT','SELECTED','DISABLED'].includes(r.verdict)) : null;
 for (const [ctx, enter] of Object.entries(CONTEXTS)) {
+  if (retry && !retry.some(r=>r.ctx===ctx)) continue;
+  if (process.env.PANELS && !process.env.PANELS.split(',').includes(ctx)) continue;
   await toMenu(page);
   try { await enter(page); } catch (e) { results.push({ ctx, sel: '(enter)', label: ctx, verdict: 'CANNOT-OPEN', note: e.message.slice(0, 120) }); continue; }
   await page.waitForTimeout(700);
-  const items = await page.evaluate(ENUM);
+  const items = retry ? retry.filter(r=>r.ctx===ctx) : await page.evaluate(ENUM);
   console.log(`== ${ctx}: ${items.length} clickable elements`);
   for (const it of items) {
     try {
     // restore the screen, then measure what changes on its own over the same wait
     await toMenu(page);
     try { await enter(page); } catch (e) { await fresh(); await enter(page).catch(() => {}); }
-    await page.waitForTimeout(300);
-    const a = await page.evaluate(SNAP); await page.waitForTimeout(600); const a2 = await page.evaluate(SNAP);
+    await page.waitForTimeout(process.env.DOM_AUDIT?35:300);
+    const a = await page.evaluate(SNAP); await page.waitForTimeout(process.env.DOM_AUDIT?35:600); const a2 = await page.evaluate(SNAP);
     const volatile = new Set([...a.dom.filter(x => !a2.dom.includes(x)), ...a2.dom.filter(x => !a.dom.includes(x))]);
     errs = [];
     let note = '';
+    const beforeControl = await page.evaluate(sel=>{
+      const el=document.querySelector(sel);
+      return {active:!!el?.matches('.on,.sel,[aria-selected=true],[aria-pressed=true]'),expanded:el?.closest('details')?.open};
+    },it.sel);
     try {
       if (it.tag === 'select') {
         const v = await page.$eval(it.sel, el => { const o = [...el.options].find(o => !o.selected && !o.disabled); return o ? o.value : null; });
@@ -150,14 +172,22 @@ for (const [ctx, enter] of Object.entries(CONTEXTS)) {
         await page.$eval(it.sel, el => el.click());
       }
     } catch (e) { note = 'click failed: ' + e.message.split('\n')[0].slice(0, 100); }
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(process.env.DOM_AUDIT?90:700);
     const b = await page.evaluate(SNAP).catch(() => null);
     let verdict = 'OK';
     if (!b) verdict = 'PAGE-GONE';
     else {
       const domChange = [...a2.dom.filter(x => !b.dom.includes(x)), ...b.dom.filter(x => !a2.dom.includes(x))].filter(x => !volatile.has(x));
       const changed = domChange.length > 0 || a2.st !== b.st || a2.ls !== b.ls;
-      if (!changed) verdict = it.disabled ? 'DISABLED' : 'DEAD';
+      if (!changed) {
+        const afterControl=await page.evaluate(sel=>{
+          const el=document.querySelector(sel);
+          return {active:!!el?.matches('.on,.sel,[aria-selected=true],[aria-pressed=true]'),expanded:el?.closest('details')?.open};
+        },it.sel);
+        if(it.disabled) verdict='DISABLED';
+        else if(beforeControl.active && afterControl.active) verdict='SELECTED';
+        else if(beforeControl.expanded===afterControl.expanded && beforeControl.active===afterControl.active) verdict='DEAD';
+      }
       if (it.tag === 'input' && /text|search|number|email|password|^$/.test(it.type)) verdict = 'INPUT';
       if (!note && changed) note = domChange.slice(0, 2).join(' / ').slice(0, 140);
     }
@@ -175,7 +205,7 @@ for (const [ctx, enter] of Object.entries(CONTEXTS)) {
 }
 await browser.close();
 if (reportPath) fs.writeFileSync(reportPath, JSON.stringify(results, null, 1));
-const bad = results.filter(r => !/^(OK|INPUT|DISABLED|CRAWLER-ERROR)$/.test(r.verdict));
+const bad = results.filter(r => !/^(OK|INPUT|DISABLED|SELECTED)$/.test(r.verdict));
 console.log(`\n${results.length} elements checked, ${bad.length} problems`);
 for (const r of bad) console.log(`  ${r.verdict} [${r.ctx}] ${r.label} (${r.sel}) ${r.note || ''} ${r.errors && r.errors.length ? r.errors[0] : ''}`);
 process.exit(bad.length ? 1 : 0);

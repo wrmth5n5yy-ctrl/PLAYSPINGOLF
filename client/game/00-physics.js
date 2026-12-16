@@ -75,7 +75,7 @@ function rollStep(b, dt, sf, slope, pin) {
   const sp0 = Math.hypot(b.vx, b.vy);
   if (sf === 'green' && pin) {
     const d = Math.hypot(b.x - pin.x, b.y - pin.y);
-    if (d < 0.5 && sp0 < 6.5) { b.x = pin.x; b.y = pin.y; b.vx = b.vy = 0; return 'holed'; }
+    if (d < 0.059 && sp0 < 1.9 - 11 * d) { b.x = pin.x; b.y = pin.y; b.vx = b.vy = 0; return 'holed'; }
   }
   if (slope && sf !== 'sand') { b.vx += slope.x * dt; b.vy += slope.y * dt; }
   const S = SURF[sf] || SURF.rough;

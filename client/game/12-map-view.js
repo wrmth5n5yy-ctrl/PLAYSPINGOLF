@@ -23,7 +23,7 @@ function renderMap(dt) {
   for (const tr of h.trees) { const [x, y] = w2s(tr.x, tr.y), r = tr.r * cam.s; if (x < -r * 3 || x > W + r * 3 || y < -r * 3 || y > H + r * 3) continue;
     const g = ctx.createRadialGradient(x - r * .3, y - r * .35, r * .1, x, y, r * 1.05); g.addColorStop(0, TH.tree.map); g.addColorStop(1, 'rgba(10,50,25,1)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
   const pv = S.preview, [bx, by] = w2s(S.ball.x, S.ball.y);
-  if (pv && (S.state === 'aim' || S.state === 'power' || S.state === 'acc')) {
+  if (pv && (!pv.putt || S.assist === 0) && (S.state === 'aim' || S.state === 'power' || S.state === 'acc')) {
     const len = Math.max(pv.carry, 20) + 12, [sx, sy] = w2s(S.ball.x + Math.sin(S.aim * RAD) * len, S.ball.y + Math.cos(S.aim * RAD) * len);
     ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 8]); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(sx, sy); ctx.stroke(); ctx.setLineDash([]);
     if (S.assist < 2) { ctx.beginPath(); pv.pts.forEach((p, i) => { const [x, y] = w2s(p[0], p[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.strokeStyle = 'rgba(255,230,120,.95)'; ctx.lineWidth = 3; ctx.setLineDash([2, 8]); ctx.lineCap = 'round'; ctx.stroke(); ctx.setLineDash([]);

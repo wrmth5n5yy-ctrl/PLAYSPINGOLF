@@ -6,17 +6,20 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="PLAYSPINGOLF">
-<meta name="application-name" content="PLAYSPINGOLF">
-<meta name="description" content="PLAYSPINGOLF: 3D golf in your browser. Real swing physics, tour venues, career, Road to Glory, daily challenges and live games with friends.">
+<title>Play Spin Golf | Free 3D Golf Game Online</title>
+<meta name="description" content="Play Spin Golf free in your browser. Shape shots with spin, build a career, compete in daily challenges or play live with friends. No download needed.">
+<link rel="canonical" href="https://playspingolf.nrkhkw2y98.workers.dev/">
+<meta name="apple-mobile-web-app-title" content="Play Spin Golf">
+<meta name="application-name" content="Play Spin Golf">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="PLAYSPINGOLF">
-<meta property="og:title" content="PLAYSPINGOLF">
-<meta property="og:description" content="3D golf in your browser with real swing physics, tour venues, career and live games with friends.">
-<meta property="og:image" content="/icon-512.png">
+<meta property="og:site_name" content="Play Spin Golf">
+<meta property="og:url" content="https://playspingolf.nrkhkw2y98.workers.dev/">
+<meta property="og:title" content="Play Spin Golf | Free 3D Golf Game Online">
+<meta property="og:description" content="Shape shots with spin, take on daily challenges and play live with friends in your browser.">
+<meta property="og:image" content="https://playspingolf.nrkhkw2y98.workers.dev/icon-512.png">
+<meta property="og:image:alt" content="Play Spin Golf logo">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#0b3d24">
-<title>PLAYSPINGOLF</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -30,7 +33,7 @@
 <div id="topbar">
   <div class="card" id="holeCard"><div class="big" id="hTitle"></div><div class="sm" id="hLine"></div></div>
   <div class="card" id="pinCard"><div class="sm">To pin</div><div class="v"><span id="dPin">0</span> <span class="sm">yd</span></div><div id="plays"></div><div class="sm" id="lie">Tee box</div></div>
-  <div class="card" id="menuBtns"><button class="ib" id="btnPause" title="Menu (Esc)">☰</button><button class="ib" id="btnMod" style="display:none">🛡 Mod</button><button class="ib" id="btnView" title="Toggle map view (Tab)">Map</button><button class="ib" id="btnGreen" title="Read the green (B)">👁</button><button class="ib" id="btnFree" title="Free camera (F)">🎥</button><button class="ib" id="btnAssist" title="Cycle assist (G)">Assist: Pro</button><button class="ib" id="btnSound" title="Mute (M)">🔊</button><button class="ib tok" id="btnTok" title="Pro Shop">⛁ <b id="tokN">0</b></button></div>
+  <div class="card" id="menuBtns"><button class="ib" id="btnPause" title="Menu (Esc)">☰</button><button class="ib" id="btnMod" style="display:none">🛡 Mod</button><button class="ib" id="btnView" title="Toggle map view (Tab)">Map</button><button class="ib" id="btnGreen" title="Read the green (B)">👁</button><button class="ib" id="ultraShots" title="Shot replay and green speed">Replay</button><button class="ib" id="btnFree" title="Free camera (F)">🎥</button><button class="ib" id="btnAssist" title="Cycle assist (G)">Assist: Pro</button><button class="ib" id="btnSound" title="Mute (M)">🔊</button><button class="ib tok" id="btnTok" title="Pro Shop">⛁ <b id="tokN">0</b></button></div>
   <div class="card" id="windCard"><canvas id="windc"></canvas><div><div class="sm">Wind (mph)</div><div id="windSpd">0</div><div class="sm" id="windTxt"></div><div class="sm" id="wxTxt"></div></div></div>
 </div>
 <canvas id="mini"></canvas><div id="shotdata"></div>
@@ -141,6 +144,7 @@
   <div id="feChal" class="fe-modal" role="dialog" aria-label="Challenges"><div class="fe-mcard"><button class="fe-x" data-close aria-label="Close">&#10005;</button>
     <h2>Challenges</h2><p class="fe-msub">Short skill tests with a score to beat.</p>
     <div class="fe-chals">
+      <button data-ch="cup"><b>Pin Cup</b><span>Four shots · Weekly knockout and ghost replays</span></button>
       <button data-ch="daily"><b>Daily Challenge</b><span>A new hole every day with a live leaderboard.</span></button>
       <button data-ch="ctp"><b>Closest to the Pin</b><span>Five approach shots. Points for proximity.</span></button>
       <button data-ch="drive"><b>Long Drive</b><span>Five drives. Longest in the fairway wins.</span></button>
@@ -200,11 +204,27 @@
   <div id="carTabs" class="cartabs"><button data-t="home">🏠 Home</button><button data-t="sched">📅 Schedule</button><button data-t="stand">📊 Standings</button><button data-t="gear">🏌️ Gear</button><button data-t="skills">🎓 Skills</button><button data-t="spons">🤝 Sponsors</button></div>
   <div id="carBody"></div></div></div>
 <div id="prof"><div class="pcard ccwrap dcard pfcard"><button id="profClose" class="x">✕</button><div id="profBody"></div></div></div>
-<div id="daily"><div class="pcard ccwrap dcard"><button id="dailyClose" class="x">✕</button><div id="dailyBody"></div></div></div>
+<dialog id="pinCup" aria-labelledby="pinTitle">
+  <header><div><small>PLAY SPIN GOLF / TOURNAMENTS</small><h2 id="pinTitle">Pin Cup</h2></div><button id="pinClose" aria-label="Close">✕</button></header>
+  <div id="pinStatus" role="status"></div>
+  <div class="pinGrid">
+    <section>
+      <canvas width="640" height="408" id="pinMap" aria-label="Top view of landing target and ball flight"></canvas>
+      <p id="pinRound"></p>
+      <label>Aim <output id="pinAngle"></output><input id="pinAim" type="range" min="-200" max="200" value="0"></label>
+      <label>Power <output id="pinPct"></output><input id="pinPower" type="range" min="350" max="1000" value="740"></label>
+      <button id="pinHit" disabled>Take shot</button>
+    </section>
+    <aside><h3>Leaderboard</h3><div id="pinRows"></div><h3>Top eight · Knockout</h3><div id="pinDraw"></div></aside>
+  </div>
+  <details><summary>Rules &amp; support</summary>Land closest to the flag. Four shots, lowest total miss wins. Your best card qualifies by shot one. Shots two through four decide the knockout rounds. Medals are cosmetic. Standings stay provisional until closing.
+  <form id="pinReport"><input required maxlength="180" placeholder="Report a game issue" aria-label="Game issue"><button>Send report</button></form></details>
+</dialog>
+<div id="daily"><div class="pcard ccwrap dcard"><button id="dailyClose" class="x">✕</button><button id="pinOpen" class="shopbtn">🏆 Pin Cup · Weekly bracket</button><div id="dailyBody"></div></div></div>
 <div id="rtg"><div class="pcard ccwrap"><button id="rtgClose" class="x">✕</button><div id="rtgHead" class="carhead"></div>
   <div id="rtgTabs" class="cartabs"></div>
   <div id="rtgBody"></div></div></div>
-<div id="dev"><div class="lcard"><button id="devClose" class="x">✕</button><h2>🛠 Owner tools</h2><div id="devBody"></div><div id="devMsg" class="sm"></div></div></div>
+<dialog id="ultraPanel"><form method="dialog"><button class="ib" style="float:right">Close</button></form><h2>Shot studio</h2><p id="ultraRead"></p><video playsinline controls id="ultraVideo" hidden></video><p id="ultraStatus"></p><button class="ib" id="ultraRecord">Record next shot</button> <button class="ib" id="ultraShare" hidden>Share clip</button> <button class="ib" id="ultraFly">Fly over hole</button></dialog><div id="dev"><div class="lcard"><button id="devClose" class="x">✕</button><h2>🛠 Owner tools</h2><div id="devBody"></div><div id="devMsg" class="sm"></div></div></div>
 <div id="overlay"><div id="ocard"></div></div>
 <script src="/engine.js"></script>
 <script>/*@@GAME@@*/</script>

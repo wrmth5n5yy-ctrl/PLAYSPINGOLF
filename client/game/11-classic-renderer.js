@@ -90,11 +90,19 @@ function glgInit() {
     gl.useProgram(p); GLG.cv = c; GLG.gl = gl; GLG.prog = p; GLG.vao = gl.createVertexArray(); gl.bindVertexArray(GLG.vao);
     const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name; GLG.u[nm] = gl.getUniformLocation(p, nm); }
     GLG.aniso = gl.getExtension('EXT_texture_filter_anisotropic'); GLG.ok = true;
+    c.addEventListener('webglcontextlost', event => {
+      event.preventDefault();
+      if (GLG.cv === c) GLG.ok = false;
+    });
+    c.addEventListener('webglcontextrestored', () => {
+      if (GLG.cv === c) { GLG.ok = null; GLG.u = {}; }
+    });
   } catch (e) { GLG.ok = false; }
   return GLG.ok;
 }
 function glgTexture(T) {
-  const gl = GLG.gl; if (T.gl) return T.gl;
+  const gl = GLG.gl; if (T.gl && T.glOwner === gl) return T.gl;
+  T.glOwner = gl;
   const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, T.w, T.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(T.d.buffer, T.d.byteOffset, T.w * T.h * 4));
@@ -319,15 +327,18 @@ function drawGreenGrid() {
   for (let gx = -h.gr; gx <= h.gr; gx += 2.8) for (let gy = -h.gr; gy <= h.gr; gy += 2.8) {
     const x = h.gx + gx, y = h.gy + gy; if (Math.hypot(gx, gy) > h.gr - 1) continue;
     const q = P3(x, y, 0); if (q[2] < 1.5 || q[2] > 70) continue;
-    const s = slopeAt(h, x, y), m = Math.hypot(s.x, s.y), ux = s.x / m, uy = s.y / m, L = .45 + m * 2.6;
+    const s = slopeAt(h, x, y), m = Math.max(.00001, Math.hypot(s.x, s.y)), ux = s.x / m, uy = s.y / m, L = .45 + m * 2.6;
     const a = [x - ux * L / 2, y - uy * L / 2, 0], b = [x + ux * L / 2, y + uy * L / 2, 0];
     const hd1 = [b[0] - ux * .35 + uy * .22, b[1] - uy * .35 - ux * .22, 0], hd2 = [b[0] - ux * .35 - uy * .22, b[1] - uy * .35 + ux * .22, 0];
     const col = m > .4 ? '#ff8a5c' : m > .25 ? '#ffe27a' : '#bfe9ff';
+    for (const [dx,dy] of [[2.8,0],[0,2.8]]) {
+      if (Math.hypot(gx+dx,gy+dy)<h.gr) line3([[x,y,.02],[x+dx,y+dy,.02]],col,1.5,null,.46);
+    }
     line3([a, b], col, 2, null, .75); line3([hd1, b, hd2], col, 2, null, .75);
   }
 }
 function drawAim3(t) {
-  const pv = S.preview; if (!pv) return;
+  const pv = S.preview; if (!pv || (pv.putt && S.assist !== 0)) return;
   const bx = S.ball.x, by = S.ball.y, ax = Math.sin(S.aim * RAD), ay = Math.cos(S.aim * RAD);
   const L = pv.putt ? Math.max(8, pv.carry + 4) : Math.max(60, pv.carry + 20);
   const seg = []; for (let d = 1.5; d < L; d += pv.putt ? .8 : 3) seg.push([bx + ax * d, by + ay * d, 0]);
@@ -356,7 +367,7 @@ function use3D() {
   if (!G3.tried) { G3.tried = true; try { G3.on = !window.__noGL && !!window.G3D && G3D.init($('cv3'), { mobile: matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) < 600 }); } catch (e) { G3.on = false; } }
   if (G3.on && S.quality === 0 && !G3.fellBack && G3D.perf().slow) { G3.fellBack = true; toast('Switched to Classic graphics so the game runs smoothly on this device. You can change it under Graphics.', 5000); }
   if (G3.on) G3D.setQuality(S.quality); if (G3.on && !G3.labeled) { G3.labeled = true; gfxLabel(); gfxOpts(); }
-  const on = G3.on && S.quality !== 2 && !(G3.fellBack && S.quality === 0); document.body.classList.toggle('g3', on); window.__g3on = on; return on;
+  const on = G3.on && G3D.ok() && S.quality !== 2 && !(G3.fellBack && S.quality === 0); document.body.classList.toggle('g3', on); window.__g3on = on; return on;
 }
 function outfit3() { if (!G3.on) return; try { const w = SAVE.wear || {}, it = s => { const a = APPAREL_BY[w[s]]; return a && SAVE.owned[a.id] ? a : null; }, c = s => it(s) ? it(s).c : null, tone = SKIN_TONES[(SAVE.look || {}).skin ?? 1] || SKIN_TONES[1]; G3D.setOutfit({ hat: c('hat'), hatKind: it('hat') ? it('hat').kind || 'cap' : 'cap', polo: c('polo'), polo2: it('polo') ? it('polo').c2 : null, pat: it('polo') ? it('polo').pat || '' : '', pants: c('pants'), shorts: !!(it('pants') && it('pants').id === 'ap:pants3'), hat2: it('hat') ? it('hat').c2 : null, shoes: c('shoes'), glove: c('glove'), skin: tone[1], headTint: tone[2] }); } catch (e) { } }
 // the 3D golfer at the ball (engine/src/golfer.js poses it from the swing state and the last shot)

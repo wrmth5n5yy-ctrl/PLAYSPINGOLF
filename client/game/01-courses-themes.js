@@ -68,7 +68,27 @@ const COURSES = [
     gen: { len: .92, fw: .95, bk: 0, fbk: 0, water: .4, pond3: .6, trees: 140, tmin: 7, tspread: 55, wind: .7 },
     th: mkTh({ rough: '#cfdbe2', spD: 'rgba(120,140,160,.22)', spL: 'rgba(255,255,255,.3)', pD: 'rgba(110,130,150,.1)', pL: 'rgba(255,255,255,.12)', cut: '#3f8f5a', fair: '#4f9e63', tee: '#5aa86c', gcol: ['#8fd896', '#6cc27c'], collar: '#5fae6f', water: ['#e8f6fc', '#b8e0f0', '#7cbcd8'],
       sky: ['#4a6fa5', '#a9c4e0', '#eef3f8'], haze: [228, 236, 244], hills: ['#f2f6fa', '#d6e2ec', '#aebfcf'], hillAmp: [.1, .06, .03], cloudA: .7, fogD: 460,
-      tree: { kind: 'pine', cols: [['#2d7a4f', '#0f3a24'], ['#2a6f49', '#0d3321'], ['#33845a', '#123d28']], r: [2.2, 3.2], h: [14, 22], lo: .12, tw: 2.0, map: '#1c5a3a' } }) }
+      tree: { kind: 'pine', cols: [['#2d7a4f', '#0f3a24'], ['#2a6f49', '#0d3321'], ['#33845a', '#123d28']], r: [2.2, 3.2], h: [14, 22], lo: .12, tw: 2.0, map: '#1c5a3a' } }) },
+  // vista courses: distant 3D landmarks come from engine/src/vistas.js (addVista), keyed by these ids
+  { id: 'yosemite', name: 'Granite Falls Valley', blurb: 'Pine-lined valley holes under sheer granite walls and a ribbon waterfall.', diff: 3, seed: 1864, pars: [4, 4, 3, 5, 4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 3, 4, 5, 4],
+    gen: { len: 1.02, fw: .9, bk: 1, fbk: 0, water: .55, pond3: .7, trees: 140, tmin: 8, tspread: 55, wind: .8 },
+    th: mkTh({ rough: '#3a7448', spD: 'rgba(15,55,30,.28)', spL: 'rgba(140,195,125,.15)', pD: 'rgba(15,60,30,.11)', pL: 'rgba(120,175,110,.07)', cut: '#4a9a54', fair: '#58ad5c', tee: '#66b866', gcol: ['#a8ec94', '#86d87c'], collar: '#6cbe6c', sand: ['#cfc6b0', '#ece6d6', '#ddd6c2'], water: ['#b4e2ee', '#5cb4d6', '#2c7aa8'],
+      sky: ['#3a7cd0', '#92c4ec', '#e8f0f6'], haze: [222, 232, 240], hills: ['#c4c6c4', '#9aa4a6', '#6f8478'], hillAmp: [.09, .05, .025], cloudA: .45, fogD: 640,
+      tree: { kind: 'pine', cols: [['#2e7e52', '#113d28'], ['#2a744c', '#0f3724'], ['#358a5a', '#14422c']], r: [2.2, 3.2], h: [16, 26], lo: .12, tw: 1.8, map: '#1f5a3a' } }) },
+  { id: 'zion', name: 'Crimson Mesa Canyon', blurb: 'Green ribbons through a red-rock canyon of layered mesas and hoodoos.', diff: 3, seed: 2909, pars: [4, 5, 3, 4, 4, 3, 4, 5, 4, 4, 4, 3, 5, 4, 4, 3, 5, 4],
+    gen: { len: 1.03, fw: .85, bk: 2, fbk: 1, water: .2, pond3: .35, trees: 55, tmin: 8, tspread: 65, wind: 1.05 },
+    th: mkTh({ rough: '#a8804e', spD: 'rgba(120,60,30,.22)', spL: 'rgba(240,200,150,.2)', pD: 'rgba(120,60,30,.1)', pL: 'rgba(240,205,160,.09)', cut: '#86ae58', fair: '#6cbc4e', tee: '#7ac65a', gcol: ['#a6ec82', '#82d86a'], collar: '#7ac460', sand: ['#c8825a', '#eab48a', '#dc9c72'], water: ['#a4dce2', '#52aebe', '#2a7e96'],
+      sky: ['#2f7cd4', '#8ec4ec', '#f4dcc0'], haze: [238, 214, 188], hills: ['#c06a48', '#a6503a', '#8a3e2e'], hillAmp: [.07, .05, .025], hillKind: 'mesa', cloudA: .35, fogD: 820,
+      tree: { kind: 'bush', cols: [['#7c8a5a', '#4a5a34'], ['#6e7e50', '#40502e'], ['#889a62', '#52643a']], r: [1.6, 2.8], h: [2.4, 4.4], lo: 0, tw: 2, map: '#5f6e44' } }) },
+  { id: 'scotlinks', name: 'Seastack Links', blurb: 'Firm, windswept links with gorse, pot bunkers and rock stacks offshore.', diff: 3, seed: 1744, pars: [4, 4, 4, 3, 5, 4, 4, 3, 5, 4, 3, 4, 4, 5, 4, 3, 4, 5],
+    gen: { len: 1, fw: 1.25, bk: 3, fbk: 2, water: 0, pond3: 0, trees: 8, tmin: 10, tspread: 50, wind: 1.65, sea: true },
+    th: mkTh({ rough: '#93a15a', spD: 'rgba(90,90,40,.24)', spL: 'rgba(210,210,130,.2)', pD: 'rgba(100,95,40,.1)', pL: 'rgba(205,205,120,.08)', cut: '#78ac52', fair: '#70aa54', gcol: ['#a8e688', '#88d470'], collar: '#78b858', sand: ['#d4c48c', '#efe3b4', '#e2d4a0'], seaC: ['#24688c', '#3e8cb4', '#bfe2ee'],
+      sky: ['#4a86cc', '#a0c6e6', '#e8ecee'], haze: [222, 230, 234], hills: ['#9fb4ae', '#869e9a', '#6c8a86'], hillAmp: [.02, .012, .006], cloudA: .75, fogD: 700,
+      tree: { kind: 'bush', cols: [['#8a9a3c', '#4e5e22'], ['#9aa646', '#56662a'], ['#c8b43c', '#6a6a26']], r: [1.4, 2.6], h: [1.6, 3], lo: 0, tw: 2.4, map: '#7a8a3a' } }) },
+  { id: 'fuji', name: 'Snowpeak Sakura Lake', blurb: 'Blossom trees and calm water below a lone snow-capped volcano.', diff: 2, seed: 3776, pars: [4, 3, 5, 4, 4, 3, 4, 5, 4, 4, 4, 3, 5, 4, 3, 4, 5, 4],
+    gen: { len: 1, fw: 1, bk: 1, fbk: 0, water: .9, pond3: 1, trees: 120, tmin: 8, tspread: 60, wind: .85 },
+    th: mkTh({ rough: '#5a9a4c', cut: '#6cba5c', fair: '#74c864', tee: '#80d070', water: ['#a8e0f0', '#4ea8d8', '#1f6aa6'], sky: ['#4a8ee0', '#b4d4f0', '#fbeef2'], haze: [240, 232, 240], hills: ['#b8c4d8', '#9aa8c4', '#7c8aa8'], hillAmp: [.04, .024, .012], cloudA: .45, fogD: 760, decor: { flowers: 1 },
+      tree: { kind: 'broad', cols: [['#f6b0cc', '#c85a8c'], ['#f9c6da', '#d66c9c'], ['#5fae5c', '#2a6a36']], r: [3, 5], h: [10, 16], lo: .3, tw: 3, map: '#e08ab0' } }) }
 ];
 
 // mountain panoramas per course: three layers far -> near. amp = fraction of strip height, snow = snow line (fraction of layer max, >1 none)
@@ -90,6 +110,10 @@ const MT = {
   fjord: { rock: ['#b8c8d8', '#8aa0ba', '#6a84a0'], forest: '#2a6a50', amp: [1, .74, .46], rough: [.52, .5, .48], pow: [1.3, 1.2, 1.1], snow: [.4, .45, .55], tl: .4, sc: [1, 1, 1], kind: 'peak' },
   northpole: { rock: ['#c8d4e2', '#9fb2c8', '#7d93ab'], forest: '#1f5a3a', amp: [.9, .62, .38], rough: [.52, .5, .48], pow: [1.25, 1.15, 1.05], snow: [.25, .3, .4], tl: .45, sc: [1, 1, 1], kind: 'peak' },
   autumn: { rock: ['#9aa0a8', '#9a7a58', '#8a5f3a'], forest: '#b0682c', amp: [.72, .5, .3], rough: [.56, .5, .46], pow: [1.2, 1, .9], snow: [.9, 9, 9], tl: .75, sc: [1, 1, 1], kind: 'peak' },
+  yosemite: { rock: ['#b8b8b2', '#9a9c98', '#7c8480'], forest: '#2a5a3c', amp: [.95, .66, .38], rough: [.5, .48, .46], pow: [1.35, 1.2, 1.05], snow: [.75, 9, 9], tl: .4, sc: [1, 1, 1], kind: 'peak' },
+  zion: { rock: ['#c8785a', '#b05a3c', '#94442e'], forest: '#6a6a3a', amp: [.55, .4, .24], rough: [.5, .48, .45], pow: [1, 1, 1], snow: [9, 9, 9], tl: .08, plateau: [.6, .64, .7], sc: [1, 1, 1], kind: 'mesa' },
+  scotlinks: { rock: ['#a6b4b4', '#8c9e9e', '#728888'], forest: '#5e7a48', amp: [.3, .2, .1], rough: [.5, .48, .45], pow: [1.1, 1, .9], snow: [9, 9, 9], tl: .15, sc: [1, 1, 1], kind: 'peak' },
+  fuji: { rock: ['#b6c0d6', '#8c9ab8', '#6c7c9c'], forest: '#4a6a54', amp: [.45, .3, .16], rough: [.5, .48, .46], pow: [1.1, 1, .9], snow: [.55, 9, 9], tl: .5, sc: [1, 1, 1], kind: 'peak' },
 };
-const LAKE = { northpole: .7, meadow: .55, mesa: .15, cliffs: 0, alpine: .8, autumn: .65, augusta: 0, eastlake: 0, pebble: 0, sawgrass: 0, standrews: 0, sakura: .5, obsidian: .6, palm: 1, moor: .15, redwood: .4, fjord: 1 };
+const LAKE = { northpole: .7, meadow: .55, mesa: .15, cliffs: 0, alpine: .8, autumn: .65, augusta: 0, eastlake: 0, pebble: 0, sawgrass: 0, standrews: 0, sakura: .5, obsidian: .6, palm: 1, moor: .15, redwood: .4, fjord: 1, yosemite: .5, zion: .1, scotlinks: 0, fuji: 1 };
 
