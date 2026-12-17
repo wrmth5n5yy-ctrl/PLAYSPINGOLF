@@ -32,7 +32,7 @@ function draw(r,trace=[],progress=1){
   c.setLineDash([7,7]);c.strokeStyle='#ffffffbb';c.beginPath();c.moveTo(320,382);c.lineTo(320+Math.tan(+aim.value*Math.PI/1800)*350,32);c.stroke();c.setLineDash([]);circle(320,382,6,'white');
  }else{
   c.beginPath();c.lineWidth=3;c.strokeStyle='white';
-  let last;
+  let last=trace[0];
   for(let i=0;i<=Math.floor((trace.length-1)*progress);i++){last=trace[i];c.lineTo(X(last[0]),Y(last[1]))}
   c.stroke();circle(X(last[0]),Y(last[1]),5+last[2]*.16,'white');
  }
@@ -52,7 +52,7 @@ function animate(r,input){
  return new Promise(resolve=>{
   function frame(now){
    if(id!==animation)return resolve(null);
-   const t=Math.min(1,(now-start)/1300);
+   const t=Math.max(0,Math.min(1,(now-start)/1300)); // rAF time can precede start on the first frame
    draw(r,f.trace,t);
    if(t<1)requestAnimationFrame(frame);else resolve(f.miss);
   }

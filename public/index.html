@@ -2901,10 +2901,11 @@ function buildPineSprite(cols, v) {
   });
 }
 function buildSprites(tt) {
-  if (tt.kind === 'broad') return [0, 1, 2].map(v => dressSprite(buildBroadSprite(tt.cols[v], v)));
-  if (tt.kind === 'pine') return [0, 1, 2].map(v => dressSprite(buildPineSprite(tt.cols[v], v)));
+  const pal = v => tt.cols[v % tt.cols.length]; // themes may list fewer than three colour pairs (obsidian has two)
+  if (tt.kind === 'broad') return [0, 1, 2].map(v => dressSprite(buildBroadSprite(pal(v), v)));
+  if (tt.kind === 'pine') return [0, 1, 2].map(v => dressSprite(buildPineSprite(pal(v), v)));
   return [0, 1, 2].map(v => dressSprite(mkSprite(g => {
-    const R = rng(50 + v), cols = tt.cols[v];
+    const R = rng(50 + v), cols = pal(v);
     if (tt.kind === 'broad') {
       g.fillStyle = '#4b3523'; g.fillRect(74, 120, 12, 80);
       for (const [x, y, r] of [[80, 70, 56], [52, 92, 40], [108, 92, 40], [80, 108, 38], [60, 56, 34], [102, 56, 34]]) blob(g, x, y, r, cols[0], cols[1]);
@@ -5935,7 +5936,7 @@ function draw(r,trace=[],progress=1){
   c.setLineDash([7,7]);c.strokeStyle='#ffffffbb';c.beginPath();c.moveTo(320,382);c.lineTo(320+Math.tan(+aim.value*Math.PI/1800)*350,32);c.stroke();c.setLineDash([]);circle(320,382,6,'white');
  }else{
   c.beginPath();c.lineWidth=3;c.strokeStyle='white';
-  let last;
+  let last=trace[0];
   for(let i=0;i<=Math.floor((trace.length-1)*progress);i++){last=trace[i];c.lineTo(X(last[0]),Y(last[1]))}
   c.stroke();circle(X(last[0]),Y(last[1]),5+last[2]*.16,'white');
  }
@@ -5955,7 +5956,7 @@ function animate(r,input){
  return new Promise(resolve=>{
   function frame(now){
    if(id!==animation)return resolve(null);
-   const t=Math.min(1,(now-start)/1300);
+   const t=Math.max(0,Math.min(1,(now-start)/1300)); // rAF time can precede start on the first frame
    draw(r,f.trace,t);
    if(t<1)requestAnimationFrame(frame);else resolve(f.miss);
   }
