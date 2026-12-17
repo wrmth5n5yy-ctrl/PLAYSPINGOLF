@@ -13,7 +13,7 @@ const errs = [];
 page.on('pageerror', e => errs.push(e.message + (process.env.DBG ? e.stack : '')));
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__golf && window.__golf.startRound, null, { timeout: 60000 });
-await page.evaluate(() => { window.__noGov = true; const g = window.__golf; g.S.mode = 'range'; g.S.course = 0; g.S.flyOn = false; g.startRound(); });
+await page.evaluate(() => { window.__noGov = true; const g = window.__golf; g.S.mode = 'range'; g.S.course = 0; g.S.flyOn = false; g.S.golferOn = true; /* golfer is hidden by default since Dec 16 */ g.startRound(); });
 await page.waitForFunction(() => window.__golf.S.hole && window.__golf.S.state !== 'loading', null, { timeout: 90000 });
 await page.waitForFunction(() => window.G3D._golfer().loaded, null, { timeout: 60000 });
 if (shots) await page.addStyleTag({ content: '#panel,#topbar,#pad,.hud,#inset,#mini,#windc,#cv,#toast,.toast{display:none!important}' });

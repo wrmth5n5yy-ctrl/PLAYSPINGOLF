@@ -16,7 +16,7 @@ const G = () => page.evaluate(() => window.G3D._golfer());
 const shot = async (n) => { if (shots) await page.screenshot({ path: `${shots}/swing-${n}.png` }); };
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__golf && window.__golf.startRound, null, { timeout: 60000 });
-await page.evaluate(() => { window.__noGov = true; const g = window.__golf; g.S.mode = 'stroke'; g.S.course = 0; g.S.flyOn = false; g.startRound(); });
+await page.evaluate(() => { window.__noGov = true; const g = window.__golf; g.S.mode = 'stroke'; g.S.course = 0; g.S.flyOn = false; g.S.golferOn = true; /* golfer is hidden by default since Dec 16 */ g.startRound(); g.feShow('off'); /* dismiss the boot splash so Space reaches the swing */ });
 await page.waitForFunction(() => window.__golf.S.hole && window.__golf.S.state === 'aim', null, { timeout: 90000 });
 await page.waitForFunction(() => window.G3D._golfer().loaded && window.G3D._golfer().visible, null, { timeout: 60000 });
 await page.waitForTimeout(1500); await shot('1-address');
@@ -31,7 +31,8 @@ g = await G(); check(g.st.down, 'tap: downswing started as the meter came back')
 await page.keyboard.press('Space');
 await page.waitForFunction(() => window.__golf.S.state === 'flight', null, { timeout: 15000 });
 await page.waitForTimeout(250); await shot('3-through');
-await page.waitForTimeout(1500);
+// wait for the finish instead of a fixed delay: the follow-through advances per rendered frame, slow on software GL
+await page.waitForFunction(() => { const g = window.G3D._golfer(); return g.debug && g.debug.ph && g.debug.ph.kind === 'thru' && g.debug.ph.q > 0.95; }, null, { timeout: 15000 }).catch(() => {});
 g = await G(); check(g.st.anim && g.debug.ph.kind === 'thru' && g.debug.ph.q > 0.95, `tap: follow-through reached the finish (q ${g.debug.ph.q && g.debug.ph.q.toFixed(2)})`);
 await shot('4-finish');
 // wait for the ball to stop and the next shot to be set up

@@ -61,3 +61,11 @@ Final local Worker rerun matched the static geometry totals exactly with zero mi
 - Browser tests require Playwright. For the new tests, pass the base URL and optional Chrome channel after the test path. Use a separate local preview. For the UI audit use PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH if necessary. DOM_AUDIT=1 skips the continuous render loop and stubs API calls for menu interaction checks.
 - Release via fast-forward push to main as authorized. Verify the new /api/ultra/cup, home page engine hash and admin bundle once Cloudflare Builds finishes. Rollback should revert the release commit and rebuild without deleting KV data.
 Final local UI audit covered 338 controls and reported no page exceptions. All 25 flagged controls passed a targeted recheck after handling selected controls, restoring shop state, tracking choice identity and validating room codes. This is not exhaustive testing of every conditional owner control.
+
+## Hotfix and test upkeep | 2026-12-17
+
+- Fixed (acedfd1, released): the Obsidian course crashed on load in the classic tree sprite builder, which expected three colour pairs where Obsidian lists two. Today's Daily Challenge uses Obsidian, so its start button threw. Sprites now reuse the available pairs.
+- Fixed (acedfd1, released): the Pin Cup flight animation crashed on the first frame when the animation timestamp came before the start time, leaving the shot button disabled. Progress is now held at 0 or above.
+- Tests: golfer-poses and golfer-swing now switch the golfer on, because the Dec 16 release made it hidden by default (Settings → Golfer). golfer-swing also dismisses the boot splash before pressing Space, and waits up to 15 s for the follow-through instead of sleeping 1.75 s, because the animation advances per rendered frame. The checks themselves are unchanged.
+- Passing in Chrome on a static local copy: course-baseline, ball-stress, vistas, context-recovery, teams, ultra, browser-modes, frontend, menu-layout, stats-profile, surface-edges, swing-physics, golfer-poses (all clubs), golfer-swing. The UI audit checked 316 controls with no page errors; one Road to Glory click (Bomber archetype) was not checked because the audit tab closed at that moment.
+- Open question for the owner: the golfer default changed from shown to hidden in the Dec 16 release. Confirm whether that was intended.
