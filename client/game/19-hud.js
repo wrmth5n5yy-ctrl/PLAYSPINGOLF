@@ -51,7 +51,7 @@ function updateHUD() {
   $('hTitle').innerHTML = md === 'range' ? 'Range' : md === 'ctp' ? `Shot <b>${S.hi + 1}</b>/5` : md === 'drive' ? `Drive <b>${S.hi + 1}</b>/5` : `Hole <b>${S.hi + 1}</b><span>/${S.round.holes.length}</span> <span>· <b>${Math.round(h.len)}</b> yd</span>${h.nm ? ` <span>· ${h.nm}</span>` : ''}`;
   $('dPin').textContent = Math.round(d);
   const lk = S.state === 'flight' && b ? '' : terrain(S.ball.x, S.ball.y), c = curClub();
-  const sl = (() => { const s = slopeAt(h, S.ball.x, S.ball.y); return Math.hypot(s.x, s.y) / 10.72 * 100; })();
+  const sl = (() => { const s = slopeAt(h, S.ball.x, S.ball.y); return Math.hypot(s.x, s.y) / 7.66 * 100; })();
   const ls = lk && !curClub().putter ? lieSlope(S.ball, S.aim, lk) : null;
   const lsTxt = ls ? [Math.abs(ls.along) >= 1.5 ? (ls.along > 0 ? 'uphill ' : 'downhill ') + Math.round(Math.abs(ls.along)) + '°' : '', Math.abs(ls.tilt) >= 1.5 ? 'ball ' + (ls.tilt > 0 ? 'above' : 'below') + ' feet ' + Math.round(Math.abs(ls.tilt)) + '°' : ''].filter(Boolean).join(', ') : '';
   $('lie').textContent = lk ? LIES[lk].name + ((lk === 'rough' || lk === 'sand') ? ' · ' + Math.round(lieMod(lk).pow * 100) + '% power' : lk === 'green' ? ` · slope ${sl.toFixed(1)}%` : '') + (lsTxt ? ' · ' + lsTxt : '') : 'In flight…';

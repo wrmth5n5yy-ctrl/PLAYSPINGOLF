@@ -18,6 +18,7 @@ function resize() {
   inset.width = 250 * DPR; inset.height = 100 * DPR; wc.width = 56 * DPR; wc.height = 56 * DPR; sb.width = 64 * DPR; sb.height = 64 * DPR;
   pad.width = 260 * DPR; pad.height = 160 * DPR; mini.width = 120 * DPR; mini.height = 170 * DPR;
   topH = $('topbar').getBoundingClientRect().height + 14; botH = $('panel').getBoundingClientRect().height + 14;
+  if (W >= 1181 && H >= 600) botH = Math.round(H * .13); // controls are in the corners there, so the middle of the screen is free
   if (H - topH - botH < H * .3) botH = Math.max(40, H * .7 - topH);
   GS = S.quality === 1 ? 1.5 : S.quality === 2 ? 3 : gsAuto; bw = Math.ceil(W / GS); bh = Math.ceil(H / GS);
   gcv.width = bw; gcv.height = bh; gimg = gctx.createImageData(bw, bh); g32 = new Uint32Array(gimg.data.buffer);

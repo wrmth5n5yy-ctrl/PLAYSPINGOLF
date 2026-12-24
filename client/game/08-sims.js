@@ -55,7 +55,7 @@ function computeCaddie(force) {
   if (!force && key === S.cKey) return; S.cKey = key;
   const ax = Math.sin(S.aim * RAD), ay = Math.cos(S.aim * RAD), along = Math.max(1, (h.px - b.x) * ax + (h.py - b.y) * ay);
   if (c.putter) {
-    const v = Math.sqrt(2 * 0.85 * (along + 1.1)); let pw = clamp(v / c.v, .03, 1), lat = 0;
+    const v = puttSpeed(along + 1.1, SURF.green.roll); let pw = clamp(v / c.v, .03, 1), lat = 0;
     for (let i = 0; i < 2; i++) { const r = puttSim(pw, S.aim, b, true), ex = (r.x - h.px) * ax + (r.y - h.py) * ay; lat = (r.x - h.px) * ay - (r.y - h.py) * ax; pw = clamp(pw * (1 - ex / Math.max(4, along + 4) * .45), .03, 1); }
     S.sug = { pw, short: v / c.v > 1, along, plays: along, lat, putt: true }; return;
   }
@@ -90,7 +90,7 @@ function buildAdvice() {
   const adv = { lk: terrain(b.x, b.y), d, putt: !!c.putter, club: c.name, pw: sug.pw };
   const pa = Math.atan2(h.px - b.x, h.py - b.y) / RAD; adv.off = Math.sin((S.aim - pa) * RAD) * d;
   if (c.putter) {
-    const sl = slopeAt(h, (b.x + h.px) / 2, (b.y + h.py) / 2); adv.ft = d * 3; adv.slopeAlong = (sl.x * Math.sin(pa * RAD) + sl.y * Math.cos(pa * RAD)) / 10.72 * 100; adv.slopeSide = (sl.x * Math.cos(pa * RAD) - sl.y * Math.sin(pa * RAD)) / 10.72 * 100;
+    const sl = slopeAt(h, (b.x + h.px) / 2, (b.y + h.py) / 2); adv.ft = d * 3; adv.slopeAlong = (sl.x * Math.sin(pa * RAD) + sl.y * Math.cos(pa * RAD)) / 7.66 * 100; adv.slopeSide = (sl.x * Math.cos(pa * RAD) - sl.y * Math.sin(pa * RAD)) / 7.66 * 100;
     adv.brk = Math.abs(adv.off) * 3; adv.fast = DIFF.green; return adv;
   }
   adv.plays = sug.plays; adv.short = sug.short; adv.head = -(S.wind.x * ax + S.wind.y * ay) / U; adv.cross = (S.wind.x * ay - S.wind.y * ax) / U; adv.drift = sug.lat;

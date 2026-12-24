@@ -12,7 +12,7 @@ function renderCaddie() {
     const sa = a.slopeAlong, ss = a.slopeSide, ab = Math.abs(ss) < .35 ? 'Flat' : (Math.abs(ss) < 1 ? 'Slight' : Math.abs(ss) < 2 ? 'Moderate' : 'Big') + (ss > 0 ? ' left-to-right' : ' right-to-left');
     h = `<div class="cr"><span>Putt</span><b>${Math.round(a.ft)} ft</b></div><div class="cr"><span>Read</span><b>${Math.abs(ss) < .35 ? 'Flat' : ab.replace(' right-to-left', ' ◂').replace(' left-to-right', ' ▸')}</b></div><div class="cr"><span>Slope</span><b>${Math.abs(sa) < .3 ? 'Level' : (sa > 0 ? 'Downhill ' : 'Uphill ') + Math.abs(sa).toFixed(1) + '%'}</b></div><div class="cr"><span>Aim</span><b>${Math.abs(a.off) * 3 < .4 ? 'At the cup' : Math.round(Math.abs(a.off) * 3 * 10) / 10 + ' ft ' + (a.off > 0 ? 'right' : 'left')}</b></div><div class="cr"><span>Power</span><b>${Math.round(a.pw * 100)}%</b></div>`;
   } else {
-    const wtxt = [wd(a.head, 'tailwind', 'headwind'), wd(a.cross, 'from the left', 'from the right')].filter(Boolean).join(' · ') || 'Calm';
+    const wtxt = [wd(a.head, 'headwind', 'tailwind'), wd(a.cross, 'from the left', 'from the right')].filter(Boolean).join(' · ') || 'Calm';
     const rk = Object.entries(a.risk).filter(([, v]) => v > .04).sort((x, y) => y[1] - x[1]);
     h = `<div class="cr"><span>Distance</span><b>${Math.round(a.d)} yd${Math.abs(a.plays - a.d) > 2 ? ' · plays ' + Math.round(a.plays) : ''}</b></div>
       <div class="cr"><span>Club</span><b>${a.club} · ${Math.round(a.pw * 100)}%${a.short ? ' <em class="w">short</em>' : ''}</b></div>

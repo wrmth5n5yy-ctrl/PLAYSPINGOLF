@@ -8,7 +8,7 @@ const shotStudio = (() => {
   record.disabled = !supported;
   status.textContent = supported ? 'Record a shot to replay it here. Clips are silent and stay on this device.' : 'This browser cannot record canvas video.';
   button.onclick = () => {
-    $('ultraRead').textContent = 'Green speed · Stimp ' + (8.5 / SURF.green.roll).toFixed(1) + ' ft. Blue indicates gentle slopes, yellow moderate and orange steep.';
+    $('ultraRead').textContent = 'Green speed · Stimp ' + (6 / SURF.green.roll).toFixed(1) + ' ft. Blue indicates gentle slopes, yellow moderate and orange steep.';
     $('ultraFly').disabled = S.view !== '3d' || S.state !== 'aim' || S.coop || !S.hole.path || !!S.hole.targets || S.flyOn === false;
     panel.showModal();
   };

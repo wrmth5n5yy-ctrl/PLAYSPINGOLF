@@ -69,3 +69,19 @@ Final local UI audit covered 338 controls and reported no page exceptions. All 2
 - Tests: golfer-poses and golfer-swing now switch the golfer on, because the Dec 16 release made it hidden by default (Settings → Golfer). golfer-swing also dismisses the boot splash before pressing Space, and waits up to 15 s for the follow-through instead of sleeping 1.75 s, because the animation advances per rendered frame. The checks themselves are unchanged.
 - Passing in Chrome on a static local copy: course-baseline, ball-stress, vistas, context-recovery, teams, ultra, browser-modes, frontend, menu-layout, stats-profile, surface-edges, swing-physics, golfer-poses (all clubs), golfer-swing. The UI audit checked 316 controls with no page errors; one Road to Glory click (Bomber archetype) was not checked because the audit tab closed at that moment.
 - Open question for the owner: the golfer default changed from shown to hidden in the Dec 16 release. Confirm whether that was intended.
+
+## Master directive, pass 1 | 2026-12-24 (branch phase1-2-physics, not released)
+
+Backup tag: backup-2026-12-24-before-directive (main c455b2a).
+
+- Physics (client/game/00-physics.js): drag and lift now depend on spin ratio and speed, fitted to 23 PGA/LPGA Tour TrackMan averages. Typical carry error fell from 21.6 to 4.4 yd. Bounce is Penner's landing model with contact friction, so check, spin-back and side kick come from spin. Putts skid then roll, the cup captures by speed and offset, and lip-outs exist. Full-swing club carries are unchanged.
+- Greens: roll 0.60 is a true Stimp 10 (the old label overstated speed: 10 was really about 7). Slopes were scaled by 0.7 so break per foot is about the same.
+- Thai Spinner and Tornado spin multipliers cut (they pulled back 18 to 44 yd in the new model); spin is capped.
+- Graphics: natural plant colours, two-sided leaf and grass lighting, per-species leaf brightness, blossom and autumn tints, sky light on Low, spectators with bodies, fuller azaleas. Shader variants now have their own cache key.
+- HUD: corner cards from 1181x600 up. Caddie head/tail wind label was reversed; fixed.
+- Security (src/worker.js): /api/isbanned let a banned player ban any known ID by sending it with their own. Bans now spread only between a device and Player ID paired at first start (KV key dv:<uid>).
+- Tests added: tests/flight-benchmark.mjs, tests/ban-link.mjs.
+
+Known limits: rendering was checked on a software renderer only, so real frame rates are unmeasured. Ultra was not rendered. Driver carries about 12 yd short of the PGA average at tour speed; low long-iron shots land 4 to 9 degrees shallow.
+
+Open for the security phase: Player IDs are not authenticated, so anyone who learns one can change that username, clear its gifts or post its score. Daily scores, tokens and Pass progress are trusted from the browser.

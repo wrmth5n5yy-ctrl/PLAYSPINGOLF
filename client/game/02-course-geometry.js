@@ -96,7 +96,7 @@ function lakeBlob(h, w, R, n, away) {
   }
 }
 function slopeAt(h, x, y) {
-  const k = DIFF.green; return { x: k * (h.slx + 0.17 * Math.sin((y - h.gy) * 0.23 + h.ph1)), y: k * (h.sly + 0.17 * Math.sin((x - h.gx) * 0.23 + h.ph2)) };
+  const k = DIFF.green * .7; return { x: k * (h.slx + 0.17 * Math.sin((y - h.gy) * 0.23 + h.ph1)), y: k * (h.sly + 0.17 * Math.sin((x - h.gx) * 0.23 + h.ph2)) };
 }
 // o: { seed, par, len?, fw?, dog?, noHaz?, noTrees?, range? }
 function makeHole(course, o) {

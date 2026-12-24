@@ -43,6 +43,7 @@ const sfx = {
   splash: () => { noise(.6, .3, 700, 'lowpass'); tone(300, .3, 'sine', .1, 80); },
   tree: () => noise(.35, .25, 1200),
   cup: () => { tone(220, .12, 'triangle', .2, 110); tone(1320, .35, 'sine', .15, null, .12); },
+  cupRim: () => { tone(520, .06, 'triangle', .18, 340); noise(.05, .1, 2200); },
   cheer: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .25, 'triangle', .12, null, i * .09)),
   tick: () => tone(1400, .03, 'square', .04),
   perfect: () => tone(1200, .15, 'sine', .12, 1800),

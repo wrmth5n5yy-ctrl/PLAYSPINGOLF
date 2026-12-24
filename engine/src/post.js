@@ -8,7 +8,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 // Runs in linear light before tone mapping (the OutputPass does ACES + sRGB afterwards).
 const GradeShader = {
   name: 'PSGGrade',
-  uniforms: { uSunUV: { value: new THREE.Vector2() }, uShafts: {value:0}, tDiffuse: { value: null }, uSat: { value: 0.92 }, uContrast: { value: 1.06 }, uLime: { value: 0.35 }, uVig: { value: 0.22 }, uWarm: { value: 0.015 } },
+  uniforms: { uSunUV: { value: new THREE.Vector2() }, uShafts: {value:0}, tDiffuse: { value: null }, uSat: { value: 1.0 }, uContrast: { value: 1.14 }, uLime: { value: 0.1 }, uVig: { value: 0.22 }, uWarm: { value: 0.015 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `uniform vec2 uSunUV; uniform float uShafts; uniform sampler2D tDiffuse; uniform float uSat, uContrast, uLime, uVig, uWarm; varying vec2 vUv;
     void main(){

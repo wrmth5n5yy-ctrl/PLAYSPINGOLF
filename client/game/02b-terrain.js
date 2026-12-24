@@ -68,7 +68,7 @@ function buildTerrain(h) {
     // green: raised plateau tilted along the putting slope, with banks down to the surroundings
     const dg = Math.hypot(x - h.gx, y - h.gy);
     if (dg < h.gr + 9) {
-      const surf = gH - k * (h.slx * (x - h.gx) + h.sly * (y - h.gy)) / PH.G + .06 * Math.sin((x - h.gx) * .21 + h.ph1) * Math.cos((y - h.gy) * .19 + h.ph2);
+      const surf = gH - k * .7 * (h.slx * (x - h.gx) + h.sly * (y - h.gy)) / (PH.G * 5 / 7) + .06 * Math.sin((x - h.gx) * .21 + h.ph1) * Math.cos((y - h.gy) * .19 + h.ph2);
       z += (surf - z) * (1 - sstep(h.gr + .5, h.gr + 8, dg));
     }
     // bunkers: bowls with a raised lip

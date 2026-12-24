@@ -30,3 +30,26 @@
  #panel #pad{max-height:112px;object-fit:contain}
 }
 body.menu.fe-setup #toast.show,body.menu #lobby.show ~ #toast.show{display:block;z-index:180;top:14px;max-width:94vw;text-align:center}
+/* Desktop: the controls sit in the corners (clubs and shots left, spin and swing right) so the hole stays in view. */
+@media(min-width:1181px) and (min-height:600px){
+ #panel{grid-template-columns:minmax(0,400px) 1fr 344px;grid-template-rows:auto auto;gap:8px;align-items:end;padding:0;left:12px;right:12px;bottom:12px;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
+ #panel .sec{pointer-events:auto;margin:0;padding:9px 12px 10px;border-radius:16px;background:linear-gradient(150deg,rgba(13,24,21,.84),rgba(7,13,14,.8));border:1px solid rgba(230,240,231,.16);box-shadow:0 8px 26px rgba(0,0,0,.28);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+ #panel #shotSec{grid-column:1;grid-row:1;margin-bottom:-59px}
+ #panel #clubSec{grid-column:1;grid-row:2}
+ #panel #spinSec{grid-column:3;grid-row:1}
+ #panel #swingSec{grid-column:3;grid-row:2}
+ #panel #help{display:none}
+ #panel #clubs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ #panel #clubs>*{width:100%;min-width:0;padding:5px 4px}
+ #panel #shots{max-width:none}
+ #panel #spinball{width:46px;height:46px}
+ #panel .spinrow{gap:8px;align-items:center}
+ #panel .sliders{flex:1}
+ #panel #spinSec .sm{display:none}
+ #panel .sec h4{margin:0 0 5px}
+ #topbar .card{padding:8px 13px}
+ #topbar #menuBtns{align-items:center;align-self:flex-start}
+}
+@media(min-width:1181px) and (min-height:700px){
+ #inset{left:auto;right:10px;top:284px}
+}

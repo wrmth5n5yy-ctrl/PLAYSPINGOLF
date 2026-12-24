@@ -18,8 +18,8 @@ function banWall(on, why) {
 async function banCheck() {
   if (isOwnerDev()) return banWall(false); // the owner is never locked out
   try {
-    const r = await fetch('/api/isbanned?did=' + encodeURIComponent(myDid()) + '&uid=' + encodeURIComponent(SAVE.uid), { cache: 'no-store' });
-    if (!r.ok) return; const j = await r.json(); banWall(!!j.banned, j.why);
+    const r = await fetch('/api/isbanned?did=' + encodeURIComponent(myDid()) + '&uid=' + encodeURIComponent(SAVE.uid) + (banCheck.paired ? '' : '&pair=1'), { cache: 'no-store' });
+    if (!r.ok) return; banCheck.paired = 1; const j = await r.json(); banWall(!!j.banned, j.why);
   } catch (e) { if (BANW.on) banWall(true, BANW.why); } // offline: a known ban stays in place
 }
 if (BANW.on && !isOwnerDev()) banWall(true);

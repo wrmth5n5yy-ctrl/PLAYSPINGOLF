@@ -213,8 +213,13 @@ export default {
         if (!env.BANS || !ids.length) return json({ banned: false });
         let hit = null, src = '';
         for (const id of ids) { const v = await env.BANS.get('b:' + id); if (v !== null) { try { hit = JSON.parse(v) || {}; } catch (e) { hit = {}; } src = hit.of || id; break; } }
+        // remember which device a Player ID belongs to the first time the game starts with it (never overwritten)
+        const dv = url.searchParams.get('did') || '', pl = url.searchParams.get('uid') || '', both = ids.length === 2 && UID_RE.test(pl);
+        if (both && url.searchParams.get('pair') === '1' && (await env.BANS.get('dv:' + pl)) === null) { try { await env.BANS.put('dv:' + pl, dv); } catch (e) { } }
         if (!hit) return json({ banned: false });
-        // a ban on the device also covers the Player ID used on it (and the other way round), so a new name or a restore can't dodge it
+        // a ban on the device also covers the Player ID used on it (and the other way round), but only for a known pair:
+        // otherwise a banned player could send someone else's ID along with their own and get them banned
+        if (!both || (await env.BANS.get('dv:' + pl)) !== dv) return json({ banned: true, why: hit.why || '' });
         for (const id of ids) { try { if ((await env.BANS.get('b:' + id)) === null) await env.BANS.put('b:' + id, JSON.stringify({ name: hit.name || '', why: hit.why || '', t: Date.now(), of: src })); } catch (e) { } }
         for (const id of ids) if (UID_RE.test(id)) await lbDel(env, dayKey(), id); // banned players drop off today's board
         return json({ banned: true, why: hit.why || '' });

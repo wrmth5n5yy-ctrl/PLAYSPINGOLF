@@ -125,6 +125,7 @@ function stepBall(b, dt) {
     if (b.firstLand === undefined) { b.firstLand = true; b.carry = 0; b.landSf = sf; }
     const st = rollStep(b, dt, sf, rollSlope(h, b.x, b.y, sf), { x: h.px, y: h.py });
     if (b.n % 4 === 0) { b.trail.push([b.x, b.y, 0]); b.side.push([sx * b.hx + sy * b.hy, 0]); }
+    if (b.lip && !b.lipSaid) { b.lipSaid = true; sfx.cupRim(); toast('😮 Lipped out!', 1800); }
     if (st === 'holed') b.done = 'holed'; else if (st === 'water') b.done = 'water'; else if (st === 'rest') b.done = 'rest';
     if (b.t > 40) b.done = 'rest';
   }

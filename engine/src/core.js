@@ -1379,6 +1379,14 @@ var ni,
   Sc,
   Vp,
   Lr = new V();
+// Course palettes are hand-picked hex colours whose greens are purer and bluer than real plants. This pulls green
+// towards what turf and leaves reflect (more red, much less blue) and leaves sand, desert, autumn and blossom colours alone.
+export const PLANT_GLSL = `
+vec3 plantCol(vec3 c, float k) {
+  float g = clamp((c.g - max(c.r, c.b)) / max(c.g, 1e-4) * 1.6, 0., 1.) * k;
+  return mix(c, vec3(max(c.r, c.g * .56), c.g * .88, min(c.b, c.g * .17 + c.r * .06)), g);
+}
+`;
 function Js(i) {
   (Object.assign(i.uniforms, Gs), Up(i));
 }
@@ -1749,6 +1757,7 @@ function vv(i, e) {
         (h.fragmentShader =
           `uniform float uSnow, uSnowH, uMesa, uCrown; uniform vec3 uRough, uMeadow, uForA, uForB, uRockA, uRockB; uniform sampler2D tGrass, tGrassN, tNz; varying float vF; varying float vD; varying vec3 vWp; varying vec3 vWn;
 ` +
+          PLANT_GLSL +
           Tp +
           h.fragmentShader
             .replace(
@@ -1773,6 +1782,7 @@ function vv(i, e) {
         // near the course the real trees stand on shaded forest floor; the crown texture only takes over where the land rises into canopy
         float lift = smoothstep(.23, .77, vD), canopy = fm * lift;
         vec3 floorC = mead * mix(vec3(1.), vec3(.6, .58, .47), fm * (1. - lift));
+        floorC = plantCol(floorC, .85); forC = plantCol(forC, .7);
         vec3 cc = mix(floorC, forC, canopy * (1. - rk));
         cc = mix(cc, rockC, rk * (1. - fm * .6));
         cc = mix(cc, vec3(.86, .89, .95) * mix(.92, 1.04, n3.r), sn);
@@ -2081,7 +2091,8 @@ function Rv(i, e) {
     l
   );
 }
-function nl(i, e) {
+function nl(i, e, leaf) {
+  i.customProgramCacheKey = () => "nl" + e + (leaf || 0); // each variant needs its own compiled shader, or the first one is reused for all
   i.onBeforeCompile = (t) => {
     (Js(t),
       (t.vertexShader =
@@ -2109,6 +2120,18 @@ function nl(i, e) {
       #endif
       #include <alphatest_fragment>`,
       )));
+    if (leaf) { // leaf cards are two-sided: light the back like the front (their normals follow the whole crown), and let sun glow through
+      t.fragmentShader = PLANT_GLSL + t.fragmentShader
+        .replace("#include <map_fragment>", leaf === 2 ? "{ vec4 lt4 = texture2D(map, vMapUv); diffuseColor *= vec4(vec3(dot(lt4.rgb, vec3(.2126, .7152, .0722)) * 1.7), lt4.a); }" : "#include <map_fragment>")
+        .replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = plantCol(diffuseColor.rgb, .7);")
+        .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n #ifdef DOUBLE_SIDED\n normal *= faceDirection;\n #endif")
+        .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0
+      { float back = clamp(dot(-directionalLights[0].direction, normal) * .6 + .4, 0., 1.);
+        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.12, 1.05, .55) * directionalLights[0].color * back * .16; }
+      #endif
+      reflectedLight.directSpecular *= .15; reflectedLight.indirectSpecular *= .2; // leaves are matt: no grey sheen`);
+    }
   };
 }
 var Rc = {
@@ -2179,10 +2202,13 @@ function Xv(i, e, t, preset) {
     k = new ft({ map: v.map, normalMap: v.normalMap, roughness: 0.95, color: v.color.clone() }),
     g = lt(t[0])
       .lerp(lt(t[1]), 0.3)
-      .lerp(new xe(1, 1, 1), 0.25),
-    q = new ft({ map: b.map, alphaTest: 0.4, side: Nt, color: g, roughness: 0.8 });
+      .lerp(new xe(1, 1, 1), 0.25);
+  if (g.r > g.g) { const y = g.r * 0.21 + g.g * 0.72 + g.b * 0.07, k = 1.75; g.setRGB(Math.max(0, y + (g.r - y) * k) * 1.05, Math.max(0, y + (g.g - y) * k), Math.max(0, y + (g.b - y) * k) * 0.85); } // vivid autumn and blossom
+    // the leaf photos are dark by themselves; without this the course tint darkens them a second time and crowns go black
+  let leafLift = { oak: 2.1, ash: 2.1, pine: 2.3, aspen: 1.15 }[s.options.leaves && s.options.leaves.type] || 1.8,
+    q = new ft({ map: b.map, alphaTest: 0.4, side: Nt, color: g.multiplyScalar(leafLift), roughness: 0.9 });
   return (
-    nl(q, i === "bush" ? ".02" : ".04"),
+    nl(q, i === "bush" ? ".02" : ".04", g.r > g.g ? 2 : 1), // blossom and autumn courses: keep the tint, use only the light and shade of the green leaf photo
     nl(k, ".012"),
     {
       trunkG: r,
@@ -2208,7 +2234,7 @@ function il(i, e, t, n, sp) {
     a = null,
     l = null,
     c;
-  if (((c = sp && sp.pale ? new ft({ color: 0xe2ddd2, roughness: 0.9 }) : new ft({ map: Vp, color: 16777215, roughness: 0.95 })), i === "cactus")) {
+  if (((c = sp && sp.pale ? new ft({ color: 0xb9b3a6, roughness: 0.95 }) : new ft({ map: Vp, color: 16777215, roughness: 0.95 })), i === "cactus")) {
     let u = [],
       p = new zi(0.11, 0.8, 4, 10);
     (p.translate(0, 0.5, 0), u.push(p));
@@ -2233,7 +2259,7 @@ function il(i, e, t, n, sp) {
       color: lt(t[0]).lerp(lt(t[1]), 0.35),
       roughness: 0.85,
     })),
-      nl(l, i === "bush" ? ".02" : ".05"));
+      nl(l, i === "bush" ? ".02" : ".05", !0));
   }
   return (
     nl(c, ".02"),
@@ -2450,6 +2476,7 @@ function Wv(i, e, t) {
           `varying vec3 vWp; uniform float uWet, uSnow, uHasMask, uHasEdge; uniform vec3 uOut, uSandCol; uniform sampler2D tGrass, tSand, tSandN, tMask, tNz, tEdge; uniform vec4 uRect;
 ` +
           Sp +
+          PLANT_GLSL +
           Tp +
           r.fragmentShader
             .replace(
@@ -2477,6 +2504,10 @@ function Wv(i, e, t) {
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (g1 / max(.001, dot(g1, vec3(.333)))) * .33 / .0943 * .33, .12 * (1. - green));
         float n1 = fbm(q*.09); diffuseColor.rgb *= mix(.9, 1.08, n1);
         if (uHasMask > .5) diffuseColor.rgb = mix(roughColor(uOut, q, dcam, 0., tNz, tGrass), diffuseColor.rgb, canvasW);
+        diffuseColor.rgb = plantCol(diffuseColor.rgb, .85);
+        // large soft patches of drier and lusher turf, so open ground never reads as one flat colour
+        { vec4 pa = texture2D(tNz, q / 47.), pb = texture2D(tNz, q / 173. + .31); float dry = smoothstep(.52, .8, pa.g * .55 + pb.r * .5) * (1. - green) * mix(1., .45, shortG);
+          diffuseColor.rgb *= mix(vec3(1.), vec3(1.2, 1.08, .8), dry * .55) * mix(.9, 1.07, pb.b); }
         // bunkers: a lip of longer, darker grass and a cut edge outside; inside, real sand with the face under the lip
         // in shade and rake marks in swaths of different directions (they fade out before they could shimmer)
         vec2 rkDir = vec2(0.); float rkPh = 0., rkF = 0.;
@@ -2740,43 +2771,51 @@ function Ov(i, e) {
           ["#f4f4f4", "#ffffff"],
           ["#d63a6a", "#ff7aa8"],
         ][s.v % 3],
-        c = new Pe(new Bn(1, 14, 10), new ft({ color: 3107386, roughness: 0.9 }));
-      (c.scale.set(s.w / 2, s.h * 0.55, s.w / 2), (c.position.y = s.h * 0.4), (c.castShadow = !0), o.add(c));
-      let u = new ln(new cr(0.22, 0), new ft({ color: lt(l[0]), roughness: 0.7 }), 70),
-        p = vn(s.x | 0),
-        h = new Le();
-      for (let f = 0; f < 70; f++) {
-        let z = p() * 2 - 1,
-          y = p() * 6.28,
-          m = Math.sqrt(1 - z * z);
-        (h.makeTranslation((Math.cos(y) * m * s.w) / 2, s.h * 0.4 + Math.abs(z) * s.h * 0.55, (Math.sin(y) * m * s.w) / 2),
-          u.setMatrixAt(f, h),
-          u.setColorAt(f, lt(l[f % 2])));
-      }
+        c = new Pe(new Bn(1, 14, 10), new ft({ color: 0x1c3a1a, roughness: 1 }));
+      (c.scale.set(s.w / 2.4, s.h * 0.44, s.w / 2.4), (c.position.y = s.h * 0.38), (c.castShadow = !0), o.add(c));
+      // clumps of leaves, then blossom scattered over them, so the outline is broken up like a real shrub
+      const p = vn((s.x | 0) + 11), h = new Le(), qq = new Be(), sv = new V(), pv = new V(), ax = new V();
+      const put = (mesh, k, lift, lo, hi, col) => {
+        const z = p() * 1.7 - 0.7, y = p() * 6.283, m = Math.sqrt(Math.max(0, 1 - z * z)), e = lift * (0.93 + p() * 0.14), sc = lo + p() * (hi - lo);
+        pv.set((Math.cos(y) * m * s.w * e) / 2, s.h * 0.38 + z * s.h * 0.55 * e, (Math.sin(y) * m * s.w * e) / 2);
+        qq.setFromAxisAngle(ax.set(p() - 0.5, p() - 0.5, p() - 0.5).normalize(), p() * 6.28);
+        h.compose(pv, qq, sv.set(sc, sc * 0.75, sc)); mesh.setMatrixAt(k, h); mesh.setColorAt(k, col);
+      };
+      const low = Ar() >= 2, nl2 = low ? 90 : 230, nf = low ? 130 : 360;
+      const lv = new ln(new cr(1, 0), new ft({ roughness: 0.95, flatShading: !0 }), nl2);
+      for (let k = 0; k < nl2; k++) put(lv, k, 0.96, 0.2, 0.42, new xe(0x3c6a2c).multiplyScalar(0.7 + p() * 0.7));
+      lv.castShadow = lv.receiveShadow = !0; o.add(lv);
+      const u = new ln(new cr(1, 0), new ft({ roughness: 0.75 }), nf);
+      for (let k = 0; k < nf; k++) put(u, k, 1.09, 0.07, 0.15, lt(l[p() < 0.6 ? 0 : 1]).multiplyScalar(0.85 + p() * 0.3));
       o.add(u);
     }
   }
   if (t.length) {
-    let s = new zi(0.17, 0.55, 4, 8);
-    s.translate(0, 0.45, 0);
-    let r = new Bn(0.12, 10, 8);
-    r.translate(0, 1, 0);
-    let o = new ln(s, new ft({ roughness: 0.85 }), t.length),
-      a = new ln(r, new ft({ color: 14263167, roughness: 0.7 }), t.length),
-      l = new Le(),
-      c = new Le(),
-      u = vn(4);
-    (t.forEach((p, h) => {
-      (p.g.updateMatrixWorld(!0),
-        l.makeScale(p.s, p.s * (0.9 + u() * 0.2), p.s).setPosition(p.x, p.y, p.z),
-        c.multiplyMatrices(p.g.matrixWorld, l),
-        o.setMatrixAt(h, c),
-        a.setMatrixAt(h, c),
-        o.setColorAt(h, lt(Ev[(u() * 10) | 0])),
-        a.setColorAt(h, lt(["#f1c7a5", "#d9a37f", "#a8754f", "#7a4f32", "#e8b48a", "#5a3a26"][(u() * 6) | 0])));
-    }),
-      (o.castShadow = !0),
-      i.add(o, a));
+    // spectators: legs, shirt with arms, head with hands, and a hat on some, about 5'9" tall (units are yards)
+    const cap = (r, h, x, y, z, rz = 0, rx = 0) => { const g = new zi(r, h, 3, 8); g.rotateZ(rz); g.rotateX(rx); g.translate(x, y, z); return g; };
+    const ball = (r, x, y, z, sy = 1) => { const g = new Bn(r, 10, 8); g.scale(1, sy, 1); g.translate(x, y, z); return g; };
+    const tors = cap(0.17, 0.42, 0, 1.24, 0); tors.scale(1.18, 1, 0.78);
+    const brim = new jn(0.2, 0.21, 0.025, 12); brim.translate(0, 1.88, 0.03);
+    const crown = ball(0.135, 0, 1.88, 0, 0.75);
+    const parts = {
+      legs: Mv([cap(0.085, 0.68, -0.1, 0.45, 0), cap(0.085, 0.68, 0.1, 0.45, 0), cap(0.07, 0.12, -0.1, 0.05, 0.07, 0, Math.PI / 2), cap(0.07, 0.12, 0.1, 0.05, 0.07, 0, Math.PI / 2)]),
+      top: Mv([tors, cap(0.06, 0.42, -0.27, 1.22, 0.02, -0.16), cap(0.06, 0.42, 0.27, 1.22, 0.02, 0.16)]),
+      skin: Mv([ball(0.125, 0, 1.8, 0, 1.2), cap(0.055, 0.08, 0, 1.62, 0), ball(0.06, -0.32, 0.95, 0.04), ball(0.06, 0.32, 0.95, 0.04)]),
+      hat: Mv([brim, crown]),
+    };
+    const PANTS = ["#2b3040", "#8a7a5e", "#4a4f58", "#d8d2c2", "#3a4a66", "#1d1f24"], HATS = ["#f2efe6", "#1d2b44", "#ffffff", "#b33a34", "#2f5f3e", "#c9b88c"], HAIR = ["#2a2018", "#5a3c24", "#a5824c", "#15100c", "#8b8680"];
+    const SK = ["#f1c7a5", "#d9a37f", "#a8754f", "#7a4f32", "#e8b48a", "#5a3a26"];
+    const im = {}, m4 = new Le(), w4 = new Le(), u = vn(4), pick = (l) => lt(l[(u() * l.length) | 0]);
+    for (const k in parts) { im[k] = new ln(parts[k], new ft({ roughness: 0.9 }), t.length); im[k].castShadow = !0; im[k].receiveShadow = !0; i.add(im[k]); }
+    t.forEach((p, h) => {
+      p.g.updateMatrixWorld(!0);
+      const loose = p.y === 0, j = loose ? 0.16 : 0.03, sc = p.s * (0.92 + u() * 0.14);
+      m4.makeRotationY((u() - 0.5) * (loose ? 1.1 : 0.4)).scale(new V(sc * (0.94 + u() * 0.16), sc, sc)).setPosition(p.x + (u() - 0.5) * j, p.y, p.z + (u() - 0.5) * j * 3);
+      w4.multiplyMatrices(p.g.matrixWorld, m4);
+      if (loose) w4.elements[13] = Re.heightAt(w4.elements[12], -w4.elements[14]); // stand on the slope, not at the group's height
+      for (const k in im) im[k].setMatrixAt(h, w4);
+      im.legs.setColorAt(h, pick(PANTS)); im.top.setColorAt(h, pick(Ev).lerp(new xe(0.5, 0.5, 0.5), 0.22)); im.skin.setColorAt(h, pick(SK)); im.hat.setColorAt(h, u() < 0.55 ? pick(HATS) : pick(HAIR));
+    });
   }
 }
 function Pv(i) {
@@ -2857,6 +2896,9 @@ function Gv(i, e) {
     bi = ot.environment = ot.background = null;
     Re.hdr = null;
     ii.visible = Rn.visible = true;
+    Ns.intensity = (1.5 + i.cover * 0.5) * (t.night ? 0.45 : 1) * (1 - i.dark * 0.35);
+    gt.intensity *= 1.25;
+    xt.toneMappingExposure *= 1.5;
     return;
   }
   let u = new gs(),

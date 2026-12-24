@@ -3,6 +3,7 @@
 // and come from each course's palette, so the blades match the painted ground under them.
 // The patch fades out towards its edge, so there is no visible circle and no popping when it moves.
 import * as THREE from 'three';
+import { PLANT_GLSL } from './core.js';
 
 // Per graphics level (see quality.js): -1 Ultra, 0 High, 1 Medium, 2+ Low (no blades).
 const BUDGET = { '-1': { n: 170000, r: 50 }, 0: { n: 110000, r: 42 }, 1: { n: 42000, r: 30 } };
@@ -53,8 +54,9 @@ function material(shared, patchFog) {
       float tip = vT * vT;
       transformed.x += (sin(uTime * 2.1 + ph) * 0.22 * ws + uWind.x * 0.012) * tip;
       transformed.z += (cos(uTime * 1.7 + ph) * 0.18 * ws - uWind.y * 0.012) * tip;`);
-    sh.fragmentShader = 'varying float vT; uniform float uSnow;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      diffuseColor.rgb *= mix(0.42, 1.12, vT);                       // darker near the soil, lit tips
+    sh.fragmentShader = PLANT_GLSL + 'varying float vT; uniform float uSnow;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      normal *= faceDirection;                                       // light both sides of a blade like the turf under it`).replace('#include <color_fragment>', `#include <color_fragment>
+      diffuseColor.rgb = plantCol(diffuseColor.rgb, .85) * mix(0.55, 1.18, vT); // darker near the soil, lit tips
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.98), uSnow * 0.55 * vT);`);
   };
   return m;

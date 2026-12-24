@@ -4,9 +4,7 @@ import fs from 'fs'; import vm from 'vm';
 const src = fs.readFileSync(process.argv[2] || new URL('../client/game/00-physics.js', import.meta.url), 'utf8');
 const phys = src.split('\n(() => {')[0]; // the game's shared scope opens after the physics block
 const ctx = {}; vm.createContext(ctx); vm.runInContext(phys + '\nthis.PH=PH;this.makeBall=makeBall;this.airStep=airStep;', ctx);
-const CLUBS = [
-  { id: 'DR', v: 76.8, loft: 11, spin: 2600 }, { id: '3W', v: 66.2, loft: 14, spin: 3400 }, { id: '5I', v: 57.1, loft: 17, spin: 5000 },
-  { id: '7I', v: 50.0, loft: 21, spin: 6500 }, { id: '9I', v: 43.4, loft: 27, spin: 8000 }, { id: 'PW', v: 38.6, loft: 33, spin: 9000 }, { id: 'SW', v: 33.6, loft: 42, spin: 9800 }];
+const CLUBS = vm.runInNewContext(src.match(/const CLUBS = (\[[\s\S]*?\n\]);/)[1]).filter(c => !c.putter); // the game's own club data
 const FW = { pow: 1, err: 1, spin: 1 }, RO = { pow: .86, err: 1.4, spin: .55 };
 function fly(c, o = {}) {
   const b = ctx.makeBall(c, o.pw ?? 1, 0, o.err ?? 0, o.lie || FW, { back: o.back ?? 0, side: o.side ?? 0, imp: o.imp, slope: o.slope }, { x: 0, y: 0 }, o.tq ?? 1);

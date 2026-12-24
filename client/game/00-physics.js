@@ -1,72 +1,91 @@
 
 // ---------- Physics (units: yards, seconds) ----------
-const PH = { G: 10.72, KD: 0.00437, CD: 0.25, CLK: 1.6, CLMAX: 0.27, RB: 0.0233, K: 0.10472 };
-PH.KM = PH.KD * PH.CLK * PH.RB / PH.CD;
+// Flight: drag and lift coefficients depend on spin ratio S = r*w/v and on speed. The numbers were fitted to the 23 published
+// PGA and LPGA Tour launch-monitor averages (tests/flight-benchmark.mjs keeps them honest).
+// Bounce: Penner's landing model (Can. J. Phys. 80, 2002): the ball digs in, so it rebounds off a tilted surface with friction.
+const PH = { G: 10.72, KD: 0.00437, CD: 0.25, RB: 0.0233, K: 0.10472, CD0: 0.2101, CD1: 0.2327, CDR: 0.1065, VC: 29.7, CL: 0.4395, CLK: 0.1614, CLE: 0.191 };
 
+// e = liveliness of the rebound, soft = how much the ball digs in (tilts the rebound back), mu = friction, drag = speed kept
+// through the grass, roll = rolling deceleration (yd/s^2). Green 0.60 is a true 10 on the Stimpmeter (6 / roll = feet).
 const SURF = {
-  green:   { e: 0.30, t: 0.60, grip: 0.0011, roll: 0.85 },
-  fringe:  { e: 0.36, t: 0.58, grip: 0.0007, roll: 2.0 },
-  fairway: { e: 0.38, t: 0.58, grip: 0.0006, roll: 2.6 },
-  tee:     { e: 0.38, t: 0.58, grip: 0.0006, roll: 2.6 },
-  rough:   { e: 0.14, t: 0.36, grip: 0.0002, roll: 6.5 },
-  sand:    { e: 0.0,  t: 0.05, grip: 0.0,    roll: 16  },
+  green:   { e: 1.0,  soft: 1.0,  mu: 0.40, drag: 1.0,  roll: 0.60 },
+  fringe:  { e: 0.95, soft: 1.0,  mu: 0.40, drag: 0.95, roll: 1.5 },
+  fairway: { e: 1.0,  soft: 0.85, mu: 0.40, drag: 0.95, roll: 1.8 },
+  tee:     { e: 1.0,  soft: 0.85, mu: 0.40, drag: 0.95, roll: 1.8 },
+  rough:   { e: 0.55, soft: 1.15, mu: 0.45, drag: 0.62, roll: 6.0 },
+  sand:    { e: 0.0,  soft: 1.0,  mu: 0.0,  drag: 0.05, roll: 16  },
 };
 
 const SURF0 = JSON.parse(JSON.stringify(SURF)), KD0 = PH.KD;
 // wet: 0..1 soft ground, rain: 0..1 heavy air, snow: 0..1
 function setWeatherPhys(wet, rain, snow) {
-  for (const k in SURF) { const s0 = SURF0[k]; SURF[k].e = s0.e * (1 - 0.3 * wet - 0.35 * snow); SURF[k].roll = s0.roll * (1 + 0.5 * wet + 1.2 * snow); SURF[k].grip = s0.grip * (1 - 0.25 * wet); }
-  PH.KD = KD0 * (1 + 0.05 * rain); PH.KM = PH.KD * PH.CLK * PH.RB / PH.CD;
+  for (const k in SURF) { const s0 = SURF0[k]; SURF[k].e = s0.e * (1 - 0.3 * wet - 0.35 * snow); SURF[k].roll = s0.roll * (1 + 0.5 * wet + 1.2 * snow); SURF[k].soft = s0.soft * (1 + 0.25 * wet + 0.3 * snow); SURF[k].mu = s0.mu * (1 - 0.2 * wet); }
+  PH.KD = KD0 * (1 + 0.05 * rain);
 }
 
 function airStep(b, dt, wind) {
   const wf = 0.5 + 0.5 * Math.min(1, Math.max(0, b.z) / 20); // wind is weaker near the ground
   const rx = b.vx - wind.x * wf, ry = b.vy - wind.y * wf, rz = b.vz;
-  const sp = Math.sqrt(rx * rx + ry * ry + rz * rz) + 1e-9;
-  let ax = -PH.KD * sp * rx, ay = -PH.KD * sp * ry, az = -PH.KD * sp * rz - PH.G;
-  // Magnus force: spin x velocity
-  let mx = (b.wy * rz - b.wz * ry) * PH.KM;
-  let my = (b.wz * rx - b.wx * rz) * PH.KM;
-  let mz = (b.wx * ry - b.wy * rx) * PH.KM;
-  const mag = Math.sqrt(mx * mx + my * my + mz * mz);
-  const cap = PH.KD / PH.CD * PH.CLMAX * sp * sp;
-  if (mag > cap) { const f = cap / mag; mx *= f; my *= f; mz *= f; }
-  ax += mx; ay += my; az += mz;
-  b.vx += ax * dt; b.vy += ay * dt; b.vz += az * dt;
+  const sp = Math.sqrt(rx * rx + ry * ry + rz * rz) + 1e-9, A = PH.KD / PH.CD;
+  // only the spin across the direction of travel makes lift
+  let mx = b.wy * rz - b.wz * ry, my = b.wz * rx - b.wx * rz, mz = b.wx * ry - b.wy * rx;
+  const cross = Math.sqrt(mx * mx + my * my + mz * mz), S = cross / (sp * sp) * PH.RB; // spin ratio
+  const cd = PH.CD0 + PH.CD1 * S + PH.CDR / (1 + Math.exp((sp - PH.VC) / 5));          // drag rises with spin and below the drag crisis
+  const cl = PH.CL * S / (S + PH.CLK) * Math.pow(sp / 60, PH.CLE);
+  const kd = A * cd * sp, kl = cross > 1e-9 ? A * cl * sp * sp / cross : 0;
+  b.vx += (mx * kl - kd * rx) * dt; b.vy += (my * kl - kd * ry) * dt; b.vz += (mz * kl - kd * rz - PH.G) * dt;
   b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
   const dec = Math.exp(-0.035 * dt);
   b.wx *= dec; b.wy *= dec; b.wz *= dec;
 }
 
 // Ball hits the ground on surface `sf`. g = terrain gradient {x, y} at the contact point (rise per yard), or null on flat ground.
-// The impact is resolved against the surface normal, so a ball landing on an upslope checks up and one on a downslope runs on.
-// Returns 'bounce' | 'roll' | 'stop'
+// Friction acts at the contact point, so backspin checks the ball (or pulls it back), topspin runs it on and sidespin kicks it
+// sideways, all from one impulse. Returns 'bounce' | 'roll' | 'stop'
 function bounce(b, sf, g) {
-  const S = SURF[sf] || SURF.rough;
+  const S = SURF[sf] || SURF.rough, M = 0.9144; // yards to metres
   b.z = 0;
-  const gx = g ? g.x : 0, gy = g ? g.y : 0, nl = Math.hypot(gx, gy, 1), nx = -gx / nl, ny = -gy / nl, nz = 1 / nl;
+  const gx = g ? g.x : 0, gy = g ? g.y : 0, nl = Math.hypot(gx, gy, 1);
+  let nx = -gx / nl, ny = -gy / nl, nz = 1 / nl;
   const vdot = b.vx * nx + b.vy * ny + b.vz * nz;           // < 0 when moving into the ground
-  const vn = Math.max(0, -vdot);
-  // tangential part of the velocity (along the slope)
   let tx = b.vx - vdot * nx, ty = b.vy - vdot * ny, tz = b.vz - vdot * nz;
-  if (sf === 'sand') { tx *= 0.06; ty *= 0.06; b.vx = tx; b.vy = ty; b.vz = 0; b.roll = true; return 'roll'; }
-  const vh = Math.hypot(tx, ty, tz);
-  if (vh > 0.01) {
-    const hl = Math.hypot(tx, ty) || 1, fx = tx / hl, fy = ty / hl, rx = fy, ry = -fx;
-    const back = (b.wx * rx + b.wy * ry) / PH.K;      // rpm, + = backspin
-    const side = -b.wz / PH.K;                         // rpm, + = right
-    const nv = Math.min(1, vn / 18);
-    const u = vh * S.t - back * S.grip * (0.45 + 0.55 * nv);
-    const sk = side * S.grip * 0.35 * nv;
-    const sc = u / vh;
-    tx = tx * sc + rx * sk; ty = ty * sc + ry * sk; tz = tz * sc;
+  if (sf === 'sand') { b.vx = tx * 0.06; b.vy = ty * 0.06; b.vz = 0; b.wx = b.wy = b.wz = 0; b.roll = true; return 'roll'; }
+  const vt0 = Math.hypot(tx, ty, tz), v0 = Math.hypot(vt0, vdot);
+  const ux = nx, uy = ny, uz = nz;                          // the real ground normal
+  if (vt0 > 0.01 && vdot < 0) {                             // tilt the surface back by the dig-in angle (steeper and faster = deeper)
+    const phi = Math.atan2(vt0, -vdot), th = Math.min(0.42, 0.2688 * (v0 * M / 18.6) * (phi / 0.775) * S.soft), c = Math.cos(th), s = Math.sin(th) / vt0;
+    nx = nx * c - tx * s; ny = ny * c - ty * s; nz = nz * c - tz * s;
   }
-  b.wx *= 0.4; b.wy *= 0.4; b.wz *= 0.4;
+  const vn = -(b.vx * nx + b.vy * ny + b.vz * nz), vm = Math.max(0, vn) * M;
+  tx = b.vx + vn * nx; ty = b.vy + vn * ny; tz = b.vz + vn * nz;
+  const e = S.e * (vm <= 20 ? 0.510 - 0.0375 * vm + 0.000903 * vm * vm : 0.120);
+  // slip at the contact point: tangential velocity + spin x (-r n)
+  const r = PH.RB, sx = tx - r * (b.wy * nz - b.wz * ny), sy = ty - r * (b.wz * nx - b.wx * nz), sz = tz - r * (b.wx * ny - b.wy * nx), sl = Math.hypot(sx, sy, sz);
+  if (sl > 1e-6) {
+    const J = Math.min(S.mu * (1 + e) * Math.max(0, vn), sl * 2 / 7), jx = -sx / sl * J, jy = -sy / sl * J, jz = -sz / sl * J, k = 2.5 / r;
+    tx += jx; ty += jy; tz += jz;
+    b.wx -= k * (ny * jz - nz * jy); b.wy -= k * (nz * jx - nx * jz); b.wz -= k * (nx * jy - ny * jx);
+  }
+  tx *= S.drag; ty *= S.drag; tz *= S.drag;
+  b.vx = tx + nx * vn * e; b.vy = ty + ny * vn * e; b.vz = tz + nz * vn * e;
   b.bounces = (b.bounces || 0) + 1;
-  const nvz = vn * S.e;
-  if (nvz < 1.3) { b.vx = tx; b.vy = ty; b.vz = 0; b.roll = true; return 'roll'; }
-  b.vx = tx + nx * nvz; b.vy = ty + ny * nvz; b.vz = tz + nz * nvz; b.z = 0.001; return 'bounce';
+  const up = b.vx * ux + b.vy * uy + b.vz * uz;             // speed away from the real ground
+  if (up < 1.1) {
+    // too slow to leave the turf again: the ball skids until its spin matches its speed. What spin is left either adds to the
+    // roll or drags the ball back (5/7 of the speed + 2/7 of the spin at the surface).
+    const rx = -r * (b.wz * uy - b.wy * uz), ry = -r * (b.wx * uz - b.wz * ux), grass = S.drag < 0.9 ? 0.3 : 1;
+    b.vx = (b.vx - up * ux) * 5 / 7 + rx * 2 / 7 * grass; b.vy = (b.vy - up * uy) * 5 / 7 + ry * 2 / 7 * grass; b.vz = 0;
+    b.wx = b.wy = b.wz = 0; b.roll = true; return 'roll';
+  }
+  b.z = 0.001; return 'bounce';
 }
+
+// A putt leaves the face sliding and turns into a true roll after losing about a fifth of its speed.
+const PUTT = { skid: 2.1, turn: 0.8 };
+// yards a putt struck at speed v rolls on a flat green, and the speed needed for a distance
+const puttDist = (v, roll) => v * v * ((1 - PUTT.turn * PUTT.turn) / (2 * PUTT.skid) + PUTT.turn * PUTT.turn / (2 * roll));
+const puttSpeed = (d, roll) => Math.sqrt(Math.max(0, d) / puttDist(1, roll));
+const CUP_R = 0.0591; // 4.25 inches across
 
 // One rolling step. slope = downhill acceleration {x, y} in yd/s^2 (green break on greens, terrain slope elsewhere), or null.
 // Returns 'rolling' | 'rest' | 'holed' | 'water'
@@ -74,13 +93,23 @@ function rollStep(b, dt, sf, slope, pin) {
   if (sf === 'water') return 'water';
   const sp0 = Math.hypot(b.vx, b.vy);
   if (sf === 'green' && pin) {
-    const d = Math.hypot(b.x - pin.x, b.y - pin.y);
-    if (d < 0.059 && sp0 < 1.9 - 11 * d) { b.x = pin.x; b.y = pin.y; b.vx = b.vy = 0; return 'holed'; }
+    const dx = b.x - pin.x, dy = b.y - pin.y, d = Math.hypot(dx, dy);
+    if (d < CUP_R) {
+      // the ball drops if it has time to fall while over the hole: up to 1.8 yd/s dead centre, less towards the edge
+      if (sp0 < 0.12 + 1.75 * Math.sqrt(1 - (d / CUP_R) * (d / CUP_R))) { b.x = pin.x; b.y = pin.y; b.vx = b.vy = 0; return 'holed'; }
+      b.cup = true;
+    } else if (b.cup) { // crossed the hole without dropping: the far lip slows it and turns it around the edge it touched
+      b.cup = false; b.lip = (b.lip || 0) + 1;
+      const side = (b.vx * dy - b.vy * dx) / (sp0 * CUP_R || 1), off = Math.min(1, Math.abs(side)); // 0 = over the middle, 1 = the very edge
+      const grab = Math.max(0, 1 - sp0 / 5), turn = Math.sign(side) * -1 * off * (0.25 + 1.1 * grab), keep = 1 - (0.12 + 0.4 * grab), c = Math.cos(turn), s = Math.sin(turn);
+      const vx = b.vx; b.vx = (vx * c - b.vy * s) * keep; b.vy = (vx * s + b.vy * c) * keep;
+    }
   }
   if (slope && sf !== 'sand') { b.vx += slope.x * dt; b.vy += slope.y * dt; }
   const S = SURF[sf] || SURF.rough;
   const sp = Math.hypot(b.vx, b.vy);
-  const ns = sp - S.roll * dt;
+  if (b.vroll && sp <= b.vroll) b.vroll = 0;                // skid over, true roll from here
+  const ns = sp - Math.max(S.roll, b.vroll ? PUTT.skid : 0) * dt;
   if (ns <= 0) {
     // on a slope steeper than the grass can hold, the ball keeps creeping downhill instead of stopping
     const sa = slope ? Math.hypot(slope.x, slope.y) : 0;
@@ -96,6 +125,7 @@ function rollStep(b, dt, sf, slope, pin) {
 // How each club meets the ball at a pure strike. smash = ball speed / club speed, aoa = attack angle (deg, + = hitting up),
 // sf = how much the start line follows the face (the rest follows the path), gear = gear-effect strength (woods only).
 function impactProfile(club) {
+  if (club.la) return { smash: club.sm, aoa: club.aoa, sf: club.wood ? 0.85 : 0.75, gear: club.wood ? 1 : 0.15 }; // measured per club
   const L = club.loft;
   return { smash: 1.5 - 0.0065 * (L - 10), aoa: L < 12 ? 1.5 : -Math.min(5, 1 + (L - 12) * 0.28), sf: L < 12 ? 0.85 : L < 16 ? 0.8 : 0.75, gear: L < 16 ? 1 : 0.15 };
 }
@@ -109,7 +139,7 @@ function makeBall(club, pw, aimDeg, err, lie, ctl, pos, tq) {
   if (tq === undefined) tq = 1;
   const sh = ctl.shot || PH.shot;
   if (sh && !club.putter && !(sh.only && sh.only.indexOf(club.id) < 0)) {
-    club = Object.assign({}, club, { loft: club.loft * (sh.loft || 1), v: club.v * (sh.spd || 1), spin: club.spin * (sh.spin || 1), em: (club.em || 1) * (sh.err || 1) });
+    club = Object.assign({}, club, { loft: club.loft * (sh.loft || 1), la: club.la * (sh.loft || 1), v: club.v * (sh.spd || 1), spin: club.spin * (sh.spin || 1), em: (club.em || 1) * (sh.err || 1) });
     ctl = Object.assign({}, ctl, { side: Math.max(-1.3, Math.min(1.3, ctl.side + (sh.side || 0))) });
   }
   err = err * (club.em || 1); tq = tq + (1 - tq) * (club.fg || 0);
@@ -122,7 +152,7 @@ function makeBall(club, pw, aimDeg, err, lie, ctl, pos, tq) {
     const face = err * 5 * L.err, ang = aimDeg + face * 0.9 + (im.path || 0) * 0.1;
     const hx = Math.sin(ang * rad), hy = Math.cos(ang * rad);
     const loss = 0.11 * offH * offH, sp = club.v * Math.max(0.03, pw) * (1 - loss);
-    const b = { x: pos.x, y: pos.y, z: 0, vx: hx * sp, vy: hy * sp, vz: 0, wx: 0, wy: 0, wz: 0, roll: true, hx, hy, bounces: 0 };
+    const b = { x: pos.x, y: pos.y, z: 0, vx: hx * sp, vy: hy * sp, vz: 0, wx: 0, wy: 0, wz: 0, roll: true, vroll: sp * PUTT.turn, hx, hy, bounces: 0 };
     b.imp = { putt: true, face, offH, loss }; return b;
   }
   const P = impactProfile(club);
@@ -149,7 +179,7 @@ function makeBall(club, pw, aimDeg, err, lie, ctl, pos, tq) {
   // smash factor: off-centre and thin strikes lose ball speed
   const smash = P.smash * (1 - 0.09 * offH * offH - (offV < 0 ? 0.13 : 0.04) * offV * offV) * (1 - 0.006 * Math.max(0, sl - sl0)); // extra spin loft costs ball speed
   const speed = cs * smash;
-  const launch = club.loft + 0.85 * (dl - club.loft) + 0.15 * (aoa - P.aoa) + (offV < 0 ? 2.5 * offV : 0) + slopeLaunch;
+  const launch = (club.la || club.loft) + 0.85 * (dl - club.loft) + 0.15 * (aoa - P.aoa) + (offV < 0 ? 2.5 * offV : 0) + slopeLaunch;
   let spin = club.spin * (0.45 + 0.55 * Math.min(1, pw)) * L.spin * (sl / sl0) * (bk >= 0 ? 1 + 0.4 * bk : 1 + 0.6 * bk);
   spin *= offV < 0 ? (P.gear > 0.5 ? 1 - 0.15 * offV : 1 + 0.25 * offV) : 1 - 0.1 * offV; // low on a driver adds spin, thin irons lose it
   const faceT = face + slopeFace;
@@ -162,7 +192,7 @@ function makeBall(club, pw, aimDeg, err, lie, ctl, pos, tq) {
   const b = { x: pos.x, y: pos.y, z: 0.01, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, roll: false, hx, hy, bounces: 0 };
   const lo = Math.max(1, launch) * rad;
   b.vx = hx * speed * Math.cos(lo); b.vy = hy * speed * Math.cos(lo); b.vz = speed * Math.sin(lo);
-  spin = Math.max(300, spin);
+  spin = Math.max(300, Math.min(sh && sh.spin > 1 ? 17000 : 13500, spin));
   const bs = spin * Math.cos(tilt * rad), ss = spin * Math.sin(tilt * rad);
   const rx = hy, ry = -hx;
   b.wx = bs * PH.K * rx; b.wy = bs * PH.K * ry; b.wz = -ss * PH.K;
@@ -203,14 +233,15 @@ const diffMult = () => clamp(.55 + .45 * (DIFF.wind + DIFF.green + DIFF.lie + DI
 
 // ---------------- data ----------------
 const CLUBS = [
-  { id: 'DR', name: 'Driver',  v: 76.8, loft: 11, spin: 2600 },
-  { id: '3W', name: '3 Wood',  v: 66.2, loft: 14, spin: 3400 },
-  { id: '5I', name: '5 Iron',  v: 57.1, loft: 17, spin: 5000 },
-  { id: '7I', name: '7 Iron',  v: 50.0, loft: 21, spin: 6500 },
-  { id: '9I', name: '9 Iron',  v: 43.4, loft: 27, spin: 8000 },
-  { id: 'PW', name: 'P Wedge', v: 38.6, loft: 33, spin: 9000 },
-  { id: 'SW', name: 'S Wedge', v: 33.6, loft: 42, spin: 9800 },
-  { id: 'PT', name: 'Putter',  v: 10.5, putter: true },
+  // v = ball speed (yd/s), loft = dynamic loft, la = launch angle, sm = smash factor, aoa = attack angle, spin in rpm
+  { id: 'DR', name: 'Driver',  v: 77.84, loft: 13,   la: 11.8, sm: 1.48, aoa: 0,    spin: 2650, wood: true },
+  { id: '3W', name: '3 Wood',  v: 71.47, loft: 12.5, la: 10.4, sm: 1.48, aoa: -2,   spin: 3500, wood: true },
+  { id: '5I', name: '5 Iron',  v: 62.82, loft: 16,   la: 12.8, sm: 1.41, aoa: -3.4, spin: 5300 },
+  { id: '7I', name: '7 Iron',  v: 56.25, loft: 22,   la: 17.2, sm: 1.35, aoa: -4,   spin: 7000 },
+  { id: '9I', name: '9 Iron',  v: 49.97, loft: 29,   la: 22.4, sm: 1.28, aoa: -4.6, spin: 8300 },
+  { id: 'PW', name: 'P Wedge', v: 44.58, loft: 35,   la: 26.5, sm: 1.23, aoa: -5,   spin: 9000 },
+  { id: 'SW', name: 'S Wedge', v: 38.21, loft: 43,   la: 32,   sm: 1.12, aoa: -5.4, spin: 9800 },
+  { id: 'PT', name: 'Putter',  v: 10.2, putter: true },
 ];
 const LIES = {
   tee:     { name: 'Tee box',  pow: 1,    err: 1,   spin: 1 },
