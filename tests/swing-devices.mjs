@@ -1,0 +1,35 @@
+// Swinging in the real game with a mouse, a finger and a controller: node tests/swing-devices.mjs [url] [shots dir]
+import { createRequire } from 'node:module'; import assert from 'node:assert/strict';
+const { chromium } = createRequire(import.meta.url)('playwright'), url = process.argv[2] || 'http://localhost:8123/', dir = process.argv[3];
+const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errors = [];
+const open = async o => { const c = await br.newContext(o), p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); await p.addInitScript(() => { window.__noGL = true; }); await p.goto(url); await p.waitForFunction(() => window.__golf);
+  await p.evaluate(() => { const g = window.__golf, S = g.S; S.sound = false; S.flyOn = false; S.mode = 'range'; g.startRound(); g.feShow('off'); }); await p.waitForFunction(() => __golf.S.state === 'aim'); await p.evaluate(() => { __golf.S.wind = { x: 0, y: 0 }; }); return p; };
+const box = p => p.evaluate(() => { const r = document.getElementById('pad').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }), P = (b, x, y) => ({ x: b.x + x / 260 * b.w, y: b.y + y / 160 * b.h });
+const read = p => p.evaluate(() => { const S = __golf.S, b = S.flying, r = S.swings[S.swings.length - 1]; return { state: S.state, n: S.swings.length, power: r.power, face: r.face, tempo: r.ratio, score: r.score, tip: S.swingTip, club: b && b.club.id, speed: b && b.v0 }; });
+const settle = p => p.evaluate(() => { const S = __golf.S; S.flying = null; S.state = 'aim'; S.ball = { x: 0, y: 0 }; });
+const wait = ms => new Promise(r => setTimeout(r, ms));
+try {
+  let p = await open({ viewport: { width: 1280, height: 720 } }), b = await box(p), q = P(b, 130, 30);
+  await p.mouse.move(q.x, q.y); await p.mouse.down(); for (let i = 1; i <= 24; i++) { q = P(b, 130, 30 + 86 * i / 24); await p.mouse.move(q.x, q.y); await wait(16); } for (let i = 1; i <= 8; i++) { q = P(b, 130, 116 - 100 * i / 8); await p.mouse.move(q.x, q.y); await wait(12); } await p.mouse.up();
+  const mouse = await read(p); console.log('mouse', mouse); assert.equal(mouse.state, 'flight'); assert(Math.abs(mouse.power - .9) < .03 && Math.abs(mouse.face) < .05 && mouse.score > 60);
+  await p.waitForTimeout(500); if (dir) await p.locator('#panel').screenshot({ path: dir + '/pad-desktop.png' });
+  // letting go half way does not hit
+  await settle(p); q = P(b, 130, 30); await p.mouse.move(q.x, q.y); await p.mouse.down(); q = P(b, 130, 90); await p.mouse.move(q.x, q.y, { steps: 6 }); await p.mouse.up(); assert.equal(await p.evaluate(() => __golf.S.state), 'aim');
+  // V takes the caddie's advice and does not change the view
+  assert(await p.evaluate(() => { const S = __golf.S; S.mode = 'stroke'; const v = S.view; let hit = 0; const o = document.getElementById('btnView').onclick; document.getElementById('btnView').onclick = () => { hit++; }; window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v' })); document.getElementById('btnView').onclick = o; S.mode = 'range'; return S.view === v && !hit; }), 'V key');
+  // controller: a stand-in pad, polled by the game's own timer
+  await p.evaluate(() => { const st = window.__pad = { connected: true, mapping: 'standard', index: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) }; navigator.getGamepads = () => [st]; const e = new Event('gamepadconnected'); e.gamepad = st; window.dispatchEvent(e); window.__stick = (keys) => new Promise(done => { const t0 = performance.now(), f = () => { const t = performance.now() - t0; let i = keys.findIndex(k => k[0] >= t); if (i < 0) { st.axes[2] = 0; st.axes[3] = 0; return done(); } const a = keys[Math.max(0, i - 1)], c = keys[i], k = c[0] === a[0] ? 1 : (t - a[0]) / (c[0] - a[0]); st.axes[2] = a[1] + (c[1] - a[1]) * k; st.axes[3] = a[2] + (c[2] - a[2]) * k; setTimeout(f, 4); }; f(); }); });
+  await settle(p); const n0 = mouse.n; await p.evaluate(() => __stick([[0, 0, 0], [450, 0, .9], [480, 0, .9], [600, 0, -1], [660, 0, -1]])); await wait(60);
+  const pad = await read(p); console.log('controller', pad); assert.equal(pad.n, n0 + 1); assert.equal(pad.state, 'flight'); assert(Math.abs(pad.power - .9) < .05 && Math.abs(pad.face) < .05);
+  await settle(p); await p.evaluate(() => __stick([[0, 0, 0], [450, .15, .9], [600, .3, -1], [660, .3, -1]])); await wait(60); const open1 = await read(p); assert(open1.face > .08, 'stick to the right opens the face');
+  await settle(p); await p.evaluate(() => __stick([[0, 0, 0], [450, 0, .9], [500, 0, .9], [530, 0, 0], [900, 0, 0]])); await wait(350); assert.deepEqual(await p.evaluate(() => [__golf.S.state, __golf.S.swings.length]), ['aim', n0 + 2], 'a stick that springs back does not hit');
+  const btn = async i => { await p.evaluate(i => { __pad.buttons[i].pressed = true; }, i); await wait(60); await p.evaluate(i => { __pad.buttons[i].pressed = false; }, i); await wait(60); };
+  const c0 = await p.evaluate(() => __golf.S.club); await btn(4); assert.equal(await p.evaluate(() => __golf.S.club), c0 + 1, 'LB changes club once'); const a0 = await p.evaluate(() => __golf.S.aim); await p.evaluate(() => { __pad.axes[0] = 1; }); await wait(300); await p.evaluate(() => { __pad.axes[0] = 0; }); assert(await p.evaluate(() => __golf.S.aim) > a0 + 3, 'left stick aims'); await btn(9); assert(await p.evaluate(() => __golf.S.paused)); await btn(9); assert(!await p.evaluate(() => __golf.S.paused));
+  await btn(0); assert.equal(await p.evaluate(() => __golf.S.state), 'power', 'A starts the timing swing'); await btn(1); assert.equal(await p.evaluate(() => __golf.S.state), 'aim', 'B cancels');
+  // finger, on a phone
+  p = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); b = await box(p); const cdp = await p.context().newCDPSession(p), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [P(b, x, y)] });
+  await T('touchStart', 130, 30); for (let i = 1; i <= 24; i++) { await T('touchMove', 130, 30 + 72 * i / 24); await wait(14); } for (let i = 1; i <= 8; i++) { await T('touchMove', 130 + i, 102 - 88 * i / 8); await wait(12); } await T('touchEnd');
+  const touch = await read(p); console.log('touch', touch); assert.equal(touch.state, 'flight'); assert(Math.abs(touch.power - .75) < .04 && touch.face > .03 && touch.face < .3); await wait(600);
+  for (const t of ['Too quick down: a slightly longer, calmer flick', 'You slowed into the ball: swing through the line', 'Face closed: finish closer to the centre line']) assert(await p.evaluate(t => { const c = document.createElement('canvas').getContext('2d'); c.font = '11px Fredoka,sans-serif'; return c.measureText(t).width; }, t) < 256, 'the tip fits the pad: ' + t);
+  if (dir) await p.screenshot({ path: dir + '/pad-phone.png' }); assert.deepEqual(errors, []); console.log('mouse, touch and controller swings passed');
+} finally { await br.close(); }

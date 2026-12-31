@@ -1,36 +1,29 @@
 // ---------------- swing pad ----------------
-const LANE = { x: 130, y0: 30, y1: 126 };
-let padActive = false, padPts = [], padPeak = 0, padPeakT = 0, padT0 = 0, padPeakI = 0;
-function padPos(e) { const r = pad.getBoundingClientRect(); return { x: (e.clientX - r.left) * 260 / r.width, y: (e.clientY - r.top) * 160 / r.height, t: performance.now() }; }
-pad.addEventListener('pointerdown', e => { if (camBusy()) { if (CAM.mode === 'fly') camEnd(); return; }
-  if (S.state !== 'aim') return; ac(); pad.setPointerCapture(e.pointerId);
-  S.swingMode = 'drag'; S.state = 'power'; S.meter = { v: 0, pw: 0 }; padActive = true; padPts = [padPos(e)]; padPeak = 0; padT0 = 0; padPeakT = 0; $('shotdata').classList.remove('show');
-});
-pad.addEventListener('pointermove', e => {
-  if (!padActive) return; const p = padPos(e); padPts.push(p);
-  const v = clamp((p.y - LANE.y0) / (LANE.y1 - LANE.y0), -.2, 1.05);
+// readSwing in 00-dyn-6-swing.js measures the movement; this file collects it from the finger or mouse (the controller uses padStart
+// and padFeed too) and draws the pad.
+let padActive = false, padPts = [], padPeak = 0, padTopT = 0, padT0 = 0;
+function padPos(e, r) { r = r || pad.getBoundingClientRect(); return { x: (e.clientX - r.left) * 260 / r.width, y: (e.clientY - r.top) * 160 / r.height, t: e.timeStamp || performance.now() }; }
+function padStart(p) {
+  if (camBusy()) { if (CAM.mode === 'fly') camEnd(); return false; }
+  if (S.state !== 'aim' || S.menu || S.paused) return false; ac();
+  S.swingMode = 'drag'; S.state = 'power'; S.meter = { v: 0, pw: 0 }; S.swingTip = null; padActive = true; padPts = [p]; padPeak = 0; padTopT = 0; padT0 = p.t; $('shotdata').classList.remove('show'); return true;
+}
+function padFeed(p) {
+  if (!padActive) return; padPts.push(p);
+  const v = clamp((p.y - LANE.y0) / (LANE.y1 - LANE.y0), -.2, 1.05); S.meter.v = clamp(v, 0, 1);
   if (S.state === 'power') {
-    S.meter.v = clamp(v, 0, 1); if (!padT0 && v > .03) padT0 = p.t;
-    if (v > padPeak) { padPeak = v; padPeakT = p.t; padPeakI = padPts.length - 1; } else if (padPeak > .08 && v < padPeak - .05) { S.meter.pw = Math.min(1, padPeak); S.state = 'acc'; }
-  } else if (S.state === 'acc') {
-    const prev = padPts[padPts.length - 2]; S.meter.v = clamp(v, 0, 1);
-    if (p.y <= LANE.y0 + 1 && prev) {
-      const f = (prev.y - LANE.y0) / Math.max(.01, prev.y - p.y), x = prev.x + (p.x - prev.x) * clamp(f, 0, 1);
-      const face = clamp((x - LANE.x) / 46, -1, 1), tb = Math.max(80, padPeakT - padT0), td = Math.max(30, p.t - padPeakT), ratio = td / tb;
-      const tq = clamp(1 - Math.max(0, Math.abs(ratio - .33) - .12) / .5, .2, 1);
-      const tempo = ratio < .21 ? 'Quick' : ratio > .45 ? 'Slow' : 'On tempo';
-      const timingMiss = Math.sign(ratio - .33) * clamp((Math.abs(ratio - .33) - .12) / .4, 0, 1);
-      // swing path: the direction of the flick through impact (up-and-right = in-to-out). strike point: how far the
-      // downswing wandered off a straight line from the top of the swing to impact (a wobbly flick catches the toe or heel).
-      const top = padPts[padPeakI] || padPts[0], ds = padPts.slice(padPeakI), n = ds.length;
-      const tail = ds[Math.max(0, n - 1 - Math.max(2, Math.floor(n * .4)))] || top;
-      const pdx = x - tail.x, pdy = Math.max(4, tail.y - LANE.y0);
-      const path = clamp(Math.atan2(pdx, pdy) / RAD * .3, -8, 8);
-      let dev = 0; for (const q of ds) { const f2 = clamp((top.y - q.y) / Math.max(1, top.y - LANE.y0), 0, 1); dev += q.x - (top.x + (x - top.x) * f2); }
-      const offH = clamp(dev / Math.max(1, n) / 14, -1, 1);
-      S.flash = null; padActive = false; doSwing(Math.min(1, padPeak), face, tq, tempo, timingMiss, { path, offH });
-    }
+    if (v <= .03 && padPeak < .03) padT0 = p.t;
+    if (v > padPeak) { padPeak = v; padTopT = p.t; } else if (padPeak > .08 && v < padPeak - .05) { S.meter.pw = Math.min(1, padPeak); S.state = 'acc'; S.pace = { t: performance.now(), d: Math.max(80, padTopT - padT0) * TEMPO }; }
+  } else if (S.state === 'acc' && p.y < LANE.y0) {
+    const r = readSwing(padPts); S.flash = null; padActive = false; (S.swings = S.swings || []).push(r); if (S.swings.length > 8) S.swings.shift();
+    S.swingTip = swingTip(r, handed()); doSwing(r.power, r.face, r.tq, r.tempo, r.timing, { path: r.path, offH: r.offH, offV: r.offV }, r);
+    if (pad.clientWidth < 220 && r.score < 90) toast(S.swingTip, 2600); // the pad's own text is too small on a phone
   }
+}
+pad.addEventListener('pointerdown', e => { if (padStart(padPos(e))) pad.setPointerCapture(e.pointerId); });
+pad.addEventListener('pointermove', e => {
+  if (!padActive || GP.sw) return; const r = pad.getBoundingClientRect(), all = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  for (const q of all.length ? all : [e]) padFeed(padPos(q, r));
 });
 const padEnd = () => { if (!padActive) return; padActive = false; if (S.state === 'power' || S.state === 'acc') { toast(S.state === 'acc' ? 'Swing aborted — flick up through the line to hit' : 'Pull back, then flick up', 1800); S.state = 'aim'; S.meter = { v: 0, pw: 0 }; padPts = []; } };
 pad.addEventListener('pointerup', padEnd); pad.addEventListener('pointercancel', padEnd);
@@ -88,6 +81,8 @@ function drawPad() {
   if (S.sug && S.state !== 'flight') { const cy = y(S.sug.pw); pctx.fillStyle = '#ffd54a'; pctx.beginPath(); pctx.moveTo(x - 14, cy); pctx.lineTo(x - 24, cy - 5); pctx.lineTo(x - 24, cy + 5); pctx.fill(); pctx.textAlign = 'right'; pctx.fillText(Math.round(S.sug.pw * 100) + '%', x - 28, cy + 3); }
   // drag trace
   if (padActive && padPts.length > 1) { pctx.strokeStyle = 'rgba(255,255,255,.85)'; pctx.lineWidth = 2.5; pctx.beginPath(); padPts.forEach((p, i) => i ? pctx.lineTo(p.x, clamp(p.y, 4, 156)) : pctx.moveTo(p.x, clamp(p.y, 4, 156))); pctx.stroke(); }
+  // pace marker (Casual and Amateur): where the club should be on the way down for a 3 to 1 tempo
+  if (padActive && S.state === 'acc' && S.pace && DIFF.prec <= 1) { const k = (performance.now() - S.pace.t) / S.pace.d; if (k < 1) { pctx.strokeStyle = '#9fd0ff'; pctx.lineWidth = 2.5; pctx.beginPath(); pctx.arc(x, y(m.pw * (1 - k * k)), 12, 0, 7); pctx.stroke(); } }
   // cursor
   let cx = x, cyy = y(cur);
   if (padActive && padPts.length) { const p = padPts[padPts.length - 1]; cx = clamp(p.x, 8, 252); cyy = clamp(p.y, 8, 150); }
@@ -95,9 +90,9 @@ function drawPad() {
   else { pctx.fillStyle = 'rgba(255,255,255,.9)'; pctx.beginPath(); pctx.arc(x, y(0), 7, 0, 7); pctx.fill(); }
   if (S.lastImp && S.state !== 'power' && S.state !== 'acc') drawImpact(x, y(0));
   pctx.textAlign = 'center'; pctx.fillStyle = 'rgba(255,255,255,.7)'; pctx.font = '11px Fredoka,sans-serif';
-  const hint = S.state === 'aim' ? 'Drag ↓ to pull back, flick ↑ to hit' : S.state === 'power' ? 'Pull back…' : S.state === 'acc' ? (S.swingMode === 'drag' ? 'Now flick up through the line!' : 'Press when it hits the line') : '';
+  const hint = S.state === 'aim' || S.state === 'flight' ? S.swingTip || (S.state === 'aim' ? 'Drag ↓ to pull back, flick ↑ to hit' : '') : S.state === 'power' ? 'Pull back…' : S.state === 'acc' ? (S.swingMode === 'drag' ? 'Now flick up through the line!' : 'Press when it hits the line') : '';
   pctx.fillText(hint, w / 2, h - 5);
-  pctx.textAlign = 'left'; pctx.font = '600 22px Fredoka,sans-serif'; pctx.fillStyle = '#ffd54a'; pctx.fillText(Math.round((S.state === 'acc' ? m.pw : S.state === 'power' ? m.v : S.sug ? S.sug.pw : 0) * 100) + '%', 12, 28);
+  pctx.textAlign = 'left'; pctx.font = '600 22px Fredoka,sans-serif'; pctx.fillStyle = '#ffd54a'; pctx.fillText(Math.round((S.state === 'acc' ? m.pw : S.state === 'power' ? m.v : S.state === 'flight' && S.flying ? S.flying.pw : S.sug ? S.sug.pw : 0) * 100) + '%', 12, 28);
   pctx.font = '10px Fredoka,sans-serif'; pctx.fillStyle = 'rgba(255,255,255,.6)'; pctx.fillText(S.state === 'aim' ? 'CADDIE' : 'POWER', 12, 42);
   if (S.flash && S.flash.t > 0) { pctx.globalAlpha = Math.min(1, S.flash.t); pctx.fillStyle = S.flash.col; pctx.font = '700 26px Fredoka,sans-serif'; pctx.textAlign = 'center'; pctx.fillText(S.flash.text, w / 2, 80); pctx.globalAlpha = 1; }
 }

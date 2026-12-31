@@ -86,7 +86,7 @@ Known limits: rendering was checked on a software renderer only, so real frame r
 
 Open for the security phase: Player IDs are not authenticated, so anyone who learns one can change that username, clear its gifts or post its score. Daily scores, tokens and Pass progress are trusted from the browser.
 
-## PLAYSPIN Dynamics, simulation overhaul Phase 1 | 2026-12-31 (branch playspin-dynamics, not released)
+## PLAYSPIN Dynamics, simulation overhaul Phase 1 | 2026-12-31 (released to main 2026-12-31, commit 63b5c17)
 
 Backup tag: backup-2026-12-31-before-dynamics. Builds on phase1-2-physics. Details, sources and limits: docs/PHYSICS.md.
 
@@ -103,3 +103,12 @@ Backup tag: backup-2026-12-31-before-dynamics. Builds on phase1-2-physics. Detai
 - Tests: new tests/dynamics.mjs (physics scenarios) and tests/dynamics-game.mjs (real game loop at 24, 60, 144 and uneven fps). Also passing in Chromium on a static copy: ball-stress, course-baseline, browser-modes, teams, surface-edges, menu-layout, stats-profile, frontend, golfer-swing, ultra. Not run: golfer-poses, vistas, context-recovery, ui-audit, real devices, real PeerJS connections.
 - Club carries unchanged (250/225/190/160/132/110/85); ball speeds re-tuned to hold them.
 - The Unreal desktop version still has the older physics.
+
+## PLAYSPIN Precision, simulation overhaul Phase 2 | 2026-12-31
+
+- `client/game/00-dyn-6-swing.js` reads the swing by distance and time, so mouse, phone and controller give the same result. Before, wobble and path depended on how often the device reported.
+- Controller support (`20b-controller.js`): right stick swings, left stick aims, LB/RB club, D-pad fine aim and spin, X caddie advice, Y map, A tap swing, B cancel, Start pause. Menus still need mouse, touch or keys.
+- After each swing: a tip, tempo ratio and swing score, and consistency from the third swing. Pace marker on the way down on Casual and Amateur.
+- Difficulty names: Casual, Amateur, Competitive, Tour, Simulation, Legend (were Relaxed, Normal, Tour, Brutal, Elite, Legend). Values, order and saves unchanged.
+- Fixes: V now takes the caddie's advice (it switched the view); the pad shows the power you hit during flight; a late tap swing is mirrored for left-handers.
+- Tests: swing-input (made-up hands at 60 to 500 Hz), swing-devices (mouse, touch and a simulated controller in Chromium). No real controller or phone was used.

@@ -8,6 +8,7 @@ The physics behind every shot. Updated 2026-12-31. The game and the tests load t
 | `00-dyn-2-ground.js` | Surfaces, bounce, roll, putting, the cup |
 | `00-dyn-3-impact.js` | Club meets ball: face, path, loft, attack, strike point, left- and right-handed |
 | `00-dyn-4-objects.js` | Tree trunks, leaves, branches, the flagstick, holing out from the air |
+| `00-dyn-6-swing.js` | PLAYSPIN Precision: reads a swing from finger, mouse or controller |
 | `00-dyn-5-shot.js` | Units, launch-monitor launches, the test bench |
 
 Units: yards, seconds, radians per second. Degrees only for impact inputs. The step is 1/120 s at any frame rate.
@@ -39,6 +40,11 @@ Leaving each Tour shot out of the fit in turn gives a typical carry error of 3.6
 - Course elevations and temperatures (`CLIMATE` in `02b-terrain.js`) are typical values for each setting.
 - Impact effects such as gear effect and strike loss are simplified formulas, not a club and ball collision solver.
 
+## PLAYSPIN Precision (the swing)
+Measured from each swing: backswing length (power) and speed, downswing speed, tempo, pause at the top, line through impact (path), where it crosses the line (face), sideways wobble (toe or heel) and whether it slows into the ball (thin). No random numbers.
+Good tempo is taken as 3 to 1, back to down. The tolerance and every penalty are our own game-design numbers.
+Typical 7 iron miss in our made-up-hand test, 150 yd: steady hand 1.6 yd on Amateur and 2.5 on Simulation; shaky hand 8.7 and 14.1. These are simulated hands, not real players.
+
 ## Not modelled yet
 Cold-ball speed loss, gusts during flight, wind on a rolling ball, shelter from trees, mud on the ball. Separate deep rough, first cut, fescue, cart path, dirt, mud and rock surfaces are planned for Phase 3.
 
@@ -47,6 +53,7 @@ Cold-ball speed loss, gusts during flight, wind on a rolling ball, shelter from 
 node tests/flight-benchmark.mjs
 node tests/swing-physics.mjs
 node tests/dynamics.mjs log.json
+node tests/swing-input.mjs
 python3 -m http.server 8123 -d public
-NODE_PATH=<folder with playwright> node tests/dynamics-game.mjs http://localhost:8123/
+NODE_PATH=<folder with playwright> node tests/dynamics-game.mjs http://localhost:8123/   (and swing-devices.mjs)
 ```

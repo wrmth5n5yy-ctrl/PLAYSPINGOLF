@@ -19,7 +19,7 @@ function update(dt) {
   const m = S.meter, c = curClub(), speed = c.putter ? .62 : .82;
   if (S.swingMode === 'tap') {
     if (S.state === 'power') { m.v += speed * dt; if (m.v >= 1) { m.v = 1; m.pw = 1; S.state = 'acc'; sfx.tick(); } }
-    else if (S.state === 'acc') { m.v -= speed * dt; if (m.v <= -.16) { m.v = -.16; doSwing(m.pw, -.16, 1); } }
+    else if (S.state === 'acc') { m.v -= speed * dt; if (m.v <= -.16) { m.v = -.16; S.swingTip = 'Too late: press as the marker reaches the line'; doSwing(m.pw, -.16 * handed(), 1); } }
   }
   if (S.state === 'aim' || S.state === 'power' || S.state === 'acc') {
     if (S.state === 'aim') computeCaddie();
@@ -64,7 +64,7 @@ window.addEventListener('keydown', e => {
   if (k === 'Escape') { if (S.paused) closePause(); else if (S.state === 'power' || S.state === 'acc') cancelSwing(); else openPause(); return; }
   if (S.paused) return;
   if (k === ' ' || k === 'Enter') { e.preventDefault(); if (!e.repeat) { if (S.state === 'aim') S.swingMode = 'tap'; advance(); } return; }
-  if (k === 'Tab' || k === 'v' || k === 'V') { e.preventDefault(); $('btnView').click(); return; }
+  if (k === 'Tab') { e.preventDefault(); $('btnView').click(); return; }
   if (k === 'm' || k === 'M') { $('btnSound').click(); return; }
   if (k === 'g' || k === 'G') { $('btnAssist').click(); return; }
   if (S.state !== 'aim') return;

@@ -50,7 +50,7 @@ function newWind(first) {
 }
 function aimAtPin() { const h = S.hole; S.aim = Math.atan2(h.px - S.ball.x, h.py - S.ball.y) / RAD; }
 function newShot() {
-  S.state = 'aim'; S.swingMode = 'tap'; newWind(false); aimAtPin(); setSpin(0, 0); S.meter = { v: 0, pw: 0 }; S.pvKey = '';
+  S.state = 'aim'; S.swingMode = 'tap'; S.swingTip = null; newWind(false); aimAtPin(); setSpin(0, 0); S.meter = { v: 0, pw: 0 }; S.pvKey = '';
   $('overlay').classList.remove('show'); S.cKey = ''; setClub(S.mode === 'drive' ? 0 : recommendClub()); S.advKey = ''; computeCaddie(true); hkAuto();
 }
 function advance() {
@@ -58,12 +58,12 @@ function advance() {
   ac(); if (Date.now() < S.frozenUntil) { toast('🧊 You are frozen!', 1200); return; }
   if (S.state === 'aim') { S.state = 'power'; S.meter = { v: 0, pw: 0 }; sfx.tick(); $('shotdata').classList.remove('show'); }
   else if (S.state === 'power' && S.swingMode === 'tap') { S.meter.pw = S.meter.v; S.state = 'acc'; sfx.tick(); }
-  else if (S.state === 'acc' && S.swingMode === 'tap') doSwing(S.meter.pw, clamp(S.meter.v, -.15, 1) * handed(), 1);
+  else if (S.state === 'acc' && S.swingMode === 'tap') { const v = clamp(S.meter.v, -.15, 1), ms = Math.round(Math.abs(v) / (curClub().putter ? .62 : .82) * 1000); S.swingTip = Math.abs(v) < .03 ? 'Perfect timing. Do that again' : `${ms} ms too ${v > 0 ? 'early' : 'late'} at the line`; doSwing(S.meter.pw, v * handed(), 1); }
   else if (S.state === 'holeover') nextHole();
 }
 function cancelSwing() { if (S.state === 'power' || S.state === 'acc') { S.state = 'aim'; S.meter = { v: 0, pw: 0 }; padActive = false; padPts = []; } }
 
-function doSwing(pw, e, tq, tempo = null, timingMiss = 0, imp = null) {
+function doSwing(pw, e, tq, tempo = null, timingMiss = 0, imp = null, sw = null) {
   if (teamShared() && (S.state==='teamwait'||!TEAM.cur||TEAM.cur.done||TEAM.cur.opts||(TEAM.fmt==='alt'?TEAM.cur.turnId!==CO.me:TEAM.cur.sub?.includes(CO.me)))) return;
   if (Date.now() < S.frozenUntil) { toast('🧊 You are frozen!', 1200); S.state = 'aim'; return; }
   if (CAM.mode === 'green') camEnd();
@@ -73,10 +73,10 @@ function doSwing(pw, e, tq, tempo = null, timingMiss = 0, imp = null) {
   // An early release closes the face; a late release leaves it open. Closed means left for a right-hander, right for a left-hander.
   const timingFace = clamp(timingMiss * .18 * DIFF.prec * S.pm.prec, -.18, .18);
   e = clamp(e + timingFace * handed(), -1, 1);
-  if (imp) { const pf = Math.min(1.4, DIFF.prec * S.pm.prec); imp = { path: imp.path * pf, offH: imp.offH * pf * handed() }; }
+  if (imp) { const pf = Math.min(1.4, DIFF.prec * S.pm.prec); imp = { path: imp.path * pf, offH: imp.offH * pf * handed(), offV: imp.offV === undefined ? undefined : imp.offV * pf }; }
   const b = makeBall(c, pw, S.aim, e, lie, { back: S.back, side: S.side, imp, hand: handed(), slope: c.putter ? null : lieSlope(S.ball, S.aim, lk) }, S.ball, tq);
   b.start = { x: S.ball.x, y: S.ball.y }; b.t = 0; b.apex = 0; b.trail = [[b.x, b.y, 0]]; b.side = [[0, 0]]; b.n = 0; b.hit = new Set(); b.ox = b.x; b.oy = b.y; b.oz = b.z;
-  b.club = c; b.lk = lk; b.launchState = { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, wx: b.wx, wy: b.wy, wz: b.wz, roll: b.roll, vroll: b.vroll }; b.pw = pw; b.err = e; b.tempo = tempo; b.timingFaceDeg = timingFace * (c.putter ? 5 : 9) * lie.err * (c.em || 1); const usedShot = PH.shot;
+  b.sw = sw; b.club = c; b.lk = lk; b.launchState = { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, wx: b.wx, wy: b.wy, wz: b.wz, roll: b.roll, vroll: b.vroll }; b.pw = pw; b.err = e; b.tempo = tempo; b.timingFaceDeg = timingFace * (c.putter ? 5 : 9) * lie.err * (c.em || 1); const usedShot = PH.shot;
   const ee = Math.abs(e) * (c.em || 1), tqe = tq + (1 - tq) * (c.fg || 0);
   const offA = b.imp ? Math.hypot(b.imp.offH, b.imp.offV) : 0;
   const clean = ee < (S.swingMode === 'tap' ? .03 : .07) && tqe > .85 && offA < .3;
@@ -152,7 +152,7 @@ const SHOTLOG = [];
 function logShot(b, total) {
   const im = b.imp || {}, r = (v, d = 2) => Number.isFinite(v) ? +v.toFixed(d) : null, ax = Math.sin(S.aim * RAD), ay = Math.cos(S.aim * RAD), dx = b.x - b.start.x, dy = b.y - b.start.y;
   SHOTLOG.push({ club: b.club.id, lie: b.lk, hand: im.hand || 1, power: r(b.pw), clubMph: r(im.cs * UNIT.mph, 1), ballMph: r((b.v0 === undefined ? Math.hypot(b.launchState.vx, b.launchState.vy) : b.v0) * UNIT.mph, 1), smash: r(im.smash), launch: r(b.launch, 1), start: r(im.start === undefined ? 0 : im.start * im.hand, 1),
-    spin: r(b.spin0, 0), axis: r(im.tilt === undefined ? 0 : im.tilt * im.hand, 1), face: r(im.face, 1), path: r(im.path, 1), attack: r(im.aoa, 1), carry: r(b.carry, 1), total: r(total, 1), offline: r(dx * ay - dy * ax, 1), apexFt: r(b.apex * 3, 0), landing: r(b.landAng, 1), hang: r(b.hang, 2), seconds: r(b.t, 2), result: b.done,
+    spin: r(b.spin0, 0), axis: r(im.tilt === undefined ? 0 : im.tilt * im.hand, 1), face: r(im.face, 1), path: r(im.path, 1), attack: r(im.aoa, 1), carry: r(b.carry, 1), total: r(total, 1), offline: r(dx * ay - dy * ax, 1), apexFt: r(b.apex * 3, 0), landing: r(b.landAng, 1), hang: r(b.hang, 2), tempo: b.sw ? r(b.sw.ratio) : null, backMs: b.sw ? r(b.sw.back, 0) : null, downMs: b.sw ? r(b.sw.down, 0) : null, swingScore: b.sw ? b.sw.score : null, seconds: r(b.t, 2), result: b.done,
     windMph: r(S.mph, 1), air: r(PH.air, 3), course: COURSES[S.course].id, hole: S.hi + 1, from: b.start, launchState: b.launchState, wind: { ...S.wind } });
   if (SHOTLOG.length > 100) SHOTLOG.shift();
 }

@@ -36,7 +36,7 @@ const PTSF = p => p === 1 ? 100 : p === 2 ? 70 : p === 3 ? 55 : p === 4 ? 45 : p
 const fmtM = n => '$' + Math.round(n).toLocaleString();
 const gearPrice = it => Math.round(it.cost * 45 / 100) * 100;
 
-const CAR_DL = [{ n: 'Relaxed', pay: .7, shift: .12 }, { n: 'Normal', pay: 1, shift: 0 }, { n: 'Tour', pay: 1.25, shift: -.07 }, { n: 'Brutal', pay: 1.6, shift: -.15 }, { n: 'Elite', pay: 2.2, shift: -.24 }, { n: 'Legend', pay: 3.2, shift: -.34 }];
+const CAR_DL = [{ n: 'Casual', pay: .7, shift: .12 }, { n: 'Amateur', pay: 1, shift: 0 }, { n: 'Competitive', pay: 1.25, shift: -.07 }, { n: 'Tour', pay: 1.6, shift: -.15 }, { n: 'Simulation', pay: 2.2, shift: -.24 }, { n: 'Legend', pay: 3.2, shift: -.34 }];
 const carCreep = () => { const C = SAVE.car; return C ? -Math.min(.14, (C.season - 1) * .012 + C.tour * .02) : 0; };
 const carShift = () => CAR_DL[carDl()].shift + carCreep();
 const carDl = () => (SAVE.car && SAVE.car.dl != null) ? clamp(SAVE.car.dl, 0, 5) : 1;

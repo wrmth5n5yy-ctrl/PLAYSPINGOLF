@@ -19,11 +19,11 @@ const DIFF_DEF = [
   { k: 'pin', n: 'Pin difficulty', ic: '🚩', min: .4, max: 2, tip: 'Tucked pins near the edge of greens' },
 ];
 const DIFF_PRE = [
-  { n: 'Relaxed', v: { wind: .5, green: .8, lie: .6, prec: .6, sev: .6, pin: .6 } },
-  { n: 'Normal', v: { wind: 1, green: 1, lie: 1, prec: 1, sev: 1, pin: 1 } },
-  { n: 'Tour', v: { wind: 1.25, green: 1.25, lie: 1.25, prec: 1.2, sev: 1.2, pin: 1.3 } },
-  { n: 'Brutal', v: { wind: 1.75, green: 1.6, lie: 1.7, prec: 1.5, sev: 1.5, pin: 1.7 } },
-  { n: 'Elite', v: { wind: 1.9, green: 1.8, lie: 1.9, prec: 1.7, sev: 1.7, pin: 1.9 } },
+  { n: 'Casual', v: { wind: .5, green: .8, lie: .6, prec: .6, sev: .6, pin: .6 } },
+  { n: 'Amateur', v: { wind: 1, green: 1, lie: 1, prec: 1, sev: 1, pin: 1 } },
+  { n: 'Competitive', v: { wind: 1.25, green: 1.25, lie: 1.25, prec: 1.2, sev: 1.2, pin: 1.3 } },
+  { n: 'Tour', v: { wind: 1.75, green: 1.6, lie: 1.7, prec: 1.5, sev: 1.5, pin: 1.7 } },
+  { n: 'Simulation', v: { wind: 1.9, green: 1.8, lie: 1.9, prec: 1.7, sev: 1.7, pin: 1.9 } },
   { n: 'Legend', v: { wind: 2, green: 2, lie: 2, prec: 2, sev: 2, pin: 2 } },
 ];
 const diffMult = () => clamp(.55 + .45 * (DIFF.wind + DIFF.green + DIFF.lie + DIFF.prec + DIFF.sev + DIFF.pin) / 6, .5, 2);
