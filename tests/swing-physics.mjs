@@ -1,10 +1,7 @@
-// Swing-physics checks: run with `node tests/swing-physics.mjs [path-to-physics.js]`.
+// Swing-physics checks: run with `node tests/swing-physics.mjs`.
 // Flies shots with the real airStep and reports carry, curve, launch and spin for clubs and swing faults.
-import fs from 'fs'; import vm from 'vm';
-const src = fs.readFileSync(process.argv[2] || new URL('../client/game/00-physics.js', import.meta.url), 'utf8');
-const phys = src.split('\n(() => {')[0]; // the game's shared scope opens after the physics block
-const ctx = {}; vm.createContext(ctx); vm.runInContext(phys + '\nthis.PH=PH;this.makeBall=makeBall;this.airStep=airStep;', ctx);
-const CLUBS = vm.runInNewContext(src.match(/const CLUBS = (\[[\s\S]*?\n\]);/)[1]).filter(c => !c.putter); // the game's own club data
+import { load } from './lib/dynamics.mjs';
+const ctx = load(), CLUBS = ctx.CLUBS.filter(c => !c.putter); // the game's own physics and club data
 const FW = { pow: 1, err: 1, spin: 1 }, RO = { pow: .86, err: 1.4, spin: .55 };
 function fly(c, o = {}) {
   const b = ctx.makeBall(c, o.pw ?? 1, 0, o.err ?? 0, o.lie || FW, { back: o.back ?? 0, side: o.side ?? 0, imp: o.imp, slope: o.slope }, { x: 0, y: 0 }, o.tq ?? 1);

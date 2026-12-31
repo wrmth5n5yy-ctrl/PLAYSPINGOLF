@@ -85,3 +85,21 @@ Backup tag: backup-2026-12-24-before-directive (main c455b2a).
 Known limits: rendering was checked on a software renderer only, so real frame rates are unmeasured. Ultra was not rendered. Driver carries about 12 yd short of the PGA average at tour speed; low long-iron shots land 4 to 9 degrees shallow.
 
 Open for the security phase: Player IDs are not authenticated, so anyone who learns one can change that username, clear its gifts or post its score. Daily scores, tokens and Pass progress are trusted from the browser.
+
+## PLAYSPIN Dynamics, simulation overhaul Phase 1 | 2026-12-31 (branch playspin-dynamics, not released)
+
+Backup tag: backup-2026-12-31-before-dynamics. Builds on phase1-2-physics. Details, sources and limits: docs/PHYSICS.md.
+
+- Physics split into five modules, `client/game/00-dyn-1-air.js` to `00-dyn-5-shot.js`. New drag and lift fit, midpoint integration, exact touchdown point.
+- Air density from each course's elevation, temperature and weather. HUD shows temperature, and elevation from 1,000 ft. "Plays like" compares with sea level at 77 F.
+- Wind bug: the ball felt 20% more wind than the HUD showed. The number shown is now the wind at 10 metres.
+- Left-handed play (Settings → Plays): impact physics, sloping lies, strike display, shot names and the mirrored golfer.
+- Cup bug: a lip-out could curl back in and count as holed. Capture is now decided once at the rim.
+- Holing out from the air needed only to be within 16 inches; the ball now has to go in. Flagstick collisions added.
+- Trees: trunk, leaves and branches, with no randomness, so the same shot repeats exactly.
+- Physics lab (owner tools): sandbox only. Shot log of the last 100 shots, saved as CSV from the lab.
+- Settings → Ball flight: Faster (as before, 1.5x) or Real time.
+- Caddie fix: with trees on the line it always suggested the driver; it now picks by distance.
+- Tests: new tests/dynamics.mjs (physics scenarios) and tests/dynamics-game.mjs (real game loop at 24, 60, 144 and uneven fps). Also passing in Chromium on a static copy: ball-stress, course-baseline, browser-modes, teams, surface-edges, menu-layout, stats-profile, frontend, golfer-swing, ultra. Not run: golfer-poses, vistas, context-recovery, ui-audit, real devices, real PeerJS connections.
+- Club carries unchanged (250/225/190/160/132/110/85); ball speeds re-tuned to hold them.
+- The Unreal desktop version still has the older physics.

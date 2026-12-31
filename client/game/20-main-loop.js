@@ -27,7 +27,7 @@ function update(dt) {
     if (key !== S.pvKey || !S.preview) { S.pvKey = key; S.preview = computePreview(); } S.flightRef = null;
   }
   if (S.state === 'flight') {
-    const b = S.flying; S.acc += dt * TS;
+    const b = S.flying; S.acc += dt * (S.realTime ? 1 : TS);
     if (!S.flightRef && S.preview) S.flightRef = { carry: Math.max(S.preview.carry, 40), apex: Math.max(S.preview.apex, 10) };
     let n = 0; while (S.acc >= HSTEP && n++ < 300 && !b.done) { S.acc -= HSTEP; stepBall(b, HSTEP); }
     if (b.done) finishShot();

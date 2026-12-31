@@ -46,7 +46,7 @@ function newWind(first) {
   if (S.coop && teamWind(first, wm)) return; // team formats: shared wind for everyone on this hole and stroke
   if (first) { const rr = S.daily ? mulb(S.daily.n * 131 + S.hi * 17 + 7) : Math.random, calm = rr() < .2; S.windBase = { spd: (calm ? 1 + rr() * 3 : 3 + rr() * 13) * wm, ang: rr() * 360 }; }
   let spd = Math.max(0, S.windBase.spd * (0.85 + Math.random() * .3) + (Math.random() - .5) * 2); const ang = (S.windBase.ang + (Math.random() - .5) * 30) * RAD;
-  S.mph = spd; if (S.coop && CO.mods) S.mph = spd *= CO.mods.wind * S.pm.wind; S.wind = { x: Math.sin(ang) * spd * MPH * 1.2, y: Math.cos(ang) * spd * MPH * 1.2 }; if (hk('nowind')) { S.mph = 0; S.wind = { x: 0, y: 0 }; }
+  S.mph = spd; if (S.coop && CO.mods) S.mph = spd *= CO.mods.wind * S.pm.wind; S.wind = { x: Math.sin(ang) * spd * MPH, y: Math.cos(ang) * spd * MPH }; if (hk('nowind')) { S.mph = 0; S.wind = { x: 0, y: 0 }; }
 }
 function aimAtPin() { const h = S.hole; S.aim = Math.atan2(h.px - S.ball.x, h.py - S.ball.y) / RAD; }
 function newShot() {
@@ -58,7 +58,7 @@ function advance() {
   ac(); if (Date.now() < S.frozenUntil) { toast('🧊 You are frozen!', 1200); return; }
   if (S.state === 'aim') { S.state = 'power'; S.meter = { v: 0, pw: 0 }; sfx.tick(); $('shotdata').classList.remove('show'); }
   else if (S.state === 'power' && S.swingMode === 'tap') { S.meter.pw = S.meter.v; S.state = 'acc'; sfx.tick(); }
-  else if (S.state === 'acc' && S.swingMode === 'tap') doSwing(S.meter.pw, clamp(S.meter.v, -.15, 1), 1);
+  else if (S.state === 'acc' && S.swingMode === 'tap') doSwing(S.meter.pw, clamp(S.meter.v, -.15, 1) * handed(), 1);
   else if (S.state === 'holeover') nextHole();
 }
 function cancelSwing() { if (S.state === 'power' || S.state === 'acc') { S.state = 'aim'; S.meter = { v: 0, pw: 0 }; padActive = false; padPts = []; } }
@@ -70,13 +70,13 @@ function doSwing(pw, e, tq, tempo = null, timingMiss = 0, imp = null) {
   if (hk('perfect')) { e = 0; tq = 1; timingMiss = 0; imp = null; } if (hk('power')) { computeCaddie(true); if (S.sug && S.sug.pw) pw = S.sug.pw; }
   e *= DIFF.prec * S.pm.prec; tq = 1 - (1 - tq) * Math.min(1.4, DIFF.prec * S.pm.prec);
   const c = curClub(), lk = terrain(S.ball.x, S.ball.y), lie = lieMod(lk);
-  // Right-handed timing: an early release closes the face; a late release leaves it open.
+  // An early release closes the face; a late release leaves it open. Closed means left for a right-hander, right for a left-hander.
   const timingFace = clamp(timingMiss * .18 * DIFF.prec * S.pm.prec, -.18, .18);
-  e = clamp(e + timingFace, -1, 1);
-  if (imp) { const pf = Math.min(1.4, DIFF.prec * S.pm.prec); imp = { path: imp.path * pf, offH: imp.offH * pf }; }
-  const b = makeBall(c, pw, S.aim, e, lie, { back: S.back, side: S.side, imp, slope: c.putter ? null : lieSlope(S.ball, S.aim, lk) }, S.ball, tq);
+  e = clamp(e + timingFace * handed(), -1, 1);
+  if (imp) { const pf = Math.min(1.4, DIFF.prec * S.pm.prec); imp = { path: imp.path * pf, offH: imp.offH * pf * handed() }; }
+  const b = makeBall(c, pw, S.aim, e, lie, { back: S.back, side: S.side, imp, hand: handed(), slope: c.putter ? null : lieSlope(S.ball, S.aim, lk) }, S.ball, tq);
   b.start = { x: S.ball.x, y: S.ball.y }; b.t = 0; b.apex = 0; b.trail = [[b.x, b.y, 0]]; b.side = [[0, 0]]; b.n = 0; b.hit = new Set(); b.ox = b.x; b.oy = b.y; b.oz = b.z;
-  b.club = c; b.lk = lk; b.pw = pw; b.err = e; b.tempo = tempo; b.timingFaceDeg = timingFace * (c.putter ? 5 : 9) * lie.err * (c.em || 1); const usedShot = PH.shot;
+  b.club = c; b.lk = lk; b.launchState = { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, wx: b.wx, wy: b.wy, wz: b.wz, roll: b.roll, vroll: b.vroll }; b.pw = pw; b.err = e; b.tempo = tempo; b.timingFaceDeg = timingFace * (c.putter ? 5 : 9) * lie.err * (c.em || 1); const usedShot = PH.shot;
   const ee = Math.abs(e) * (c.em || 1), tqe = tq + (1 - tq) * (c.fg || 0);
   const offA = b.imp ? Math.hypot(b.imp.offH, b.imp.offV) : 0;
   const clean = ee < (S.swingMode === 'tap' ? .03 : .07) && tqe > .85 && offA < .3;
@@ -109,12 +109,20 @@ function stepBall(b, dt) {
     b.z -= hfAt(h, b.x, b.y) - hfAt(h, b.ox, b.oy); // b.z stays height above the ground under the ball
     if (b.z > b.apex) b.apex = b.z;
     if (b.n % 4 === 0) { b.trail.push([b.x, b.y, b.z]); b.side.push([sx * b.hx + sy * b.hy, b.z]); }
-    if (b.z < .4 && b.vz < 0 && Math.hypot(b.x - h.px, b.y - h.py) < (hk('magnet') ? 1.7 : .45) && Math.hypot(b.vx, b.vy) < (hk('magnet') ? 60 : 14) && terrain(b.x, b.y) === 'green') { b.done = 'holed'; return; }
-    const t = treeHit(b, h);
-    if (t && !b.hit.has(t)) { b.hit.add(t); b.vx *= .2; b.vy *= .2; b.vz = -Math.abs(b.vz) * .1 - 1; b.wx = b.wy = b.wz = 0; b.vx += (Math.random() - .5) * 4; b.vy += (Math.random() - .5) * 4; sfx.tree(); puff(b.x, b.y, '#1e6b32', 10, b.z); toast('🌲 Hit a tree!', 1600); }
+    if (hk('magnet') && b.z < .4 && b.vz < 0 && Math.hypot(b.x - h.px, b.y - h.py) < 1.7 && terrain(b.x, b.y) === 'green') { b.done = 'holed'; return; }
+    if (b.z < 32) for (const t of h.trees) {
+      if (Math.abs(b.x - t.x) > t.r + 1 || Math.abs(b.y - t.y) > t.r + 1) continue;
+      const k = treeStep(b, t, h.th.tree.lo, b.ox, b.oy, dt);
+      if (k && !b.hit.has(t)) { b.hit.add(t); sfx.tree(); puff(b.x, b.y, '#1e6b32', 10, b.z); toast(k === 'trunk' ? '🌲 Off the trunk!' : '🌲 Into the branches!', 1600); }
+    }
+    if (!h.range && b.z < 2.6 && Math.abs(b.x - h.px) < 2 && Math.abs(b.y - h.py) < 2) {
+      touchPoint(b, b.ox, b.oy, b.oz); const k = pinStep(b, { x: h.px, y: h.py }, b.ox, b.oy);
+      if (k === 'holed') { if (b.carry === undefined) { b.carry = Math.hypot(b.x - b.start.x, b.y - b.start.y); b.landSf = 'green'; } b.done = 'holed'; return; }
+      if (k === 'stick') { sfx.cupRim(); toast('🚩 Off the flagstick!', 1600); }
+    }
     if (b.z <= 0 && b.vz < 0) {
-      const sf = terrain(b.x, b.y);
-      if (b.firstLand === undefined) { b.firstLand = true; b.carry = Math.hypot(sx, sy); b.landSf = sf; b.lx = b.x; b.ly = b.y; }
+      touchPoint(b, b.ox, b.oy, b.oz); const sf = terrain(b.x, b.y);
+      if (b.firstLand === undefined) { b.firstLand = true; b.carry = Math.hypot(b.x - b.start.x, b.y - b.start.y); b.hang = b.t; b.landAng = Math.atan2(-b.vz, Math.hypot(b.vx, b.vy)) / RAD; b.landSf = sf; b.lx = b.x; b.ly = b.y; }
       if (sf === 'water') { b.done = 'water'; return; }
       const vn = -b.vz; bounce(b, sf, h.hf && h.hf.flat ? null : hfGrad(h, b.x, b.y));
       if (S.particles.length < 120) puff(b.x, b.y, sf === 'sand' ? '#e8d49a' : sf === 'green' ? '#bff0a0' : '#4a9b45', sf === 'sand' ? 12 : 5);
@@ -123,7 +131,7 @@ function stepBall(b, dt) {
   } else {
     const sf = terrain(b.x, b.y);
     if (b.firstLand === undefined) { b.firstLand = true; b.carry = 0; b.landSf = sf; }
-    const st = rollStep(b, dt, sf, rollSlope(h, b.x, b.y, sf), { x: h.px, y: h.py });
+    const st = rollStep(b, dt, sf, rollSlope(h, b.x, b.y, sf), { x: h.px, y: h.py, flag: !b.club || !b.club.putter });
     if (b.n % 4 === 0) { b.trail.push([b.x, b.y, 0]); b.side.push([sx * b.hx + sy * b.hy, 0]); }
     if (b.lip && !b.lipSaid) { b.lipSaid = true; sfx.cupRim(); toast('😮 Lipped out!', 1800); }
     if (st === 'holed') b.done = 'holed'; else if (st === 'water') b.done = 'water'; else if (st === 'rest') b.done = 'rest';
@@ -139,12 +147,21 @@ function showResult(title, sub, btn, color) {
   $('overlay').classList.add('show'); $('next').onclick = nextHole;
 }
 const lastHole = () => S.hi >= S.round.holes.length - 1;
+// The last 100 shots with everything needed to fly them again: tests, the physics lab and bug reports read this.
+const SHOTLOG = [];
+function logShot(b, total) {
+  const im = b.imp || {}, r = (v, d = 2) => Number.isFinite(v) ? +v.toFixed(d) : null, ax = Math.sin(S.aim * RAD), ay = Math.cos(S.aim * RAD), dx = b.x - b.start.x, dy = b.y - b.start.y;
+  SHOTLOG.push({ club: b.club.id, lie: b.lk, hand: im.hand || 1, power: r(b.pw), clubMph: r(im.cs * UNIT.mph, 1), ballMph: r((b.v0 === undefined ? Math.hypot(b.launchState.vx, b.launchState.vy) : b.v0) * UNIT.mph, 1), smash: r(im.smash), launch: r(b.launch, 1), start: r(im.start === undefined ? 0 : im.start * im.hand, 1),
+    spin: r(b.spin0, 0), axis: r(im.tilt === undefined ? 0 : im.tilt * im.hand, 1), face: r(im.face, 1), path: r(im.path, 1), attack: r(im.aoa, 1), carry: r(b.carry, 1), total: r(total, 1), offline: r(dx * ay - dy * ax, 1), apexFt: r(b.apex * 3, 0), landing: r(b.landAng, 1), hang: r(b.hang, 2), seconds: r(b.t, 2), result: b.done,
+    windMph: r(S.mph, 1), air: r(PH.air, 3), course: COURSES[S.course].id, hole: S.hi + 1, from: b.start, launchState: b.launchState, wind: { ...S.wind } });
+  if (SHOTLOG.length > 100) SHOTLOG.shift();
+}
 function finishShot() {
   shotStudio.stop();
   const b = S.flying, h = S.hole, total = Math.hypot(b.x - b.start.x, b.y - b.start.y);
   S.lastTrail = b.trail.concat([[b.x, b.y, 0]]); S.trailA = 1;
   const holed = b.done === 'holed', outside = b.done === 'out', water = b.done === 'water' || outside;
-  statShot(b, total, water);
+  statShot(b, total, water); logShot(b, total);
   S.react = holed && b.club.putter ? { k: 'victory', t: 0, hole: S.hi, pos: { x: b.start.x, y: b.start.y }, aim: S.aim } : water ? { k: 'bad', t: 0, hole: S.hi, pos: { x: b.start.x, y: b.start.y }, aim: S.aim } : null;
   if (holed) sfx.cup(); if (water && !outside) { sfx.splash(); splash(b.x, b.y); }
   if (!b.club.putter && !water) showShotData(b, total);
@@ -228,7 +245,7 @@ function finalCard() {
 }
 
 // ---------------- tokens & weather physics ----------------
-function applyWeatherPhys() { const w = WX[S.wx] || WX.clear, k = DIFF.sev; setWeatherPhys(w.wet * k, w.rain * k, w.snow * k);
+function applyWeatherPhys() { const w = WX[S.wx] || WX.clear, k = DIFF.sev; setWeatherPhys(w.wet * k, w.rain * k, w.snow * k); S.air = playingAir(COURSES[S.course].id, S.wx, S.tm); PH.air = S.air.dens;
   const speed = [9, 10, 11, 10.5][(S.hi || 0) % 4] || 10;
   SURF.green.roll *= 10 / speed; S.cKey = ''; S.pvKey = ''; }
 function refreshBuild() { setWeatherPhys(0, 0, 0); applyBuild(); applyWeatherPhys(); updateClubButtons(); updateTok(); outfit3(); }

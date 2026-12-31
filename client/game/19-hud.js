@@ -29,7 +29,7 @@ function drawWind() {
   wctx.save(); wctx.translate(28, 28); wctx.rotate(a); wctx.fillStyle = '#ffd54a'; wctx.beginPath(); wctx.moveTo(0, -L); wctx.lineTo(7, -L + 11); wctx.lineTo(2.5, -L + 9); wctx.lineTo(2.5, L * .6); wctx.lineTo(-2.5, L * .6); wctx.lineTo(-2.5, -L + 9); wctx.lineTo(-7, -L + 11); wctx.closePath(); wctx.fill(); wctx.restore();
   wctx.fillStyle = '#fff'; wctx.beginPath(); wctx.moveTo(28, 2); wctx.lineTo(31.5, 7); wctx.lineTo(24.5, 7); wctx.fill();
   $('windSpd').textContent = Math.round(S.mph);
-  const f = { x: Math.sin(S.aim * RAD), y: Math.cos(S.aim * RAD) }, wm = { x: S.wind.x / (MPH * 1.2), y: S.wind.y / (MPH * 1.2) };
+  const f = { x: Math.sin(S.aim * RAD), y: Math.cos(S.aim * RAD) }, wm = { x: S.wind.x / MPH, y: S.wind.y / MPH };
   const head = -(wm.x * f.x + wm.y * f.y), cross = wm.x * f.y - wm.y * f.x;
   const ht = Math.abs(head) < .5 ? '' : head > 0 ? `${head.toFixed(0)} into` : `${(-head).toFixed(0)} helping`, ct = Math.abs(cross) < .5 ? '' : cross > 0 ? `${cross.toFixed(0)} → R` : `${(-cross).toFixed(0)} ← L`;
   $('windTxt').textContent = [ht, ct].filter(Boolean).join(' · ') || 'calm';
@@ -57,7 +57,7 @@ function updateHUD() {
   $('lie').textContent = lk ? LIES[lk].name + ((lk === 'rough' || lk === 'sand') ? ' · ' + Math.round(lieMod(lk).pow * 100) + '% power' : lk === 'green' ? ` · slope ${sl.toFixed(1)}%` : '') + (lsTxt ? ' · ' + lsTxt : '') : 'In flight…';
   $('plays').textContent = S.sug && S.state !== 'flight' && !c.putter ? `Plays like ${Math.round(S.sug.plays)} yd` : '';
   $('mhint').innerHTML = S.state === 'aim' && S.sug ? `<b>${c.putter ? 'Putt' : c.name}</b> · caddie ${Math.round(S.sug.pw * 100)}%${S.sug.short && S.club > 0 ? ' <span class="warn">(not enough club!)</span>' : ''}` : S.state === 'flight' ? 'Watch it go…' : '';
-  $('wxTxt').textContent = `${WX[S.wx].ic} ${WX[S.wx].n} · ${TIMES[S.tm].n}`;
+  $('wxTxt').textContent = `${WX[S.wx].ic} ${WX[S.wx].n} · ${TIMES[S.tm].n}` + (S.air ? ` · ${S.air.temp}°F` + (S.air.elev >= 1000 ? ` · ${S.air.elev.toLocaleString()} ft` : '') : '');
   drawWind(); drawSpinBall(0.016); drawInset(); drawMini(); spinLabels();
 }
 

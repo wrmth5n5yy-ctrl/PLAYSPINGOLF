@@ -65,7 +65,7 @@ function teamWind(first, wm) {
   const rr = mulb(pl.ws), calm = rr() < .2; S.windBase = { spd: (calm ? 1 + rr() * 3 : 3 + rr() * 13) * wm, ang: rr() * 360 };
   const g = mulb(pl.ws + 7919 * ((first ? 0 : S.strokes) + 1));
   let spd = Math.max(0, S.windBase.spd * (0.85 + g() * .3) + (g() - .5) * 2); const ang = (S.windBase.ang + (g() - .5) * 30) * RAD;
-  S.mph = spd; if (CO.mods) S.mph = spd *= CO.mods.wind * S.pm.wind; S.wind = { x: Math.sin(ang) * spd * MPH * 1.2, y: Math.cos(ang) * spd * MPH * 1.2 }; if (hk('nowind')) { S.mph = 0; S.wind = { x: 0, y: 0 }; }
+  S.mph = spd; if (CO.mods) S.mph = spd *= CO.mods.wind * S.pm.wind; S.wind = { x: Math.sin(ang) * spd * MPH, y: Math.cos(ang) * spd * MPH }; if (hk('nowind')) { S.mph = 0; S.wind = { x: 0, y: 0 }; }
   return true;
 }
 const teamNoAward = () => teamOn();

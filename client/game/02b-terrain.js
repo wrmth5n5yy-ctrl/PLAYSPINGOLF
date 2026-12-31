@@ -8,6 +8,14 @@ const HILL = { yosemite:1.65, zion:1.25, scotlinks:1.12, fuji:1.4, meadow: 1, me
   sakura: 1.15, obsidian: 1.4, palm: .7, moor: 1.15, redwood: 1.7, fjord: 1.7, northpole: 1.35 };
 const BUMPY = { scotlinks:1.55, standrews: 1.8, moor: 1.5, cliffs: 1.2, pebble: 1.1 }; // links: humps and hollows even in the fairway
 const HF_STEP = 1, HF_FADE = 22;
+// Height above sea level (feet) and a normal midday temperature (F). Thin, warm air carries the ball further; cold, heavy air less.
+const CLIMATE = { meadow: [600, 72], mesa: [2400, 92], cliffs: [50, 60], alpine: [5200, 55], autumn: [900, 58], augusta: [330, 75], eastlake: [1000, 78], pebble: [60, 60], sawgrass: [10, 80], standrews: [20, 58],
+  sakura: [300, 64], obsidian: [500, 84], palm: [10, 86], moor: [700, 52], redwood: [1200, 62], fjord: [200, 54], northpole: [0, 24], yosemite: [4000, 68], zion: [4300, 85], scotlinks: [40, 56], fuji: [3300, 62] };
+const WX_TEMP = { cloudy: -4, rain: -8, storm: -10, fog: -6, snow: -25 }, TM_TEMP = { sunrise: -10, sunset: -4, dusk: -8, night: -14 };
+function playingAir(id, wx, tm) {
+  const [elev, t0] = CLIMATE[id] || [0, 70], temp = wx === 'snow' ? Math.min(31, t0 + WX_TEMP.snow) : t0 + (WX_TEMP[wx] || 0) + (TM_TEMP[tm] || 0);
+  return { elev, temp, dens: airDensity(elev, temp, wx === 'rain' || wx === 'storm' || wx === 'fog' ? 0.95 : 0.5) };
+}
 
 function vnoise(seed) { // smooth 2D value noise, roughly -1..1
   const hsh = (i, j) => { let n = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ seed; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296 * 2 - 1; };

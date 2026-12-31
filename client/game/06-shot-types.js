@@ -2,8 +2,8 @@
 const SHOTS = [
   { id: 'std', n: 'Standard', ic: '🏌️', lv: 0, d: 'Your normal swing.' },
   { id: 'punch', n: 'Punch', ic: '👊', lv: 5, loft: .7, spd: .95, spin: .8, err: .9, not: ['PT'], d: 'Low and controlled. Stays under the wind.' },
-  { id: 'fade', n: 'Fade', ic: '↪️', lv: 10, side: .38, err: .95, d: 'A controlled left-to-right curve.' },
-  { id: 'draw', n: 'Draw', ic: '↩️', lv: 15, side: -.38, err: .95, d: 'A controlled right-to-left curve.' },
+  { id: 'fade', n: 'Fade', ic: '↪️', lv: 10, side: .38, err: .95, d: 'Curves away from you, gently.' },
+  { id: 'draw', n: 'Draw', ic: '↩️', lv: 15, side: -.38, err: .95, d: 'Curves back towards you, gently.' },
   { id: 'knock', n: 'Knockdown', ic: '⬇️', lv: 22, loft: .8, spd: .92, spin: 1.15, err: .8, d: 'Three-quarter swing, lower flight, more spin.' },
   { id: 'bump', n: 'Bump & Run', ic: '🏃', lv: 32, loft: .5, spd: .85, spin: .35, err: .85, only: ['7I', '9I', 'PW', 'SW'], d: 'Low chip that runs out along the ground.' },
   { id: 'flop', n: 'Flop', ic: '🎈', lv: 45, loft: 1.2, spd: .9, spin: 1.3, err: 1.1, only: ['PW', 'SW', '9I'], d: 'Very high and soft. Lands and stops.' },

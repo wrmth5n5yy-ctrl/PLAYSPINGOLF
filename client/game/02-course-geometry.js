@@ -338,12 +338,14 @@ const lieMod = k => {
 };
 const FLAT = { x: 0, y: 0 };
 const FLAT0 = FLAT;
-function calcCarries() {
+// run fn in standard air (77 F, sea level): the club bar and "plays like" compare against it
+function inStdAir(fn) { const a = PH.air; PH.air = 1; try { return fn(); } finally { PH.air = a; } }
+function calcCarries() { inStdAir(() => {
   for (const c of CLUBS) if (!c.putter) {
     const b = makeBall(c, 1, 0, 0, LIES.fairway, { back: 0, side: 0 }, { x: 0, y: 0 });
-    while (!(b.z <= 0 && b.vz < 0)) airStep(b, 1 / 120, FLAT0);
-    c.carry = Math.round(b.y);
-  }
+    let ox, oy, oz; do { ox = b.x; oy = b.y; oz = b.z; airStep(b, STEP, FLAT0); } while (!(b.z <= 0 && b.vz < 0));
+    touchPoint(b, ox, oy, oz); c.carry = Math.round(b.y);
+  } });
   CLUBS[7].carry = 45;
 }
 

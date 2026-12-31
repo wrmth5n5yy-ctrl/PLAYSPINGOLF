@@ -1,26 +1,28 @@
 // ---------------- sims (caddie / preview) ----------------
+const handed = () => S.lefty ? -1 : 1; // 1 = right-handed golfer, -1 = left-handed
 function treeHit(b, h) {
   if (b.z > 20) return null;
   for (const t of h.trees) { const d2 = (b.x - t.x) ** 2 + (b.y - t.y) ** 2; if (d2 < (t.r * .78) ** 2 && b.z < t.h && (b.z > t.h * h.th.tree.lo || d2 < .6)) return t; }
   return null;
 }
 // Slope of the lie at pos for a shot aimed at aimDeg (degrees): along > 0 = uphill toward the target,
-// tilt > 0 = ball above a right-hander's feet (ground rising on the far side of the ball). null on flat ground or the tee.
+// tilt > 0 = ball above the golfer's feet (ground rising on the far side of the ball). null on flat ground or the tee.
 function lieSlope(pos, aimDeg, lk) {
   const h = S.hole; if (!h || !h.hf || h.hf.flat || lk === 'tee' || lk === 'green') return null;
   const g = hfGrad(h, pos.x, pos.y), ax = Math.sin(aimDeg * RAD), ay = Math.cos(aimDeg * RAD);
-  const along = Math.atan(g.x * ax + g.y * ay) / RAD, tilt = Math.atan(g.x * ay - g.y * ax) / RAD;
+  const along = Math.atan(g.x * ax + g.y * ay) / RAD, tilt = handed() * Math.atan(g.x * ay - g.y * ax) / RAD;
   return Math.abs(along) < .4 && Math.abs(tilt) < .4 ? null : { along, tilt };
 }
 function flightSim(c, pw, aim, ctl, lk, pos, wind, rec, err) {
+  if (ctl.hand === undefined) ctl = Object.assign({}, ctl, { hand: handed() });
   if (!c.putter && !ctl.slope) { const sl = lieSlope(pos, aim, lk); if (sl) ctl = Object.assign({}, ctl, { slope: sl }); }
   const b = makeBall(c, pw, aim, err || 0, lieMod(lk), ctl, pos), h = S.hole;
   const pts = rec ? [[b.x, b.y, 0]] : null, side = rec ? [[0, 0]] : null; let apex = 0, end = 'land';
-  for (let i = 1; i < 2800; i++) {
-    const ox = b.x, oy = b.y; airStep(b, 1 / 120, wind); b.z -= hfAt(h, b.x, b.y) - hfAt(h, ox, oy); if (b.z > apex) apex = b.z;
-    if (rec && i % 5 === 0) { pts.push([b.x, b.y, b.z]); side.push([(b.x - pos.x) * b.hx + (b.y - pos.y) * b.hy, b.z]); }
+  for (let i = 1; i < 1400; i++) { // double-length steps: 0.05 yd from the real flight and half the work
+    const ox = b.x, oy = b.y, oz = b.z; airStep(b, STEP * 2, wind); b.z -= hfAt(h, b.x, b.y) - hfAt(h, ox, oy); if (b.z > apex) apex = b.z;
+    if (rec && i % 3 === 0) { pts.push([b.x, b.y, b.z]); side.push([(b.x - pos.x) * b.hx + (b.y - pos.y) * b.hy, b.z]); }
     if (treeHit(b, h)) { end = 'tree'; break; }
-    if (b.z <= 0 && b.vz < 0) break;
+    if (b.z <= 0 && b.vz < 0) { touchPoint(b, ox, oy, oz); break; }
   }
   if (rec) { pts.push([b.x, b.y, Math.max(0, b.z)]); side.push([(b.x - pos.x) * b.hx + (b.y - pos.y) * b.hy, 0]); }
   if (end === 'land') { const sf = terrainFor(h, b.x, b.y); if (sf === 'water') end = 'water'; else if (sf === 'sand') end = 'sand'; }
@@ -60,7 +62,7 @@ function computeCaddie(force) {
     S.sug = { pw, short: v / c.v > 1, along, plays: along, lat, putt: true }; return;
   }
   const ctl = { back: S.back, side: S.side };
-  const full = flightSim(c, 1, S.aim, ctl, lk, b, S.wind), flat = flightSim(c, 1, S.aim, ctl, lk, b, FLAT);
+  const full = flightSim(c, 1, S.aim, ctl, lk, b, S.wind), flat = inStdAir(() => flightSim(c, 1, S.aim, ctl, lk, b, FLAT));
   let lo = .05, hi = 1;
   if (full.along < along) { S.sug = { pw: 1, short: true, along, plays: along * flat.along / Math.max(1, full.along), lat: full.lat }; return; }
   for (let i = 0; i < 11; i++) { const m = (lo + hi) / 2; if (flightSim(c, m, S.aim, ctl, lk, b, S.wind).along < along) lo = m; else hi = m; }
@@ -86,7 +88,7 @@ function riskSim() {
 const hazOf = r => (r.water || 0) + (r.tree || 0) * .8 + (r.sand || 0) * .5;
 function buildAdvice() {
   const c = curClub(), b = S.ball, h = S.hole, sug = S.sug; if (!sug || !h) return null;
-  const ax = Math.sin(S.aim * RAD), ay = Math.cos(S.aim * RAD), d = Math.hypot(h.px - b.x, h.py - b.y), U = MPH * 1.2;
+  const ax = Math.sin(S.aim * RAD), ay = Math.cos(S.aim * RAD), d = Math.hypot(h.px - b.x, h.py - b.y), U = MPH;
   const adv = { lk: terrain(b.x, b.y), d, putt: !!c.putter, club: c.name, pw: sug.pw };
   const pa = Math.atan2(h.px - b.x, h.py - b.y) / RAD; adv.off = Math.sin((S.aim - pa) * RAD) * d;
   if (c.putter) {
@@ -117,7 +119,7 @@ function recommendClub() {
   const b = S.ball, h = S.hole, lk = terrain(b.x, b.y), d = Math.hypot(h.px - b.x, h.py - b.y);
   if (lk === 'green' || (lk === 'fringe' && d < 30)) return 7;
   let pick = 0; const ctl = { back: 0, side: 0 };
-  for (let i = CLUBS.length - 2; i >= 0; i--) { const r = flightSim(CLUBS[i], 1, Math.atan2(h.px - b.x, h.py - b.y) / RAD, ctl, lk, b, S.wind); if (r.along >= d * 1.03) { pick = i; break; } }
+  for (let i = CLUBS.length - 2; i >= 0; i--) { const r = flightSim(CLUBS[i], 1, Math.atan2(h.px - b.x, h.py - b.y) / RAD, ctl, lk, b, S.wind); if (r.along >= d * 1.03 || r.end === 'tree' && CLUBS[i].carry >= d * 1.03) { pick = i; break; } } // a tree in the way says nothing about the club's distance
   if (lk === 'sand' && d < 70) pick = 6;
   return pick;
 }

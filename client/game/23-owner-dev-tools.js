@@ -15,6 +15,7 @@ const Dev = {
       <div class="dvrow"><input id="dvGT" type="number" min="0" max="1000000" placeholder="Tokens (optional)"><input id="dvGL" type="number" min="0" max="450" placeholder="Pass levels (optional)"><label class="dvchk"><input id="dvGP" type="checkbox"> Pass Plus</label></div>
       <button class="bigb" id="dvMake">Create gift code</button>
       <div id="dvOut" style="display:none"><textarea id="dvCode" readonly rows="3"></textarea><button class="ib" id="dvCopy">Copy code</button></div>
+      <h3>Physics lab</h3><p>Change club, wind, air and ground numbers and see the ball flight right away.</p><button class="bigb" id="dvLab">Open the physics lab</button>
       <h3>Hacks</h3>${hkHTML()}
       <button class="ib" id="dvOff">Lock owner tools</button>` : `
       <p>Enter your owner key to unlock these tools.</p>
@@ -22,6 +23,7 @@ const Dev = {
     $('dvIn') && ($('dvIn').onclick = () => this.login()); if (on) hkWire();
     $('dvKey') && ($('dvKey').onkeydown = e => { if (e.key === 'Enter') this.login(); e.stopPropagation(); });
     if (on) {
+      $('dvLab').onclick = () => labOpen();
       $('dvAll').onclick = () => this.unlockAll();
       $('dvTokGo').onclick = () => { const n = Math.max(0, Math.min(1000000, parseInt($('dvTok').value, 10) || 0)); if (!n) return this.msg('Enter a token amount.', 1); SAVE.tokens += n; saveGame(); updateTok(); if (shopOpen) renderShop(); this.msg(`Added ⛁ ${n.toLocaleString()} to you.`); };
       $('dvMake').onclick = () => this.gift();

@@ -374,7 +374,7 @@ function outfit3() { if (!G3.on) return; try { const w = SAVE.wear || {}, it = s
 // the 3D golfer at the ball (engine/src/golfer.js poses it from the swing state and the last shot)
 function golfer3(st, c) {
   if (S.golferOn === false || S.menu || !S.ball || !S.hole || !['aim', 'power', 'acc', 'flight', 'holeover', 'wait'].includes(st)) return null;
-  return { show: true, x: S.ball.x, y: S.ball.y, aim: S.aim * RAD, club: c.id, state: st, v: S.meter ? S.meter.v : 0, pw: S.meter ? S.meter.pw : 0, tap: S.swingMode === 'tap', swing: S.swingFx || null };
+  return { show: true, x: S.ball.x, y: S.ball.y, aim: S.aim * RAD, club: c.id, state: st, v: S.meter ? S.meter.v : 0, pw: S.meter ? S.meter.pw : 0, tap: S.swingMode === 'tap', left: !!S.lefty, swing: S.swingFx || null };
 }
 function drawLabels3() {
   const h = S.hole;

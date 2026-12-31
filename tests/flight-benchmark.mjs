@@ -1,8 +1,7 @@
 // Ball flight, bounce, roll and putting against published numbers. Run: node tests/flight-benchmark.mjs
 // Tour rows: TrackMan PGA and LPGA Tour averages (ball speed mph, launch deg, spin rpm, apex yd, land deg, carry yd).
-import fs from 'fs'; import vm from 'vm'; import assert from 'node:assert/strict';
-const src = fs.readFileSync(new URL('../client/game/00-physics.js', import.meta.url), 'utf8').split('\n(() => {')[0];
-const X = {}; vm.createContext(X); vm.runInContext(src + '\nObject.assign(this,{PH,SURF,airStep,bounce,rollStep,puttDist,puttSpeed,PUTT,CUP_R,setWeatherPhys});', X);
+import assert from 'node:assert/strict'; import { load } from './lib/dynamics.mjs';
+const X = load();
 const ROWS = `PGA Driver 167 10.9 2686 32 38 275;PGA 3-wood 158 9.2 3655 30 43 243;PGA 5-wood 152 9.4 4350 31 47 230;PGA Hybrid 146 10.2 4437 29 47 225;PGA 3-iron 142 10.4 4630 27 46 212;PGA 4-iron 137 11 4836 28 48 203;PGA 5-iron 132 12.1 5361 31 49 194;PGA 6-iron 127 14.1 6231 30 50 183;PGA 7-iron 120 16.3 7097 32 50 172;PGA 8-iron 115 18.1 7998 31 50 160;PGA 9-iron 109 20.4 8647 30 51 148;PGA PW 102 24.2 9304 29 52 136;LPGA Driver 140 13.2 2611 25 37 218;LPGA 3-wood 132 11.2 2704 23 39 195;LPGA 5-wood 128 12.1 4501 26 43 185;LPGA 7-wood 123 12.7 4693 25 46 174;LPGA 4-iron 116 14.3 4801 24 43 169;LPGA 5-iron 112 14.8 5081 23 45 161;LPGA 6-iron 109 17.1 5943 25 46 152;LPGA 7-iron 104 19 6699 26 47 141;LPGA 8-iron 100 20.8 7494 25 47 130;LPGA 9-iron 93 23.9 7589 26 47 119;LPGA PW 86 25.7 8403 23 48 107`.split(';').map(r => { const p = r.split(' '); return { n: p[0] + ' ' + p[1], d: p.slice(2).map(Number) }; });
 const calm = { x: 0, y: 0 }, W = X.PH.K;
 const mk = (mph, la, rpm) => { const v = mph / 2.0455, a = la * Math.PI / 180; return { x: 0, y: 0, z: .001, vx: 0, vy: v * Math.cos(a), vz: v * Math.sin(a), wx: rpm * W, wy: 0, wz: 0 }; };
@@ -12,7 +11,7 @@ const rms = a => Math.sqrt(a.reduce((t, v) => t + v * v, 0) / a.length), er = [[
 console.log('shot            carry (real)   apex (real)  land (real)');
 for (const { n, d } of ROWS) { const r = fly(mk(...d)); er[0].push(r.carry - d[5]); er[1].push(r.apex - d[3]); er[2].push(r.land - d[4]); console.log(n.padEnd(14), r.carry.toFixed(0).padStart(5), `(${d[5]})`.padEnd(8), r.apex.toFixed(0).padStart(5), `(${d[3]})`.padEnd(6), r.land.toFixed(0).padStart(5), `(${d[4]})`); }
 const [c, a, l] = er.map(rms); console.log(`typical error: carry ${c.toFixed(1)} yd, apex ${a.toFixed(1)} yd, landing angle ${l.toFixed(1)}°`);
-assert(c < 5 && a < 2.5 && l < 5, 'flight matches tour averages'); assert(Math.max(...er[0].map(Math.abs)) < 13, 'no club far off');
+assert(c < 3 && a < 2 && l < 3, 'flight matches tour averages'); assert(Math.max(...er[0].map(Math.abs)) < 6, 'no club far off');
 // ground: a wedge stops, a driver runs, soft ground runs less, rough kills it
 const rel = (d, sf) => { const b = mk(...d), y = fly(b).carry, r = run(b, sf); return { roll: r.y - y, back: r.back }; };
 const pw = ROWS[11].d, dr = ROWS[0].d, i7 = ROWS[8].d;

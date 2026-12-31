@@ -53,3 +53,5 @@ body.menu.fe-setup #toast.show,body.menu #lobby.show ~ #toast.show{display:block
 @media(min-width:1181px) and (min-height:700px){
  #inset{left:auto;right:10px;top:284px}
 }
+/* the shot card sits beside the caddie, not under it */
+@media (min-width:1181px) and (min-height:600px){#shotdata{left:242px;top:112px}}

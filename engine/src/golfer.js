@@ -274,7 +274,7 @@ export function golferFrame(scene, inp, dt, heightAt, toWorld) {
   if (!st.place || inp.state === 'aim' || inp.state === 'power' || inp.state === 'acc' || !st.anim && st.place.club !== inp.club) {
     st.place = { x: inp.x, y: inp.y, aim: inp.aim, club: inp.club };
   }
-  const pl = st.place, T = { x: Math.sin(pl.aim), y: Math.cos(pl.aim) }, Rt = { x: T.y, y: -T.x }; // target direction and its right (towards the ball)
+  const pl = st.place, T = { x: Math.sin(pl.aim), y: Math.cos(pl.aim) }, side = inp.left ? -1 : 1, Rt = { x: T.y * side, y: -T.x * side }; // target direction, and across it towards the ball (right of the golfer's feet, left for a left-hander)
   // address geometry for this club (cached): where the sole sits relative to the stance centre
   const key = inp.club;
   if (!R.cache[key]) {
@@ -318,11 +318,11 @@ export function golferFrame(scene, inp, dt, heightAt, toWorld) {
   cl.position.copy(o.butt);
   cl.quaternion.copy(frameQ(V(0, -1, 0), V(0, 0, -1), o.s, o.f));
   // place the model in the world: local +X = target, +Z = towards the ball
-  const wT = toWorld(T.x, T.y, 0), wR = toWorld(Rt.x, Rt.y, 0);
+  const wT = toWorld(T.x, T.y, 0), wR = toWorld(Rt.x * side, Rt.y * side, 0);
   _m1.makeBasis(wT, V(0, 1, 0), wR);
   R.root.quaternion.setFromRotationMatrix(_m1);
   R.root.position.copy(toWorld(ox, oy, h0));
-  R.root.scale.setScalar(YD);
+  R.root.scale.set(YD, YD, YD * side); // a left-hander is the mirror image: stance, grip, club and swing
   R.root.visible = true;
   st.debug = { ph, P, sole: o.sole.clone(), want, D };
 }
